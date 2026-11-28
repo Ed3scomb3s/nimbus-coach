@@ -241,6 +241,30 @@ def finish_none(tag, out, live, cands) -> int:
     return 0
 
 
+def race(a) -> int:
+    """One ready branch against live Pablo, measured in the same batch on the race buyers, judged per buyer."""
+    hrctl.LIVE_CHANGES_ALLOWED = False
+    tag = "race-" + time.strftime("%H%M")
+    out = loop.ITER / tag
+    out.mkdir(parents=True, exist_ok=True)
+    tests = measure.select(measure.list_tests(hr.DEV_BRANCH), "race")
+    log(f"{tag}: branch {a.race} against live Pablo, {len(tests)} buyers x {a.reps}, at most {a.parallel} calls at once")
+    live, cand = run_many([(hr.DEV_BRANCH, tests, range(1, a.reps + 1), f"{tag}-live"),
+                           (a.race, tests, range(1, a.reps + 1), f"{tag}-candidate")], a.parallel)
+    ok, why = decide(live, cand)
+    shared = [c for c in live["tests"] if c in cand["tests"]]
+    gain, se, level = per_rep_gain(live, cand, shared)
+    pub = [c for c in shared if c.startswith("P-")]
+    pg, pse, plevel = per_rep_gain(live, cand, pub)
+    res = {"tag": tag, "branch_id": a.race, "accepted": ok, "decision": why,
+           "race_eur_per_rep": [round(level), round(level + gain)], "public_eur_per_rep": [round(plevel), round(plevel + pg)],
+           "regressions": loop.regressions(live, cand) if hasattr(loop, "regressions") else None}
+    (out / "result.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    log(f"{tag}: {'KEEP' if ok else 'DROP'}: {why} · public {plevel:.0f} -> {plevel + pg:.0f} EUR per rep")
+    print(json.dumps(res, indent=1, ensure_ascii=False))
+    return 0
+
+
 def combine(a) -> int:
     """Stack several screened candidates (each changing a different part) into one agent and race it against a fresh
     measurement of the live agent in the same batch. Small real gains add up; one race, one deploy."""
@@ -374,6 +398,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--parallel", type=int, default=50, help="test calls at once (shared bench: the coach loop runs too)")
     ap.add_argument("--dry", action="store_true", help="build and guard the candidates, run nothing on candidates")
     ap.add_argument("--resume", help="finish a round that stopped (e.g. explore-1159): reuse its saved runs and branches")
+    ap.add_argument("--race", metavar="BRANCH_ID", help="race one ready branch (e.g. a new tool) against live Pablo, same batch, "
+                    "and judge it with the paired rule")
     ap.add_argument("--combine", nargs="+", metavar=("ROUND", "ID"),
                     help="stack candidates of a round that change different parts, e.g. --combine explore-1227 e2 e5; "
                          "the stack races a fresh measurement of the live agent, same batch")
@@ -382,6 +408,8 @@ def main(argv: list[str]) -> int:
         return resume(a)
     if a.combine:
         return combine(a)
+    if a.race:
+        return race(a)
 
     hrctl.LIVE_CHANGES_ALLOWED = False        # the explorer never merges or deploys
     cap = a.parallel
