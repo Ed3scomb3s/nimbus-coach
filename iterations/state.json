@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "deployed_label": "seed-miguel-full-sales-process",
   "tried": [
     {
@@ -7,6 +7,41 @@
       "change_summary": "whole prompt rewritten as a five-step sales process (needs, one plan, facts, price-objection ladder, clear-yes close), 788 words; opening line now ends with a needs question",
       "outcome": "deployed",
       "result": "experiment keep rule: race EUR per rep 8974 -> 11505 (SE 957, +2.6 SE), check 3757 -> 4937, no new penalty, double order or bad sale, no check down by more than 1 SE (x_no_push_after_no 95% -> 90%, 0.9 SE)"
+    },
+    {
+      "version": 3,
+      "change_summary": "q7 = claude-sonnet-5-5: model claude-sonnet-5-5, same prompt",
+      "outcome": "out in heat 1",
+      "result": "z -1.27 (gain -1361 EUR per rep, SE 1073; 70 calls vs 210 control calls; control: 210 fresh calls): z below 0"
+    },
+    {
+      "version": 3,
+      "change_summary": "q7 = claude-opus-5-5: model claude-opus-5-5, same prompt",
+      "outcome": "dropped",
+      "result": "z +0.28 (gain +186 EUR per rep, SE 675; 210 calls vs 350 control calls; control: 350 fresh calls): below 0.8"
+    },
+    {
+      "version": 3,
+      "change_summary": "q7 = claude-haiku-5-5: model claude-haiku-5-5, same prompt",
+      "outcome": "dropped",
+      "result": "z -2.02 (gain -2171 EUR per rep, SE 1073; 70 calls vs 210 control calls; control: 210 fresh calls): check buyers down, z -2.55"
+    },
+    {
+      "version": 3,
+      "change_summary": "q7 = gpt-6.1-sol: model gpt-6.1-sol, same prompt",
+      "outcome": "dropped: calls failed",
+      "result": "70 of 70 calls errored or timed out; not counted as lost sales"
+    },
+    {
+      "version": 3,
+      "change_summary": "q7 = gemini-3.8-flash-low: model gemini-3.8-flash-low, same prompt",
+      "outcome": "dropped: calls failed",
+      "result": "56 of 70 calls errored or timed out; not counted as lost sales"
     }
-  ]
+  ],
+  "control_labels": [
+    "v3-control"
+  ],
+  "runner_ups": [],
+  "rounds": 1
 }

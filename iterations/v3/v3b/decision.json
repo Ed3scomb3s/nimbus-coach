@@ -1,0 +1,13 @@
+{
+ "id": "v3b",
+ "target": null,
+ "status": "dropped",
+ "reason": "z +0.28 (gain +186 EUR per rep, SE 675; 210 calls vs 350 control calls; control: 350 fresh calls): below 0.8",
+ "runs": 6,
+ "branch": "coach/v3b-q7-claude-opus-5-5-1200",
+ "branch_id": "01a221d0-481d-7970-ab21-ee8e59c273ed",
+ "pushed": [
+  "model"
+ ],
+ "deploy": null
+}
