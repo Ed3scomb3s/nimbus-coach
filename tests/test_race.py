@@ -5,10 +5,13 @@ import json
 from coach import loop, scorecard
 
 
-def summ(race_eur, check_eur, target_yes, n=30, penalties=0, practice_rates=None):
-    """A minimal summary: per-rep EUR for race and check, and a target check (b_needs_first) answered n times."""
+def summ(race_eur, check_eur, target_yes, n=30, penalties=0, practice_rates=None, clean_yes=None):
+    """A minimal summary: per-rep EUR for race and check, a target check (b_needs_first) answered n times,
+    and optionally g_clean_order with clean_yes of 40."""
     sc = {g: {k: {"yes": 0, "no": 0, "na": 0, "rate": None} for k in scorecard.CHECKS} for g in ("race", "practice")}
     sc["race"]["b_needs_first"] = {"yes": target_yes, "no": n - target_yes, "na": 0, "rate": target_yes / n}
+    if clean_yes is not None:
+        sc["race"]["g_clean_order"] = {"yes": clean_yes, "no": 40 - clean_yes, "na": 0, "rate": clean_yes / 40}
     for k, r in (practice_rates or {}).items():
         sc["practice"][k] = {"yes": round(r * 10), "no": 10 - round(r * 10), "na": 0, "rate": r}
     tot = lambda e: {"eur_per_rep": e, "penalties": penalties, "double_orders": 0, "bad_sales": 0, "tests": 3, "sales": 1, "runs": 3}
@@ -67,7 +70,7 @@ def test_experiment_keeps_only_a_clear_eur_gain():
 
 
 def test_candidates_fill_one_heat1_batch():
-    assert loop.n_candidates() == min(loop.RACE["max_candidates"], loop.measure.MAX_PARALLEL // 14)
+    assert loop.n_candidates() == min(loop.RACE["max_candidates"], loop.measure.MAX_PARALLEL // (loop.RACE["heat1_reps"] * 14))
 
 
 def test_close_question_settles_and_sets_target(tmp_path, monkeypatch):
@@ -95,3 +98,27 @@ def test_spend_guard(tmp_path, monkeypatch):
     spend.add(spend.CONFIG["budget_usd"], "y")
     assert "budget" in spend.over_budget() and (tmp_path / "ALERT").exists()
     assert round(spend.judge_cost({"input_tokens": 1_000_000, "output_tokens": 0}), 6) == spend.CONFIG["judge_usd_per_mtok"]["input"]
+
+
+def test_a_fallen_check_blocks_or_delays_the_keep():
+    base = summ([6000, 6500, 5500], [2000, 2200, 1800], 3, clean_yes=36)
+    good = [6600, 6400, 6200], [2100, 2300, 1900]
+    status, why = loop.decide(base, summ(*good, 24, clean_yes=24), "b_needs_first")   # 90 % -> 60 %: > 2 SE
+    assert status == "drop" and "g_clean_order fell" in why
+    assert loop.decide(base, summ(*good, 24, clean_yes=32), "b_needs_first")[0] == "unclear"   # 90 % -> 80 %: 1-2 SE
+    assert loop.decide(base, summ(*good, 24, clean_yes=32), "b_needs_first", final=True)[0] == "drop"
+    assert loop.decide(base, summ(*good, 24, clean_yes=35), "b_needs_first")[0] == "keep"
+
+
+def test_seeded_lane_refused_when_the_branch_changes_more(monkeypatch):
+    agent = loop.hrctl.read_agent()
+    q = {"id": "q1"}
+    seed = {"value": 788, "branch_id": "b", "source": "a teammate"}
+    monkeypatch.setattr(loop.hrctl, "seed_problems", lambda b: "changes more than prompt: node Webhook modified")
+    monkeypatch.setattr(loop.hrctl, "branch_agent", lambda b: dict(agent, prompt="You are Pablo from Nimbus. Ask needs first, quote with price_quote, ask for the decision.\n"))
+    c = loop.seeded_lane(seed, agent, "v3d", q)
+    assert c["status"] == "refused" and "Webhook" in c["reason"] and c["seeded"]
+    monkeypatch.setattr(loop.hrctl, "seed_problems", lambda b: None)
+    c = loop.seeded_lane(seed, agent, "v3d", q)
+    assert c["status"] == "", c["reason"]
+    assert c["branch_id"] == "b" and "a teammate" in c["spec"]["change_summary"]

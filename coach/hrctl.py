@@ -99,6 +99,37 @@ def tool_reality(branch_id: str = hr.DEV_BRANCH) -> str:
     return "\n\n".join(out)
 
 
+def branch_agent(branch_id: str) -> dict:
+    """Prompt, tool descriptions and model as they are on a branch (the initial message cannot be read back)."""
+    pv = node_values(branch_id, hr.PROMPT_NODE)
+    return {"prompt": (pv.get("prompt") or "").rstrip() + "\n", "model": pv.get("model"),
+            "tools": {t: (node_values(branch_id, n).get("description") or "").strip() for t, n in hr.TOOL_NODES.items()}}
+
+
+def seed_problems(branch_id: str) -> str | None:
+    """Why a branch someone else made cannot race as a seeded lane: it must start at the head of development-branch,
+    have no uncommitted edits, and change only the Prompt node (prompt and opening line) and tool descriptions."""
+    dev = hr.call("get_commit_history", {"use_case_id": hr.USE_CASE, "branch_id": hr.DEV_BRANCH, "limit": 1})["commits"][0]["id"]
+    hist = hr.call("get_commit_history", {"use_case_id": hr.USE_CASE, "branch_id": branch_id, "limit": 50})
+    if hist.get("uncommitted_changes"):
+        return f"{hist['uncommitted_changes']} uncommitted changes"
+    if dev not in {c["id"] for c in hist.get("commits") or []}:
+        return "does not start at the head of development-branch"
+    changes = hr.call("compare_commits", {"use_case_id": hr.USE_CASE, "branch_id": branch_id, "from_commit_id": dev}).get("changes") or []
+    allowed = {hr.PROMPT_NODE, *hr.TOOL_NODES.values()}
+    other = [f"{c.get('object_type')} {c.get('name')} {c.get('change')}" for c in changes if c.get("id") not in allowed]
+    if other:
+        return "changes more than prompt, opening line and tool descriptions: " + ", ".join(other)
+    tools = {t: node_values(branch_id, n) for t, n in hr.TOOL_NODES.items()}
+    base = {t: node_values(hr.DEV_BRANCH, n) for t, n in hr.TOOL_NODES.items()}
+    for t in tools:
+        if tools[t].get("name") != t or tools[t].get("parameters") != base[t].get("parameters"):
+            return f"tool {t}: name or parameters changed"
+    if node_values(branch_id, hr.PROMPT_NODE).get("model") != node_values(hr.DEV_BRANCH, hr.PROMPT_NODE).get("model"):
+        return "model changed"
+    return None
+
+
 # -- branch and push ----------------------------------------------------------
 def new_branch(name: str, from_branch: str = hr.DEV_BRANCH) -> str:
     """Fork a branch from development-branch and remember its id."""

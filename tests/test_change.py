@@ -36,7 +36,7 @@ def test_size_limits():
     long_tool = {"kind": "tool", "target": "create_order", "new_text": "Place the order once. " * 25}
     cand = change.apply(AGENT, long_tool)
     assert any("create_order description" in p for p in change.size_problems(cand, AGENT))
-    big = dict(AGENT, prompt=AGENT["prompt"] + "word " * 600)
+    big = dict(AGENT, prompt=AGENT["prompt"] + "word " * (change.LIMITS["prompt_words"] + 1))
     assert any("prompt is" in p for p in change.size_problems(big, AGENT))
     assert change.size_problems(AGENT, AGENT) == []
 

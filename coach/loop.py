@@ -217,18 +217,37 @@ def comparable(before: dict, after: dict) -> tuple[dict, dict]:
 
 
 # -- decisions ----------------------------------------------------------------------
-def heat1(before: dict, after: dict, target: str) -> tuple[bool, str]:
-    """Practice once: out if the target check did not improve or another check fell clearly."""
-    rb, _ = rate(before, "practice", target)
-    ra, na = rate(after, "practice", target)
-    if ra is None or rb is None or ra <= rb:
+def heat1(before: dict, after: dict, target: str | None) -> tuple[bool, str]:
+    """Practice, 2 reps: out only if the target check did not move up, or another check fell by heat1_max_other_drop
+    or more with at least heat1_min_answered applicable runs on each side. target None = experiment lane."""
+    rb, _ = rate(before, "practice", target) if target else (None, 0)
+    ra, na = rate(after, "practice", target) if target else (None, 0)
+    if target and (ra is None or rb is None or ra <= rb):
         return False, f"heat 1: target {target} did not improve ({fmt(rb)} -> {fmt(ra)}, {na} answered)"
     for k in scorecard.CHECKS:
-        b, _ = rate(before, "practice", k)
+        b, nb = rate(before, "practice", k)
         a, n = rate(after, "practice", k)
-        if k != target and a is not None and b is not None and n >= RACE["heat1_min_answered"] and b - a > RACE["heat1_max_other_drop"]:
+        if (k != target and a is not None and b is not None and min(n, nb) >= RACE["heat1_min_answered"]
+                and b - a >= RACE["heat1_max_other_drop"]):
             return False, f"heat 1: {k} fell {fmt(b)} -> {fmt(a)}"
-    return True, f"heat 1: {target} {fmt(rb)} -> {fmt(ra)}"
+    return True, (f"heat 1: {target} {fmt(rb)} -> {fmt(ra)}" if target else f"heat 1: {score_line(after, 'practice')}")
+
+
+def fallen_checks(before: dict, after: dict, target: str | None) -> tuple[list[str], list[str]]:
+    """Non-target checks on practice + check that fell by more than 2 SE of the difference (block) or 1 to 2 SE (unclear)."""
+    block, unsure = [], []
+    for k in scorecard.CHECKS:
+        rb, nb = rate(before, "race", k)
+        ra, na = rate(after, "race", k)
+        if k == target or ra is None or rb is None or min(na, nb) < RACE["heat1_min_answered"] or ra >= rb:
+            continue
+        se = (rb * (1 - rb) / nb + ra * (1 - ra) / na) ** 0.5 or 1e-9
+        txt = f"{k} fell {fmt(rb)} -> {fmt(ra)} ({(rb - ra) / se:.1f} SE)"
+        if rb - ra > 2 * se:
+            block.append(txt)
+        elif rb - ra > se:
+            unsure.append(txt)
+    return block, unsure
 
 
 def fmt(r: float | None) -> str:
@@ -238,8 +257,9 @@ def fmt(r: float | None) -> str:
 
 def decide(before: dict, after: dict, target: str, final: bool = False) -> tuple[str, str]:
     """keep | drop | unclear, with the reason. Keep only if the target check clearly improves AND race and check EUR
-    are not down by more than one standard error AND no new penalty, double order or bad sale. Unclear (more reps) when
-    the rule would keep but EUR is down, or the target improved but not clearly; at the last rep count, the rule as is."""
+    are not down by more than one standard error AND no other check fell by more than 2 SE AND no new penalty, double
+    order or bad sale. Unclear (more reps) when the rule would keep but EUR is down, another check fell by 1 to 2 SE,
+    or the target improved but not clearly; at the last rep count, keep only what is clear."""
     rb, nb = rate(before, "race", target)
     ra, na = rate(after, "race", target)
     if ra is None or rb is None:
@@ -262,11 +282,15 @@ def decide(before: dict, after: dict, target: str, final: bool = False) -> tuple
     for k in ("penalties", "double_orders", "bad_sales"):
         if per_rep(after, "race", k) > per_rep(before, "race", k) + 1e-9:
             return "drop", "; ".join(why) + f": new {k.replace('_', ' ')}"
-    if clear and (not down or final):
+    block, unsure = fallen_checks(before, after, target)
+    if block:
+        return "drop", "; ".join(why + block)
+    if clear and (not down or final) and not unsure:
         return "keep", "; ".join(why)
     if final:
-        return "drop", "; ".join(why) + ": target gain not clear at the last rep count"
-    return "unclear", "; ".join(why) + (f": EUR down within noise ({', '.join(down)})" if down else ": target gain not clear yet")
+        return "drop", "; ".join(why + unsure) + ": not clear at the last rep count"
+    return "unclear", "; ".join(why + unsure) + (f": EUR down within noise ({', '.join(down)})" if down else
+                                                  "" if unsure else ": target gain not clear yet")
 
 
 # -- the race -----------------------------------------------------------------------
@@ -303,23 +327,19 @@ def decide_experiment(before: dict, after: dict, final: bool = False) -> tuple[s
             return "drop", why[0] + f": new {k.replace('_', ' ')}"
     if d <= 0:
         return "drop", why[0] + ": EUR not up"
+    block, unsure = fallen_checks(before, after, None)
+    if block:
+        return "drop", "; ".join(why + block)
+    if unsure:
+        ok = False
+        why += unsure
     if mean(ca) < mean(cb):
         ok = False
         if mean(cb) - mean(ca) > sem_diff(cb, ca) or final:
             return "drop", why[0] + ": check EUR down"
     if d > se and ok:
         return "keep", why[0]
-    return ("drop", why[0] + ": gain within one SE at the last rep count") if final else ("unclear", why[0] + ": within noise")
-
-
-def heat1_experiment(before: dict, after: dict) -> tuple[bool, str]:
-    """Practice once, experiment lane: out only if a scorecard check fell clearly."""
-    for k in scorecard.CHECKS:
-        b, _ = rate(before, "practice", k)
-        a, n = rate(after, "practice", k)
-        if a is not None and b is not None and n >= RACE["heat1_min_answered"] and b - a > RACE["heat1_max_other_drop"]:
-            return False, f"heat 1: {k} fell {fmt(b)} -> {fmt(a)}"
-    return True, f"heat 1: practice {score_line(after, 'practice')}"
+    return ("drop", "; ".join(why) + ": not clear at the last rep count") if final else ("unclear", "; ".join(why) + ": within noise")
 
 
 def close_question(q: dict, cands: list[dict], winner: dict | None, dry_run: bool) -> str:
@@ -346,17 +366,49 @@ def close_question(q: dict, cands: list[dict], winner: dict | None, dry_run: boo
     return f"{q['id']} settled: {answer} ({evidence})"
 
 
+def seeded_lane(seed: dict, agent: dict, cid: str, question: dict) -> dict:
+    """A candidate that already sits on a HappyRobot branch (listed under a question in questions.json): raced as it is,
+    after the same guard rails, if it changes nothing but prompt, opening line and tool descriptions."""
+    slug = re.sub(r"[^a-z0-9]+", "-", f"seed-{seed.get('value')}".lower()).strip("-")[:32]
+    c = {"id": cid, "slug": slug, "variant": seed, "target": None, "label": f"{cid}-{slug}", "status": "", "reason": "",
+         "runs": 0, "seeded": True, "branch": seed["branch_id"], "branch_id": seed["branch_id"], "pushed": ["as it is"],
+         "spec": {"change": {"kind": "experiment"}, "evidence": seed.get("evidence", ""),
+                  "change_summary": f"{question['id']} = {seed.get('value')}: seeded lane from {seed['source']}"}}
+    try:
+        refused = hrctl.seed_problems(seed["branch_id"])
+        cand = {**hrctl.branch_agent(seed["branch_id"]), "initial_message": seed.get("initial_message") or agent["initial_message"]}
+        cand.pop("model", None)
+        refused = refused or unit.guard_full(cand, agent) or "; ".join(unit.size_problems(cand, agent)) or None
+        c["agent"] = cand
+    except (hr.HRError, KeyError) as e:
+        refused = f"could not read the branch: {e}"
+    if refused:
+        c.update(status="refused", reason=f"refused in code: {refused}", agent=agent)
+    return c
+
+
+def heat1_gain(before: dict, c: dict) -> float:
+    """Heat 1 ranking: target-check gain on practice, or practice EUR per rep for an experiment lane."""
+    if not c["target"]:
+        return mean(c["summary"]["totals"]["practice"]["eur_per_rep"])
+    return (rate(c["summary"], "practice", c["target"])[0] or 0) - (rate(before, "practice", c["target"])[0] or 0)
+
+
 def n_candidates() -> int:
     """candidates_per_round, or as many as heat 1 (practice once each) fits in one batch, at most max_candidates."""
     if RACE["candidates_per_round"]:
         return RACE["candidates_per_round"]
-    return max(1, min(RACE["max_candidates"], measure.MAX_PARALLEL // max(1, len(score.SPLIT["practice"]))))
+    return max(1, min(RACE["max_candidates"], measure.MAX_PARALLEL // (RACE["heat1_reps"] * len(score.SPLIT["practice"]))))
 
 
 def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str) -> tuple[dict, list[dict]]:
-    """Candidates for this round: single behaviours from one diagnosis, or one full agent per experiment variant (in parallel)."""
-    ctx = context(st, agent, before, hrctl.tool_reality())
+    """Candidates for this round: last round's runner-ups rebuilt on the live agent (no diagnosis), one full agent per
+    experiment variant (written in parallel), or single behaviours from one diagnosis."""
     cands = []
+    if st.get("runner_ups") and not question:
+        diag = {"diagnosis": "runner-ups of the last round, rebuilt on the new live agent", "candidates": st["runner_ups"]}
+    else:
+        ctx = context(st, agent, before, hrctl.tool_reality())
     if question:
         with ThreadPoolExecutor(max_workers=len(question["variants"])) as pool:
             specs = list(pool.map(lambda var: write_variant(ctx, question, var), question["variants"]))
@@ -374,8 +426,13 @@ def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str
                 c.update(status="refused", reason=f"refused in code: {refused}", agent=agent)
             diag["candidates"].append(c["spec"])
             cands.append(c)
+        for seed in question.get("seeded") or []:
+            c = seeded_lane(seed, agent, f"{tag}{'abcdefgh'[len(cands)]}", question)
+            diag["candidates"].append(c["spec"])
+            cands.append(c)
         return diag, cands
-    diag = diagnose(ctx, n_candidates())
+    if not st.get("runner_ups"):
+        diag = diagnose(ctx, n_candidates())
     for i, spec in enumerate((diag.get("candidates") or [])[:n_candidates()]):
         slug = re.sub(r"[^a-z0-9-]+", "-", (spec.get("slug") or "change").lower()).strip("-")[:32] or "change"
         c = {"id": f"{tag}{'abcdef'[i]}", "slug": slug, "spec": spec, "target": spec.get("target_check"),
@@ -395,8 +452,10 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     v = st["version"] + 1
     tag = f"dry-{time.strftime('%H%M')}" if dry_run else f"v{v}"
     question = open_question()
-    if mode == "normal" or (mode == "auto" and st.get("rounds", 0) % 2 == 1):
+    if mode == "normal" or (mode == "auto" and (st.get("rounds", 0) % 2 == 1 or st.get("runner_ups"))):
         question = None
+    if mode == "experiment":
+        st = {**st, "runner_ups": []}
     agent = hrctl.read_agent()
     before = deployed_measurement(st, RACE["reps"][0])
     log(f"{tag}: deployed {st['deployed_label']}: {score_line(before, 'race')}"
@@ -407,19 +466,22 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         if c["status"]:
             log(f"{c['id']}: {c['reason']}")
     live = [c for c in cands if not c["status"]]
-    for c in live:
+    for c in [c for c in live if not c.get("seeded")]:
         c["branch"] = f"coach/{c['label']}"
         c["branch_id"] = hrctl.new_branch(c["branch"])
         c["pushed"] = hrctl.push_agent(c["branch_id"], c["agent"], base=agent)
         hrctl.commit(c["branch_id"], f"coach {c['id']}: {c['spec'].get('change_summary', '')}"[:200])
 
-    if live:  # heat 1: practice once
-        measure_all(live, 1, "practice")
+    if live:  # heat 1: practice, 2 reps; the best heat2_max go on
+        measure_all(live, RACE["heat1_reps"], "practice")
         for c in live:
-            ok, c["reason"] = heat1_experiment(before, c["summary"]) if question else heat1(before, c["summary"], c["target"])
+            ok, c["reason"] = heat1(before, c["summary"], c["target"])
             if not ok:
                 c["status"] = "out in heat 1"
             log(f"{c['id']}: {c['reason']}")
+        ranked = sorted([c for c in live if not c["status"]], key=lambda c: -heat1_gain(before, c))
+        for c in ranked[RACE["heat2_max"]:]:
+            c.update(status="out in heat 1", reason=c["reason"] + f": not in the best {RACE['heat2_max']}")
     reps_steps = RACE["reps"]
     for step, reps in enumerate(reps_steps):  # heat 2: practice + check, reps added only where unclear
         racing = [c for c in live if c["status"] in ("", "unclear")]
@@ -461,10 +523,13 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     print("\n".join(entries))
     st["tried"] += [{"version": v, "change_summary": c["spec"].get("change_summary", ""), "outcome": c["status"],
                      "result": c["reason"][:240]} for c in cands]
+    runner_round = bool(st.get("runner_ups")) and not question
+    st["runner_ups"] = [c["spec"] for c in cands if c["status"] == "not merged" and not question and winner
+                        and winner["status"] == "deployed"]
     if not dry_run:
         prepend_changelog("\n".join(entries))
         st["version"] = v
-        st["rounds"] = st.get("rounds", 0) + 1
+        st["rounds"] = st.get("rounds", 0) + (0 if runner_round else 1)
         save_state(st)
         if winner:
             record_history(tag, winner["after"])
@@ -492,7 +557,8 @@ def changelog_entries(tag: str, diag: dict, cands: list[dict], winner: dict | No
         reps = len(a["totals"]["race"]["eur_per_rep"])
         checks = ", ".join(f"{k} {fmt(rate(b, 'race', k)[0])} -> {fmt(rate(a, 'race', k)[0])}" for k in scorecard.CHECKS)
         out.append(f"## {tag} · {now_hm()} · {winner['status']}\n"
-                   f"made by:  coach (round {tag}, best of {len(cands)} candidates)\n"
+                   f"made by:  {'seeded lane from ' + winner['variant']['source'] if winner.get('seeded') else 'coach'}"
+                   f" (round {tag}, best of {len(cands)} candidates)\n"
                    f"evidence: {sp.get('evidence', '').strip()}\n"
                    f"change:   {where(sp.get('change', {}))}: {sp.get('change_summary', '').strip()} (full text in iterations/{tag}/)\n"
                    f"result:   {score_line(b, 'public')} -> {score_line(a, 'public')} · {score_line(b, 'check')} -> "
