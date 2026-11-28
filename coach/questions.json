@@ -30,11 +30,7 @@
   "answer": null,
   "evidence": null,
   "race": {
-   "control": true,
-   "heat2_max": 99,
-   "reps": [
-    5
-   ]
+   "finalists": 99
   }
  },
  {

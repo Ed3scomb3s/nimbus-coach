@@ -43,11 +43,23 @@ def stubbed(tmp_path, monkeypatch):
     broken = dict(summ([0, 0, 0], [0, 0, 0], 0), runs_total=28, failed_runs=28)
     good = summ([7600, 7700, 7400], [2600, 2700, 2500], 24, practice_rates={"b_needs_first": 0.9})
 
+    reps_of = {}
+
     def measure_all(cands, reps, which):
         for c in cands:
-            calls.setdefault("measured", []).append((c["id"], reps, which))
+            calls.setdefault("measured", []).append((c["id"], c.get("reps") or reps, which))
+            reps_of[c["label"]] = c.get("reps") or reps
             c["summary"] = dict(base if c.get("control") else broken if "haiku" in c["label"] else good, label=c["label"])
     monkeypatch.setattr(loop, "measure_all", measure_all)
+    monkeypatch.setattr(loop.measure, "load_summary", lambda label: base)
+
+    def fake_calls(label):  # 35 buyers; control sells 30 % of calls, a lane 80 %
+        n, rate = reps_of.get(label, 0), (0.3 if label.endswith("-control") else 0.8)
+        return {f"P-{i:03d}": [{"eur": 600.0 if (k + i) % 10 < rate * 10 else 0.0, "sale": (k + i) % 10 < rate * 10,
+                                "penalty": False, "bad": False, "persona": "x"} for k in range(n)] for i in range(35)}
+    monkeypatch.setattr(loop, "load_raws", fake_calls)
+    monkeypatch.setattr(loop.rule, "calls", lambda raws: raws)
+    monkeypatch.setattr(loop.rule, "ceiling_of", lambda persona: 600.0)
 
     def ask(prompt):
         if "experiment on one question" in prompt:
@@ -64,10 +76,12 @@ def test_model_round_runs_end_to_end_with_a_control_arm(stubbed):
     st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 0}
     loop.race(st, dry_run=True, mode="auto")
     assert len(stubbed["pushed"]) == 5 and not stubbed["shipped"]  # one lane per q7 model, dry run never ships
-    heat2 = [m for m in stubbed["measured"] if m[2] == "race"]
-    assert ("dry-" in heat2[0][0]) and {r for _, r, _ in heat2} == {5}  # 5 reps in heat 2
-    assert any(i.endswith("0") for i, _, _ in heat2)  # the control arm runs in the same batch
-    assert len(heat2) == 5  # 4 model lanes (haiku dropped: its calls failed) + control
+    m = stubbed["measured"]
+    heat1 = m[:6]
+    assert {r for i, r, _ in heat1 if not i.endswith("0")} == {2} and [r for i, r, _ in heat1 if i.endswith("0")] == [6]
+    assert all(w == "race" for _, _, w in m)  # every heat on all 35 buyers
+    heat2 = m[6:]
+    assert len(heat2) == 5 and {r for i, r, _ in heat2 if not i.endswith("0")} == {6}  # 4 lanes (haiku failed) + control
 
 
 def test_normal_round_runs_end_to_end(stubbed):
