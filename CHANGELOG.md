@@ -2,6 +2,11 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## claude-v11 · v9 + the team's ideas from development-branch · HappyRobot branch `claude/v11-team-ideas` (from v9; not merged, not deployed) · BEST, RECOMMENDED
+made by:  Claude Code, reading Etienne's deployed prompt (coach-loop agent/prompt.md, deploys 14:27 / 14:34)
+change:   opening line asks what they need (fiber, lines or both); a correction changes one detail and keeps the rest; competitor objection (BlueWave): no "cannot compare", one Nimbus fact + number; every objection = concrete argument + one number; no unasked discount, never lower an accepted price, keep a needed extra at the smallest discount step; re-quote before ordering if anything changed; a question is not a yes. Not taken: "cheapest plan that covers the needs" and "if no need, thank them and end" (both conflict with v9's lead).
+result:   public 2 reps, current catalog: 8,674 EUR per pass (95 % CI 7,708 .. 9,641), 29/40 sales, 0 penalties · vs v9 +429 (CI -1,710 .. +2,568) · vs today's development-branch +2,847 (95 % CI +877 .. +4,817, z 2.83): significantly better.
+
 ## claude-v10 · first-year value · branch `claude/v10-year-value` (from v9) · not better
 made by:  Claude Code (team idea: trade the 49 setup waiver for an extra worth more over 12 months)
 change:   "What a sale is worth" section: 12 x monthly + setup paid; prefer higher monthly within budget; one fitting extra before the order; cheapest concession first; setup waiver for an extra on 1 Gb plans; never over budget
