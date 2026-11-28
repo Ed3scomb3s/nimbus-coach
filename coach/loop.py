@@ -298,11 +298,14 @@ def control_calls(st: dict, ctrl: dict) -> tuple[dict, str]:
 def judge_lane(c: dict, control: dict, ctrl_note: str, after: int = 0, prefix: str = "") -> None:
     """z of the lane against the control (coach/RULE.md), the bad-event guard and the check-group guard; with `after`,
     only the lane's calls above that rep (the control given must then be the same batches' calls)."""
-    cand = rule.calls(load_raws(c["label"], after))
+    raws = load_raws(c["label"], after)
+    cand = rule.calls(raws)
     g, se, z = rule.gain_z(cand, control)
     na, nb = sum(map(len, cand.values())), sum(len(control[b]) for b in cand if b in control)
     c.update(z=z, gain=g, se=se, calls=na, control_calls=nb)
-    c["reason"] = prefix + f"z {z:+.2f} (gain {g:+.0f} EUR per rep, SE {se:.0f}; {na} calls vs {nb} control calls; {ctrl_note})"
+    ung = measure.orders_note(raws)
+    c["reason"] = prefix + (f"z {z:+.2f} (gain {g:+.0f} EUR per rep, SE {se:.0f}; {na} calls vs {nb} control calls; {ctrl_note}"
+                            + (f"; lane: {ung}" if ung else "") + ")")
     bz = rule.bad_z(cand, control)
     if bz >= RACE["bad_z"]:
         c.update(status="drop", reason=c["reason"] + f": bad events up, z {bz:+.2f}")
@@ -371,6 +374,24 @@ def seeded_lane(seed: dict, agent: dict, cid: str, question: dict) -> dict:
     if refused:
         c.update(status="refused", reason=f"refused in code: {refused}", agent=agent)
     return c
+
+
+def our_load(ctrl: dict) -> bool:
+    """The live agent's own calls failed above the usual share in this batch: that is the platform under our load,
+    not the lanes. Fewer calls at once for the rest of the round, and no lane is dropped for failed calls this heat
+    (failed calls are left out of every statistic anyway)."""
+    s = ctrl.get("summary") or {}
+    n, bad = s.get("runs_total", 0), s.get("failed_runs", 0)
+    if n and bad / n > RACE["max_failed_share"]:
+        log(f"control: {bad} of {n} calls failed: platform load; no lane dropped for failed calls in this heat")
+        measure.overloaded()
+        return True
+    return False
+
+
+def control_orders(ctrl: dict, after: int = 0) -> str:
+    ung = measure.orders_note(load_raws(ctrl["label"], after))
+    return f"; control: {ung}" if ung else ""
 
 
 def drop_failed(c: dict) -> bool:
@@ -570,6 +591,7 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     alone; 'normal': no question."""
     v = st["version"] + 1
     tag = f"dry-{time.strftime('%H%M')}" if dry_run else f"v{v}"
+    measure.MAX_PARALLEL = measure.CONFIG.get("parallel_runs", measure.MAX_PARALLEL)  # a fallback lasts one round
     clear_leftovers(tag)
     question = None if mode == "normal" else open_question()  # auto: a mixed round; experiment: the question alone
     agent = hrctl.read_agent()
@@ -603,11 +625,13 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         cut = measure.Cut(hc["share"], hc["grace_s"], hc["lane_min_share"])
         measure_all(live + [ctrl], 0, "race", cut)
         control, note = control_calls(st, ctrl)
+        note += control_orders(ctrl)
+        load = our_load(ctrl)
         if cut.left:
             note += f"; heat 1 closed with {cut.total - sum(cut.left.values())} of {cut.total} calls"
             log(f"{tag}: heat 1 closed with {cut.total - sum(cut.left.values())} of {cut.total} calls back; the rest left out")
         for c in live:
-            if not drop_failed(c):
+            if load or not drop_failed(c):
                 judge_lane(c, control, note)
                 log(f"{c['id']} heat 1: {c['reason']}")
         ranked = sorted([c for c in live if not c["status"] and c["z"] >= 0], key=lambda c: -c["z"])
@@ -630,10 +654,12 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
                 c["reps"] += add
             measure_all(finalists + [ctrl], 0, "race")
             control = rule.calls(load_raws(ctrl["label"], ctrl_at))
+            load = our_load(ctrl)
             last = step == len(rc["add_reps"]) - 1
             for c in finalists:
-                if not drop_failed(c):
-                    judge_lane(c, control, "fresh calls only, control from the same batches", after=c["nominated_at"],
+                if load or not drop_failed(c):
+                    judge_lane(c, control, "fresh calls only, control from the same batches" + control_orders(ctrl, ctrl_at),
+                               after=c["nominated_at"],
                                prefix=f"{c['nomination']} · fresh: ")
                 c["runs"] = c["reps"]
                 log(f"{c['id']} at {c['reps']} reps: {c['reason']}")

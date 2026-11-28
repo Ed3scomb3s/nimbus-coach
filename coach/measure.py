@@ -24,8 +24,12 @@ UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 FINAL = {"completed", "failed", "error", "cancelled", "canceled", "timed_out"}
 POLL_S = 12
 RUN_TIMEOUT_S = 12 * 60
-GRADE_GRACE_S = 6 * 60
+GRADE_GRACE_S = 6 * 60  # the longest a grade is waited for when it matters (the Northstar guard below)
+ORDER_GRADE_WAIT_S = CONFIG.get("race", {}).get("order_grade_wait_s", GRADE_GRACE_S)  # an order's grade, after the call ended
+NS_FAIL_GUARD = CONFIG.get("race", {}).get("northstar_fail_guard", 0.05)
 MAX_PARALLEL = CONFIG.get("parallel_runs", 20)
+FALLBACK_PARALLEL = CONFIG.get("parallel_runs_fallback", MAX_PARALLEL)
+START_RETRIES = 3
 
 
 def log(*a):
@@ -116,6 +120,28 @@ def _graded(r: dict) -> bool:
     return r.get("result_state") not in UNGRADED
 
 
+def has_order(transcript: list[dict]) -> bool:
+    return bool(score.extract(transcript or [])["orders"])
+
+
+def complete(raw: dict) -> bool:
+    """Saved and needing nothing more: graded, or no order (the grade cannot change a call without create_order), or
+    an order whose grade was given up after ORDER_GRADE_WAIT_S (scored as ungraded)."""
+    return bool(raw.get("transcript")) and (_graded(raw.get("meta") or {}) or bool(raw.get("grade_wait")))
+
+
+def ungraded_order(raw: dict) -> bool:
+    return bool(raw.get("transcript")) and has_order(raw["transcript"]) and not _graded(raw.get("meta") or {})
+
+
+def overloaded() -> None:
+    """The platform refused to start a call: fewer calls at once for the rest of this round (one log line)."""
+    global MAX_PARALLEL
+    if MAX_PARALLEL > FALLBACK_PARALLEL:
+        MAX_PARALLEL = FALLBACK_PARALLEL
+        log(f"platform refused calls: parallel_runs down to {FALLBACK_PARALLEL} for the rest of the round")
+
+
 def fetch_transcript(target_run_id: str) -> list[dict]:
     """The agent node's transcript of one run."""
     out = hr.call("view_run", {"run_id": target_run_id, "use_case_id": hr.USE_CASE,
@@ -123,15 +149,18 @@ def fetch_transcript(target_run_id: str) -> list[dict]:
     return (out.get("transcript") or {}).get("messages", []) if isinstance(out, dict) else []
 
 
-def _refresh(raw: dict, test: dict, branch_id: str, path: Path) -> dict:
-    """A saved run that was not graded yet (or has no transcript): wait for it again."""
+def _refresh(raw: dict, test: dict, branch_id: str, path: Path, wait_s: float = GRADE_GRACE_S) -> dict:
+    """A saved run that was not graded yet (or has no transcript): wait for it again (wait_s 0: one poll)."""
     t0 = time.time()
     meta = raw.get("meta") or {}
-    while not _graded(meta) and time.time() - t0 < GRADE_GRACE_S:
+    while True:
         meta = _find_run(test["id"], branch_id, raw["scenario_run_id"]) or meta
-        if not _graded(meta):
-            time.sleep(POLL_S)
+        if _graded(meta) or time.time() - t0 >= wait_s:
+            break
+        time.sleep(POLL_S)
     raw["meta"] = {k: v for k, v in meta.items() if k != "adversarial_input_snapshot"}
+    if _graded(meta):
+        raw.pop("grade_wait", None)
     if not raw.get("transcript") and meta.get("target_run_id"):
         try:
             raw["transcript"] = fetch_transcript(meta["target_run_id"])
@@ -181,16 +210,26 @@ def run_one(test: dict, branch_id: str, rep: int, outdir: Path, stop: threading.
     outdir.mkdir(parents=True, exist_ok=True)
     if path.exists():
         raw = json.loads(path.read_text())
-        if raw.get("transcript") and _graded(raw.get("meta") or {}):
+        if complete(raw):
             return raw
         return _refresh(raw, test, branch_id, path)
-    started = hr.call("run_adversarial_test", {"testId": test["id"], "useCaseId": hr.USE_CASE, "branchId": branch_id})
+    for attempt in range(START_RETRIES + 1):  # a refusal under our own load is retried, never a failed call
+        try:
+            started = hr.call("run_adversarial_test", {"testId": test["id"], "useCaseId": hr.USE_CASE, "branchId": branch_id})
+            break
+        except hr.HRError:
+            if attempt == START_RETRIES:
+                raise
+            overloaded()
+            time.sleep(15 * (attempt + 1))
     run_id = started.get("scenarioRunId") or started.get("id") or (started.get("run") or {}).get("id")
     if not run_id:
         raise hr.HRError(f"run_adversarial_test returned no id: {str(started)[:300]}")
     t0 = time.time()
     done_at = None
     meta = None
+    transcript: list[dict] = []
+    grade_wait = None
     while True:
         if stop is not None and stop.wait(POLL_S):
             raise Abandoned(f"{test['code']} r{rep} left out: heat 1 closed")
@@ -199,12 +238,24 @@ def run_one(test: dict, branch_id: str, rep: int, outdir: Path, stop: threading.
         meta = _find_run(test["id"], branch_id, run_id) or meta
         if meta and meta.get("status") in FINAL:
             done_at = done_at or time.time()
-            if _graded(meta) or time.time() - done_at > GRADE_GRACE_S:
+            if not transcript and meta.get("target_run_id"):
+                try:
+                    transcript = fetch_transcript(meta["target_run_id"])
+                except hr.HRError as e:
+                    log("transcript error", test["code"], rep, e)
+            if _graded(meta):
+                break
+            if transcript and not has_order(transcript):
+                grade_wait = "not needed: no order"  # no create_order: no sale whatever the grade says
+                break
+            if transcript and time.time() - done_at > ORDER_GRADE_WAIT_S:
+                grade_wait = f"order ungraded after {ORDER_GRADE_WAIT_S} s"
+                break
+            if time.time() - done_at > GRADE_GRACE_S:
                 break
         if time.time() - t0 > RUN_TIMEOUT_S + GRADE_GRACE_S:
             break
-    transcript = []
-    if meta and meta.get("target_run_id"):
+    if not transcript and meta and meta.get("target_run_id"):
         try:
             transcript = fetch_transcript(meta["target_run_id"])
         except hr.HRError as e:
@@ -217,6 +268,8 @@ def run_one(test: dict, branch_id: str, rep: int, outdir: Path, stop: threading.
         "opening_message": ((meta or {}).get("adversarial_input_snapshot") or {}).get("opening_message"),
         "transcript": transcript,
     }
+    if grade_wait:
+        raw["grade_wait"] = grade_wait
     path.write_text(json.dumps(raw, indent=1, ensure_ascii=False))
     return raw
 
@@ -257,7 +310,34 @@ def run_jobs(jobs: list[tuple[dict, int]], branch_id: str, outdir: Path, paralle
                     cut.left[outdir.name] = len(pending)
                 log(f"{outdir.name}: heat 1 closed, {len(pending)} of {len(futs)} calls not back are left out")
                 break
+    settle_ungraded_orders(raws, {t["code"]: t for t, _ in jobs}, branch_id, outdir)
     return raws
+
+
+def settle_ungraded_orders(raws: list[dict], tests: dict, branch_id: str, outdir: Path) -> None:
+    """Orders saved without a grade: one more poll each (a late grade is cheap to pick up). If this lane's graded
+    orders fail the Northstar at NS_FAIL_GUARD or more, its ungraded orders are waited for in full as before, so a
+    candidate that closes without a clear yes cannot slip through on ungraded orders."""
+    late = [i for i, r in enumerate(raws) if ungraded_order(r) and r.get("test_code") in tests]
+    if not late:
+        return
+    saved = [json.loads(p.read_text()) for p in outdir.glob("*_r*.json")]
+    graded = [score.northstar_passed(r.get("meta") or {}) for r in saved if r.get("transcript") and has_order(r["transcript"])
+              and _graded(r.get("meta") or {})]
+    fails = sum(g is False for g in graded) / len(graded) if graded else 0.0
+    wait_s = GRADE_GRACE_S if fails >= NS_FAIL_GUARD else 0
+    if wait_s:
+        log(f"{outdir.name}: {fails:.0%} of graded orders fail the Northstar: waiting for {len(late)} ungraded orders")
+    for i in late:
+        r = raws[i]
+        raws[i] = _refresh(r, tests[r["test_code"]], branch_id, outdir / f"{r['test_code']}_r{r['rep']}.json", wait_s)
+
+
+def orders_note(raws: list[dict]) -> str:
+    """'N of M orders ungraded' for the log and the CHANGELOG, or '' when every order was graded."""
+    orders = [r for r in raws if r.get("transcript") and has_order(r["transcript"])]
+    n = sum(not _graded(r.get("meta") or {}) for r in orders)
+    return f"{n} of {len(orders)} orders ungraded" if n else ""
 
 
 def measure(branch: str, reps: int, label: str, which: str = "race", parallel: int = 0, first_rep: int = 1,

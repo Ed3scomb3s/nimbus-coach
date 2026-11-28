@@ -86,6 +86,7 @@ def stubbed(tmp_path, monkeypatch):
                                 "penalty": False, "bad": False, "persona": "x"} for k in range(after, n)] for i in range(35)}
     monkeypatch.setattr(loop, "load_raws", fake_calls)
     monkeypatch.setattr(loop.rule, "calls", lambda raws: raws)
+    monkeypatch.setattr(loop.measure, "orders_note", lambda raws: calls.get("orders_note", ""))
     monkeypatch.setattr(loop.rule, "ceiling_of", lambda persona: 600.0)
 
     def ask(prompt):
@@ -228,3 +229,11 @@ def test_an_early_diagnosis_that_fails_never_touches_the_round(stubbed, tmp_path
     t.join(5)
     assert any("early diagnosis failed" in x and "claude down" in x for x in lines), lines
     assert not (tmp_path / "runs" / "early_diagnosis.json").exists()
+
+
+def test_ungraded_orders_are_named_in_every_reason(stubbed):
+    stubbed["orders_note"] = "3 of 40 orders ungraded"
+    st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 1}
+    st = loop.race(st, dry_run=True, mode="normal")
+    r = st["tried"][0]["result"]
+    assert "lane: 3 of 40 orders ungraded" in r and "control: 3 of 40 orders ungraded" in r
