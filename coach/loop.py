@@ -412,11 +412,31 @@ def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str
     return diag, cands
 
 
+def clear_leftovers(tag: str) -> list[str]:
+    """A round that died midway left runs/<tag>?-*/ (saved calls that run_one would reuse as if new) and maybe
+    iterations/<tag>/. Move them to runs/.stale/ with the time appended; nothing is deleted."""
+    stale = measure.RUNS / ".stale"
+    moved = []
+    pat = re.compile(rf"^{re.escape(tag)}[a-z]?-")
+    found = [d for d in measure.RUNS.glob("*") if d.is_dir() and pat.match(d.name)] if measure.RUNS.exists() else []
+    if (ITER / tag).is_dir():
+        found.append(ITER / tag)
+    for d in found:
+        stale.mkdir(parents=True, exist_ok=True)
+        dest = stale / f"{'iterations-' if d.parent == ITER else ''}{d.name}-{time.strftime('%H%M%S')}"
+        d.rename(dest)
+        moved.append(d.name)
+    if moved:
+        log(f"{tag}: moved leftovers of a round that died to runs/.stale/: {', '.join(sorted(moved))}")
+    return moved
+
+
 def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     """One round: propose, heat 1, heat 2 with reps added where unclear, decide, merge the best keeper, log.
     mode auto: an experiment round every second round while a question is open; 'experiment' or 'normal' forces it."""
     v = st["version"] + 1
     tag = f"dry-{time.strftime('%H%M')}" if dry_run else f"v{v}"
+    clear_leftovers(tag)
     question = open_question()
     if mode == "normal" or (mode == "auto" and (st.get("rounds", 0) % 2 == 1 or st.get("runner_ups"))):
         question = None

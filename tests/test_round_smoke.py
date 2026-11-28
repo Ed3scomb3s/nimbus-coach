@@ -14,6 +14,7 @@ def stubbed(tmp_path, monkeypatch):
     calls = {"pushed": [], "shipped": []}
     questions = loop.QUESTIONS.read_text()
     monkeypatch.setattr(loop, "ITER", tmp_path / "iterations")
+    monkeypatch.setattr(loop.measure, "RUNS", tmp_path / "runs")  # clear_leftovers must never touch real runs
     monkeypatch.setattr(loop, "STATE", tmp_path / "state.json")
     monkeypatch.setattr(loop, "QUESTIONS", tmp_path / "q.json")
     monkeypatch.setattr(loop, "IDEAS", tmp_path / "ideas.json")

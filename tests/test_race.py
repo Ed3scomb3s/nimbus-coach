@@ -157,3 +157,20 @@ def test_other_branch_errors_still_raise(monkeypatch):
     monkeypatch.setattr(loop.hrctl.hr, "call", call)
     with pytest.raises(loop.hrctl.hr.HRError):
         loop.hrctl.fresh_branch("coach/v3a-x")
+
+
+def test_leftovers_of_a_dead_round_are_moved_aside_not_reused(tmp_path, monkeypatch):
+    runs, it = tmp_path / "runs", tmp_path / "iterations"
+    for d in ("v3-control", "v3a-q7-claude-sonnet-5-5", "v3d-q7-gpt-6-1-sol", "v30-control", "v2a-old", "baseline"):
+        (runs / d).mkdir(parents=True)
+        (runs / d / "P-001_r1.json").write_text("{}")
+    (it / "v3").mkdir(parents=True)
+    monkeypatch.setattr(loop.measure, "RUNS", runs)
+    monkeypatch.setattr(loop, "ITER", it)
+    monkeypatch.setattr(loop, "log", lambda m: None)
+    moved = loop.clear_leftovers("v3")
+    assert sorted(moved) == ["v3", "v3-control", "v3a-q7-claude-sonnet-5-5", "v3d-q7-gpt-6-1-sol"]
+    left = sorted(d.name for d in runs.iterdir() if d.name != ".stale")
+    assert left == ["baseline", "v2a-old", "v30-control"] and not (it / "v3").exists()
+    assert len(list((runs / ".stale").iterdir())) == 4  # kept, not deleted
+    assert loop.clear_leftovers("v3") == []
