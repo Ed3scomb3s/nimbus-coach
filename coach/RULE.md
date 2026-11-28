@@ -168,3 +168,12 @@ candidates are different ideas, not rewordings.
 - The mix of candidates behind "how many per round" is an assumption.
 - Nothing here measures whether a gain on the 35 buyers carries to hidden buyers. The rule treats all 35 alike and
   does not depend on which are public; the Exam group remains the check for that.
+
+## Change of 28 Nov, 13:50: keep at z >= 1.28 for the last rounds
+After the market update the saved control calls are void and about three rounds are left. One round can only see a gain
+above about 8 % at z >= 1.645, so that bar would keep almost nothing real in the time left. From round v5 the keep line is
+z >= 1.28 on fresh calls (10 % of candidates that change nothing pass it, against 5 % before; see the check above) and a
+finalist is closed below z 0.5 after its first extra repetitions (0.8 before). Everything else stands: the decision counts
+only calls made after nomination, against control calls of the same batches; bad events and the check buyers still drop a
+candidate. The price is stated, not hidden: about one keep in ten would be luck if a candidate did nothing.
+

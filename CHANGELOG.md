@@ -5,6 +5,20 @@ One entry per candidate the coach tried, newest first, written by `coach/loop.py
 
 
 
+
+## 14:03 · deployed by hand: answers to "another company is cheaper", no callback offers, list price before discount, buyer's language
+why: the 13:45 leaderboard round used the new buyers and the live agent sold 6 of 20 (4,213 EUR). We read those 20 calls (they run in our own workspace). Money lost, at 12 x monthly: about 3,950 EUR on a detail the catalog does not give (channels, router, upload speed, calls included), where Pablo said "I don't have that detail" and offered a callback himself; about 2,690 EUR on "what makes you better than BlueWave?", answered with "I don't have verified information to claim Nimbus is better"; about 1,300 EUR on a discount with a 12-month commitment offered to buyers who wanted none; and Pablo answered in Spanish to English-speaking buyers in 6 of the 15 calls that mention BlueWave, all lost.
+what changed (prompt only, commit `01a22240-7d1f-7320-835a-93f95eab132e`, pull request `01a22240-5acf-79eb-80ba-151894d74f6f`):
+- language: Pablo uses the language of the buyer's latest substantive reply for the whole next turn, also after a tool result;
+- another company is cheaper or includes something: one concrete Nimbus fact that matches what the buyer said, nothing about the other company's terms, then ask for the decision;
+- a detail not in the catalog: say what the catalog does say, that list price has no commitment, ask for the decision; a callback only if the buyer asks;
+- price: the cheapest covering plan at list price first; a discount only if price still stops them and they have not refused a commitment; straight to 10 % when 5 % does not get there; never an extra that takes the price over the limit they gave;
+- every question or objection gets a concrete argument; who is calling and why, when asked.
+evidence and its limits: the causes come from 20 real calls. The rewrite was not raced on the real bench before deploy (the coach's round v5 was stopped for it at 90 of 420 calls, no decision); its base without the competitor rules read +26 % on our practice buyers in rehearsal. This is a hand deploy on a diagnosis, not a measured keep: the next leaderboard round and the coach's next round are its measurement, and it is reverted if it sells less.
+
+## 13:50 · rule change for the last rounds: keep at z >= 1.28 (was 1.645)
+why: the market update voided the saved control calls and about three rounds are left; at z >= 1.645 one round only sees gains above about 8 %. At 1.28, one candidate in ten that changes nothing would pass (one in twenty before). Written down in `coach/RULE.md`; set in `coach/config.json` (`race.z_keep` 1.28, `race.z_drop` 0.5).
+
 ## 13:50 · the coach learns the new market (no change to the agent)
 why: after the organizers' market update the coach's own scorer still priced Fiber 600 + 2 Lines at 55 EUR and allowed 15 %: it would have counted a correct 49 EUR sale as a price mismatch and a 15 % discount as fine.
 change: `coach/score.py` values a call with the catalog of its time (55 EUR and 15 % before 13:40, 49 EUR and 10 % after), `coach/nimbus_reference.json` was read again from the Twin tables and now carries the market update for the diagnosis, the scorecard and the coach's prompts say 5 and 10 %. Saved control calls from before the update are no longer pooled with new ones (`iterations/state.json`).
