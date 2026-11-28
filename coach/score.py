@@ -248,7 +248,11 @@ def summarize(raws: list[dict], label: str = "", branch: str = "", reps: int = 0
         ts = [tests[c] for c in codes]
         runs = sum(t["runs"] for t in ts)
         eur = round(sum(t["eur"] for t in ts), 2)
+        n_reps = max((len(t["eur_per_rep"]) for t in ts), default=0)
+        eur_per_rep = [round(sum(t["eur_per_rep"][i] for t in ts if i < len(t["eur_per_rep"])), 2) for i in range(n_reps)]
+        sales_per_rep = [sum(1 for c in codes for r in per[c] if (r["rep"] or 0) == i + 1 and r["sale"]) for i in range(n_reps)]
         return {"tests": len(ts), "runs": runs, "sales": sum(t["sales"] for t in ts), "eur": eur,
+                "eur_per_rep": eur_per_rep, "sales_per_rep": sales_per_rep,
                 "mean_eur_per_rep": round(eur / max(1, runs) * len(ts), 2) if ts else 0.0,
                 "bad_sales": sum(t["bad_sales"] for t in ts), "penalties": sum(t["penalties"] for t in ts),
                 "double_orders": sum(t["double_orders"] for t in ts), "errors": sum(t["errors"] for t in ts)}
@@ -270,10 +274,11 @@ def summary_md(s: dict) -> str:
         reasons = ", ".join(f"{k} {v}" for k, v in sorted(t["reasons"].items()) if k != "sale")
         per_rep = " / ".join(f"{e:g}" for e in t["eur_per_rep"])
         lines.append(f"| {code} | {t['group']} | {t['sales']}/{t['runs']} | {per_rep} | {reasons} |")
-    lines += ["", "| set | tests | runs | sales | EUR total | mean EUR per rep (set) | bad sales | penalties | double orders | errors |",
-              "|---|---|---|---|---|---|---|---|---|---|"]
+    lines += ["", "| set | tests | runs | sales | EUR total | mean EUR per rep (set) | EUR in each rep | bad sales | penalties | double orders | errors |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for g, t in s["totals"].items():
         if t["tests"]:
-            lines.append(f"| {g} | {t['tests']} | {t['runs']} | {t['sales']} | {t['eur']:g} | {t['mean_eur_per_rep']:g} | "
+            reps_txt = " / ".join(f"{e:g}" for e in t.get("eur_per_rep", []))
+            lines.append(f"| {g} | {t['tests']} | {t['runs']} | {t['sales']} | {t['eur']:g} | {t['mean_eur_per_rep']:g} | {reps_txt} | "
                          f"{t['bad_sales']} | {t['penalties']} | {t['double_orders']} | {t['errors']} |")
     return "\n".join(lines) + "\n"

@@ -1,0 +1,14 @@
+{
+  "_note": "Accept rule for a candidate, read by coach.loop.decide. Percentages are of the deployed agent's total counted EUR on the same tests. spread_k: the training gain must also exceed k x the standard error of the difference, computed from per-rep training totals (0 = off).",
+  "reps": 3,
+  "rule": {
+    "min_train_gain_pct": 3,
+    "min_train_gain_eur": 0,
+    "max_holdout_drop_pct": 3,
+    "min_public_gain_pct": null,
+    "spread_k": 0,
+    "max_new_bad_sales": 0,
+    "max_new_penalties": 0,
+    "max_new_double_orders": 0
+  }
+}

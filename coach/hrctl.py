@@ -17,6 +17,13 @@ from coach.measure import log, remember_branch
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT / "agent"
 DEV_ENV = "development"
+# Set to False (loop --dry-run) to make every call that changes the live agent raise.
+LIVE_CHANGES_ALLOWED = True
+
+
+def _live_guard(what: str) -> None:
+    if not LIVE_CHANGES_ALLOWED:
+        raise hr.HRError(f"{what} refused: live changes are disabled (dry run)")
 
 
 def target(branch_id: str) -> dict:
@@ -73,6 +80,8 @@ def new_branch(name: str, from_branch: str = hr.DEV_BRANCH) -> str:
 
 def push_agent(branch_id: str, agent: dict, base: dict | None = None) -> list[str]:
     """Push prompt, tool descriptions and initial message where they differ. Returns what changed."""
+    if branch_id == hr.DEV_BRANCH:
+        raise hr.HRError("never edit development-branch directly")
     changed = []
     cur_prompt = node_values(branch_id, hr.PROMPT_NODE).get("prompt", "")
     if cur_prompt.strip() != agent["prompt"].strip():
@@ -109,6 +118,8 @@ def push_agent(branch_id: str, agent: dict, base: dict | None = None) -> list[st
 
 
 def commit(branch_id: str, message: str) -> str | None:
+    if branch_id == hr.DEV_BRANCH:
+        raise hr.HRError("never commit on development-branch: candidates go on their own branch")
     out = hr.call("commit_branch", {"use_case_id": hr.USE_CASE, "branch_id": branch_id, "message": message})
     cid = (out.get("commit") or {}).get("id") if isinstance(out, dict) else None
     log(f"committed {branch_id}: {cid}")
@@ -117,6 +128,7 @@ def commit(branch_id: str, message: str) -> str | None:
 
 # -- PR, merge, deploy --------------------------------------------------------
 def open_pr(source_branch_id: str, title: str, description: str) -> str:
+    _live_guard("open_pr")
     out = hr.call("create_pull_request", {"use_case_id": hr.USE_CASE, "source_branch_id": source_branch_id,
                                           "target_branch_id": hr.DEV_BRANCH, "title": title[:200],
                                           "description": description[:4000]})
@@ -157,6 +169,7 @@ def _deep_get(obj, key):
 
 
 def merge(pr: str, wait_s: int = 300) -> None:
+    _live_guard("merge")
     t0 = time.time()
     while True:
         blockers = _blockers(get_pr(pr))
@@ -181,6 +194,7 @@ def dev_target() -> dict:
 def deploy(wait_s: int = 480, nudge_after_s: int = 120) -> dict:
     """A merge into development-branch auto-deploys (onPullRequestMerge). Wait for it; only call
     create_deployment if the live commit still is not the branch head after nudge_after_s."""
+    _live_guard("deploy")
     t0 = time.time()
     nudged = False
     while time.time() - t0 < wait_s:

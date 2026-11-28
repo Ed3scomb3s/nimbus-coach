@@ -23,9 +23,9 @@
 | P-019 | holdout | 0/3 | 0 / 0 / 0 | correct_no_sale 3 |
 | P-020 | train | 3/3 | 594 / 594 / 627 |  |
 
-| set | tests | runs | sales | EUR total | mean EUR per rep (set) | bad sales | penalties | double orders | errors |
-|---|---|---|---|---|---|---|---|---|---|
-| public | 20 | 60 | 29 | 18269.6 | 6089.87 | 0 | 1 | 0 | 0 |
-| train | 14 | 42 | 23 | 15651 | 5217 | 0 | 0 | 0 | 0 |
-| holdout | 6 | 18 | 6 | 2618.6 | 872.87 | 0 | 1 | 0 | 0 |
-| all | 20 | 60 | 29 | 18269.6 | 6089.87 | 0 | 1 | 0 | 0 |
+| set | tests | runs | sales | EUR total | mean EUR per rep (set) | EUR in each rep | bad sales | penalties | double orders | errors |
+|---|---|---|---|---|---|---|---|---|---|---|
+| public | 20 | 60 | 29 | 18269.6 | 6089.87 | 6378.4 / 6894 / 4997.2 | 0 | 1 | 0 | 0 |
+| train | 14 | 42 | 23 | 15651 | 5217 | 5298 / 6580.8 / 3772.2 | 0 | 0 | 0 | 0 |
+| holdout | 6 | 18 | 6 | 2618.6 | 872.87 | 1080.4 / 313.2 / 1225 | 0 | 1 | 0 | 0 |
+| all | 20 | 60 | 29 | 18269.6 | 6089.87 | 6378.4 / 6894 / 4997.2 | 0 | 1 | 0 | 0 |
