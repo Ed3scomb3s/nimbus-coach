@@ -30,6 +30,19 @@ def test_history(tmp_path, monkeypatch):
     assert h[0]["eur_per_rep"]["race"] == 6300 and h[0]["scorecard"]["race"]["b_needs_first"] == 0.5
 
 
+def test_a_question_with_only_seeded_lanes_is_open_and_may_set_its_own_bench(tmp_path, monkeypatch):
+    q = {"id": "q9", "question": "?", "target": "objection_answer", "variants": [], "status": "open", "answer": None,
+         "evidence": None, "race": {"candidates_per_round": 2},
+         "seeded": [{"value": "a", "branch_id": "b1", "source": "s", "evidence": "e"}]}
+    later = {"id": "q4", "question": "?", "target": "discount_style", "variants": [{"value": "x", "instruction": "y"}],
+             "status": "open", "answer": None, "evidence": None}
+    monkeypatch.setattr(loop, "QUESTIONS", tmp_path / "q.json")
+    (tmp_path / "q.json").write_text(json.dumps([q, later]))
+    assert loop.open_question()["id"] == "q9"
+    (tmp_path / "q.json").write_text(json.dumps([{**q, "seeded": []}, later]))
+    assert loop.open_question()["id"] == "q4"  # nothing to race: the next question
+
+
 def test_close_question_settles_and_sets_target(tmp_path, monkeypatch):
     q = json.loads(loop.QUESTIONS.read_text())
     cfg = json.loads(loop.CONFIG_FILE.read_text())

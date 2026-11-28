@@ -175,7 +175,7 @@ def write_variant(ctx: str, question: dict, variant: dict) -> dict:
 def open_question(allow: bool = True) -> dict | None:
     """The first open experiment question that can run (q7 needs allow_model_change)."""
     for q in json.loads(QUESTIONS.read_text()):
-        if q["status"] == "open" and q["variants"] and CONFIG.get(q.get("requires", ""), True) and allow:
+        if q["status"] == "open" and (q["variants"] or q.get("seeded")) and CONFIG.get(q.get("requires", ""), True) and allow:
             return q
     return None
 
