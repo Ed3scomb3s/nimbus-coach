@@ -40,11 +40,13 @@ def stubbed(tmp_path, monkeypatch):
     base = summ([6000, 6500, 5500], [2000, 2200, 1800], 3, practice_rates={"b_needs_first": 0.1})
     monkeypatch.setattr(loop, "deployed_measurement", lambda st, reps: base)
     monkeypatch.setattr(loop, "comparable", lambda b, a: (b, a))
+    broken = dict(summ([0, 0, 0], [0, 0, 0], 0), runs_total=28, failed_runs=28)
     good = summ([7600, 7700, 7400], [2600, 2700, 2500], 24, practice_rates={"b_needs_first": 0.9})
 
     def measure_all(cands, reps, which):
         for c in cands:
-            c["summary"] = dict(good, label=c["label"])
+            calls.setdefault("measured", []).append((c["id"], reps, which))
+            c["summary"] = dict(base if c.get("control") else broken if "haiku" in c["label"] else good, label=c["label"])
     monkeypatch.setattr(loop, "measure_all", measure_all)
 
     def ask(prompt):
@@ -58,10 +60,14 @@ def stubbed(tmp_path, monkeypatch):
     return calls
 
 
-def test_experiment_round_runs_end_to_end(stubbed):
+def test_model_round_runs_end_to_end_with_a_control_arm(stubbed):
     st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 0}
     loop.race(st, dry_run=True, mode="auto")
-    assert len(stubbed["pushed"]) == 3 and not stubbed["shipped"]  # one lane per q1 variant, dry run never ships
+    assert len(stubbed["pushed"]) == 5 and not stubbed["shipped"]  # one lane per q7 model, dry run never ships
+    heat2 = [m for m in stubbed["measured"] if m[2] == "race"]
+    assert ("dry-" in heat2[0][0]) and {r for _, r, _ in heat2} == {5}  # 5 reps in heat 2
+    assert any(i.endswith("0") for i, _, _ in heat2)  # the control arm runs in the same batch
+    assert len(heat2) == 5  # 4 model lanes (haiku dropped: its calls failed) + control
 
 
 def test_normal_round_runs_end_to_end(stubbed):
@@ -70,10 +76,11 @@ def test_normal_round_runs_end_to_end(stubbed):
     assert len(stubbed["pushed"]) == 1 and not stubbed["shipped"]
 
 
-def test_real_experiment_round_ships_one_and_settles_the_question(stubbed, tmp_path):
+def test_real_model_round_ships_one_and_settles_q7(stubbed, tmp_path):
     st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 0}
     st = loop.race(st, dry_run=False, mode="auto")
     assert len(stubbed["shipped"]) == 1 and st["version"] == 3 and st["rounds"] == 1
-    q1 = json.loads((tmp_path / "q.json").read_text())[0]
-    assert q1["status"] == "settled" and json.loads((tmp_path / "config.json").read_text())["targets"]["prompt_words"] == 150
+    q7 = json.loads((tmp_path / "q.json").read_text())[0]
+    assert q7["id"] == "q7" and q7["status"] == "settled"
+    assert json.loads((tmp_path / "config.json").read_text())["targets"]["model"] == "claude-sonnet-5-5"
     assert st["runner_ups"] == []  # experiment lanes are not raced again as runner-ups

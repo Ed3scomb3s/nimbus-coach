@@ -84,10 +84,11 @@ def test_close_question_settles_and_sets_target(tmp_path, monkeypatch):
     (tmp_path / "c.json").write_text(json.dumps(cfg))
     win = {"variant": {"value": 150}, "status": "deployed", "after": summ([7000], [2000], 3)}
     lose = {"variant": {"value": 600}, "status": "out in heat 1", "summary": summ([5000], [2000], 3)}
-    loop.close_question(q[0], [win, lose], win, dry_run=False)
-    assert json.loads((tmp_path / "q.json").read_text())[0]["status"] == "settled"
+    q1 = next(x for x in q if x["id"] == "q1")
+    loop.close_question(q1, [win, lose], win, dry_run=False)
+    assert next(x for x in json.loads((tmp_path / "q.json").read_text()) if x["id"] == "q1")["status"] == "settled"
     assert json.loads((tmp_path / "c.json").read_text())["targets"]["prompt_words"] == 150
-    assert loop.open_question()["id"] == "q2"
+    assert loop.open_question()["id"] == "q7"  # the model race goes first
 
 
 def test_spend_guard(tmp_path, monkeypatch):
@@ -152,3 +153,13 @@ def test_run_one_creates_its_folder(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError):
         loop.measure.run_one({"code": "P-001", "id": "x"}, "b", 1, out)
     assert out.is_dir()
+
+
+def test_a_lane_whose_calls_fail_is_dropped_not_scored():
+    c = {"id": "v3a", "status": "", "summary": {"runs_total": 28, "failed_runs": 9}}
+    assert loop.drop_failed(c) and c["status"].startswith("dropped") and "not counted as lost sales" in c["reason"]
+    ok = {"id": "v3b", "status": "", "summary": {"runs_total": 28, "failed_runs": 1}}
+    assert not loop.drop_failed(ok) and ok["status"] == ""
+    assert loop.measure.failed({"transcript": [], "meta": {"status": "completed"}})
+    assert loop.measure.failed({"transcript": [{"role": "assistant"}], "meta": {"status": "timed_out"}})
+    assert not loop.measure.failed({"transcript": [{"role": "assistant"}], "meta": {"status": "completed"}})

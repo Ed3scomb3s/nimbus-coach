@@ -214,7 +214,11 @@ def measure(branch: str, reps: int, label: str, which: str = "race", parallel: i
     jobs = [(t, r) for t in tests for r in range(1, reps + 1)]
     log(f"measure {label}: {len(tests)} tests x {reps} reps on {branch} ({branch_id})")
     raws = run_jobs(jobs, branch_id, outdir, parallel)
-    return save_summary(raws, label, branch, reps)
+    broke = len(jobs) - len(raws)  # runs that raised count as failed calls
+    s = save_summary(raws, label, branch, reps)
+    if broke:
+        s["runs_total"], s["failed_runs"] = s["runs_total"] + broke, s["failed_runs"] + broke
+    return s
 
 
 def summarize(raws: list[dict], label: str, branch: str, reps: int) -> dict:
@@ -222,7 +226,13 @@ def summarize(raws: list[dict], label: str, branch: str, reps: int) -> dict:
     s = score.summarize(raws, label=label, branch=branch, reps=reps)
     s["scorecard"] = scorecard.rates(raws, scorecard.cards(raws))
     s["timing"] = timing(raws)
+    s["runs_total"], s["failed_runs"] = len(raws), sum(failed(r) for r in raws)
     return s
+
+
+def failed(raw: dict) -> bool:
+    """The call itself broke (error, timeout, no transcript): the platform's fault, not a lost sale."""
+    return not raw.get("transcript") or (raw.get("meta") or {}).get("status") != "completed"
 
 
 def timing(raws: list[dict]) -> dict:

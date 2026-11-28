@@ -230,9 +230,11 @@ def per_rep(s: dict, group: str, key: str) -> float:
 
 def comparable(before: dict, after: dict) -> tuple[dict, dict]:
     """Re-summarize both measurements on the tests they share."""
-    shared = set(before["tests"]) & set(after["tests"])
-    b = [r for r in load_raws(before["label"]) if r["test_code"] in shared]
-    a = [r for r in load_raws(after["label"]) if r["test_code"] in shared]
+    rb, ra = load_raws(before["label"]), load_raws(after["label"])
+    broken = {r["test_code"] for r in rb + ra if measure.failed(r)}  # failed calls are not lost sales: leave the buyer out
+    shared = (set(before["tests"]) & set(after["tests"])) - broken
+    b = [r for r in rb if r["test_code"] in shared]
+    a = [r for r in ra if r["test_code"] in shared]
     return (measure.summarize(b, before["label"], before["branch"], before["reps"]),
             measure.summarize(a, after["label"], after["branch"], after["reps"]))
 
@@ -410,6 +412,17 @@ def seeded_lane(seed: dict, agent: dict, cid: str, question: dict) -> dict:
     return c
 
 
+def drop_failed(c: dict) -> bool:
+    """A lane whose calls errored or timed out too often (e.g. a model the platform cannot run) is dropped, not scored."""
+    s = c["summary"]
+    n, bad = s.get("runs_total", 0), s.get("failed_runs", 0)
+    if n and bad / n > RACE["max_failed_share"]:
+        c.update(status="dropped: calls failed", reason=f"{bad} of {n} calls errored or timed out; not counted as lost sales")
+        log(f"{c['id']}: {c['reason']}")
+        return True
+    return False
+
+
 def heat1_gain(before: dict, c: dict) -> float:
     """Heat 1 ranking: target-check gain on practice, or practice EUR per rep for an experiment lane."""
     if not c["target"]:
@@ -501,24 +514,35 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         c["pushed"] = hrctl.push_agent(c["branch_id"], c["agent"], base=agent)
         hrctl.commit(c["branch_id"], f"coach {c['id']}: {c['spec'].get('change_summary', '')}"[:200])
 
-    if live:  # heat 1: practice, 2 reps; the best heat2_max go on
-        measure_all(live, RACE["heat1_reps"], "practice")
+    rc = {**RACE, **((question or {}).get("race") or {})}  # a question may widen the race (q7: all survivors, 5 reps)
+    ctrl = {"id": f"{tag}0", "label": f"{tag}-control", "branch_id": hr.DEV_BRANCH, "control": True} if rc.get("control") else None
+    if live:  # heat 1: practice, heat1_reps; the best heat2_max go on (with the control arm in the same batch)
+        measure_all(live + ([ctrl] if ctrl else []), rc["heat1_reps"], "practice")
+        before = ctrl["summary"] if ctrl else before
         for c in live:
+            if drop_failed(c):
+                continue
             ok, c["reason"] = heat1(before, c["summary"], c["target"])
             if not ok:
                 c["status"] = "out in heat 1"
             log(f"{c['id']}: {c['reason']}")
         ranked = sorted([c for c in live if not c["status"]], key=lambda c: -heat1_gain(before, c))
-        for c in ranked[RACE["heat2_max"]:]:
-            c.update(status="out in heat 1", reason=c["reason"] + f": not in the best {RACE['heat2_max']}")
-    reps_steps = RACE["reps"]
+        for c in ranked[rc["heat2_max"]:]:
+            c.update(status="out in heat 1", reason=c["reason"] + f": not in the best {rc['heat2_max']}")
+    reps_steps = rc["reps"]
     for step, reps in enumerate(reps_steps):  # heat 2: practice + check, reps added only where unclear
         racing = [c for c in live if c["status"] in ("", "unclear")]
         if not racing:
             break
-        before = deployed_measurement(st, reps)
-        measure_all(racing, reps, "race")
+        if ctrl:
+            measure_all(racing + [ctrl], reps, "race")
+            before = ctrl["summary"]
+        else:
+            before = deployed_measurement(st, reps)
+            measure_all(racing, reps, "race")
         for c in racing:
+            if drop_failed(c):
+                continue
             b, a = comparable(before, c["summary"])
             c["before"], c["after"] = b, a
             final = step == len(reps_steps) - 1

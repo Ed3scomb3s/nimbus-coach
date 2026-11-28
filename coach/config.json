@@ -33,6 +33,7 @@
       9
     ],
     "target_min_gain": 0.1,
-    "target_k_se": 1.5
+    "target_k_se": 1.5,
+    "max_failed_share": 0.1
   }
 }

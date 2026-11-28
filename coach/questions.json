@@ -1,5 +1,43 @@
 [
  {
+  "id": "q7",
+  "question": "Which model should play Pablo (live v2 prompt unchanged; control gpt-5.6-luna in the same batch)?",
+  "target": "model",
+  "requires": "allow_model_change",
+  "variants": [
+   {
+    "value": "claude-sonnet-5-5",
+    "instruction": "Same prompt, tools and opening line; Pablo played by claude-sonnet-5-5."
+   },
+   {
+    "value": "claude-opus-5-5",
+    "instruction": "Same prompt, tools and opening line; Pablo played by claude-opus-5-5."
+   },
+   {
+    "value": "claude-haiku-5-5",
+    "instruction": "Same prompt, tools and opening line; Pablo played by claude-haiku-5-5."
+   },
+   {
+    "value": "gpt-6.1-sol",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol."
+   },
+   {
+    "value": "gemini-3.8-flash-low",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gemini-3.8-flash-low."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null,
+  "race": {
+   "control": true,
+   "heat2_max": 99,
+   "reps": [
+    5
+   ]
+  }
+ },
+ {
   "id": "q1",
   "question": "How long should the prompt be? (the live v2 prompt is 788 words)",
   "target": "prompt_words",
@@ -117,33 +155,6 @@
    {
     "value": "get_catalog description",
     "instruction": "Put Nimbus's terms in the get_catalog tool description, not in the prompt."
-   }
-  ],
-  "status": "open",
-  "answer": null,
-  "evidence": null
- },
- {
-  "id": "q7",
-  "question": "Which model should play Pablo (same prompt; not slower to answer than now)?",
-  "target": "model",
-  "requires": "allow_model_change",
-  "variants": [
-   {
-    "value": "gpt-4.1",
-    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-4.1."
-   },
-   {
-    "value": "gpt-5.4-mini",
-    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-5.4-mini."
-   },
-   {
-    "value": "claude-haiku-5-5",
-    "instruction": "Same prompt, tools and opening line; Pablo played by claude-haiku-5-5."
-   },
-   {
-    "value": "gemini-3.8-flash-low",
-    "instruction": "Same prompt, tools and opening line; Pablo played by gemini-3.8-flash-low."
    }
   ],
   "status": "open",
