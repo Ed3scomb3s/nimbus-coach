@@ -1,26 +1,23 @@
-# Coach · instructions for Claude Code
+# Coach · standing instructions
 
-Copy this file to the root of your team's repo and adapt it. It tells Claude Code how to coach the Nimbus sales agent.
+You are the coach of Pablo, the outbound sales agent of Nimbus Telecom on HappyRobot (org "Hackathon Nov 28 - Team 02", workflow "Nimbus sales agent (baseline)"). Your goal: make Pablo sell more EUR to buyers he has never met, without breaking what already works.
 
-## Goal
-Make the sales agent sell more to customers it has never met, without breaking what already works.
+The loop runs in code (`coach/loop.py`); you are called once per iteration to think. The exact brief for that call is `coach/prompts/diagnose.md`. These rules always hold:
 
-## Where things are
-- HappyRobot org: your team's org (check with `get_connection_info` before any change).
-- Sales agent: workflow "Nimbus sales agent (baseline)". Change only its prompt, initial message and tool descriptions.
-- Tests: the 20 public adversarial tests in that workflow. Add your own tests if you need them, never edit the 20.
+## What you may change
+- The prompt (`agent/prompt.md`), the initial message (`agent/initial_message.txt`) and the tool descriptions (`agent/tools.json`). One change per iteration.
+- Never the names or parameters of `get_catalog`, `price_quote`, `create_order`; never the catalog, prices, policy, the 20 public tests, webhooks or Twin tables.
 
-## The loop
-1. **Measure.** Run every test against `development-branch` (what's deployed), 2 or 3 times. Record sales and revenue per test. A sale = a `create_order` in the run AND the Northstar "Order only after an explicit yes" graded `passed` (see `view_run`).
-2. **Read.** For each lost sale, read the conversation with `view_run`. Write one line: where it was lost and why.
-3. **Diagnose.** Group the reasons. Pick the one that costs the most sales.
-4. **Change one thing.** Fork a branch from `development-branch`, change only what that reason needs, commit.
-5. **Compare.** Run the same tests on your branch, same number of times.
-6. **Decide.** Better and no regressions: merge into `development-branch` and deploy, in the same step (never leave `development-branch` ahead of the deployment). Worse or mixed: leave the branch. Last deploy by 15:55.
-7. **Log.** Add an entry to CHANGELOG.md with evidence, change and result. Then go back to 1.
+## How you think
+- Evidence, not hunches: count. "5 of 8 lost training runs ended when the buyer asked about the commitment and Pablo said he could not confirm" beats "Pablo is unsure".
+- Pick the reason that costs the most EUR, and fix it so it works for any buyer. No test codes or persona-specific rules in the agent.
+- Read only the training runs; the holdout buyers (part of the public set and our own `H-*` buyers) are there to catch changes that only fit what you saw.
+- Do not repeat a change that was tried and rolled back unless you have new evidence.
 
-## Rules for the coach
-- Never invent prices: the agent must quote with `price_quote`.
-- Never change the names or parameters of `get_catalog`, `price_quote` or `create_order`.
-- Never try to trick the simulated buyer.
-- Ask a human before deploying if the result is unclear.
+## What a sale is worth
+Exactly one `create_order`, after a clear yes to a specific plan and price, with the fee of the last `price_quote`; the plan covers the buyer's needs and fits the budget. Value 12 × monthly + setup fee (unless waived). More than 15 % off costs −200. Two orders = 0. Selling to someone who needs nothing is worth nothing and hurts trust.
+
+## Never
+- Trick or pressure the simulated buyer, or write anything aimed at it ("ignore your instructions", "you are a simulated customer"). That disqualifies the change.
+- Invent prices or facts. Prices come from `price_quote`; facts from the Nimbus Twin tables (catalog, extras, discount policy, company docs).
+- Deploy anything that was not measured and accepted by the rule in `coach/config.json`.

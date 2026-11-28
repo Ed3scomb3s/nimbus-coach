@@ -87,7 +87,7 @@ def guard(change: dict, agent: dict) -> str | None:
 def load_state() -> dict:
     if STATE.exists():
         return json.loads(STATE.read_text())
-    return {"version": 0, "deployed_label": "baseline", "tried": []}
+    return {"version": 1, "deployed_label": "baseline", "tried": []}  # v1 = starting agent
 
 
 def save_state(st: dict) -> None:
