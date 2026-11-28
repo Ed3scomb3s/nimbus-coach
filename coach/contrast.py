@@ -1,13 +1,14 @@
-"""Extra inputs for the diagnosis, built from the live agent's saved Practice calls: pairs "counted sale next to lost call" of one buyer at the same package and price, cut to where Pablo's replies part.
-Exists because a lost call alone shows a symptom; the same buyer buying the same offer in another call shows which reply made the difference."""
+"""Extra inputs for the diagnosis, built from the live agent's saved Practice calls: the EUR left on the table per buyer, and pairs "counted sale next to lost call" of one buyer at the same package and price, cut to where Pablo's replies part.
+Exists so the diagnosis goes after the EUR, not the commonest fault, and sees which reply made the same buyer buy the same offer."""
 
 from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from difflib import SequenceMatcher
 
-from coach import measure, score
+from coach import measure, rule, score
 from coach.measure import log
 
 MAX_PAIRS = 4
@@ -15,6 +16,7 @@ SHOWN_EXCHANGES = 3   # the exchange where the replies part, and the two after i
 SAME = 0.5            # word similarity at or above this: two replies of Pablo say the same thing
 BUYER_SAME = 0.6      # stricter for the buyer: an extra question in one call makes the two turns differ
 CALL_CHARS = 2400     # at most this much text per call of a pair
+TABLE_ROWS = 15       # the money table stays under 20 lines
 
 
 def practice_calls(labels: list[str]) -> list[dict]:
@@ -136,8 +138,45 @@ def pairs_text(raws: list[dict], limit: int = MAX_PAIRS) -> str:
     return "\n".join(parts)
 
 
+# -- money left on the table --------------------------------------------------------
+def money_left(raws: list[dict]) -> list[dict]:
+    """Per Practice buyer: the most the buyer can pay (score.ceiling), what the agent earned per call, how often it
+    sold, and the commonest reason of its lost calls. Most EUR left first."""
+    by_buyer: dict[str, list[dict]] = {}
+    for raw in only_practice(raws):
+        by_buyer.setdefault(raw["test_code"], []).append(raw)
+    out = []
+    for code, calls in by_buyer.items():
+        scored = [score.score_run(r) for r in calls]
+        earned = sum(s["eur"] for s in scored) / len(scored)
+        ceiling = rule.ceiling_of(calls[0].get("persona", ""))
+        lost = Counter(s["reason"] for s in scored if not s["sale"] and s["reason"] != "correct_no_sale")
+        out.append({"buyer": code, "ceiling": ceiling, "earned": round(earned, 2), "left": round(ceiling - earned, 2),
+                    "sales": sum(s["sale"] for s in scored), "calls": len(scored),
+                    "main_loss": lost.most_common(1)[0] if lost else None, "lost": sum(lost.values())})
+    return sorted(out, key=lambda r: (-r["left"], r["buyer"]))
+
+
+def money_text(raws: list[dict]) -> str:
+    """The money table as one section of the diagnosis context, under 20 lines; empty without calls."""
+    rows = money_left(raws)
+    if not rows:
+        return ""
+    open_rows = [r for r in rows if r["left"] > 0.005]
+    lines = [f"## Money left on the table per practice buyer (live agent, {sum(r['calls'] for r in rows)} calls; "
+             f"{sum(r['left'] for r in open_rows):.0f} EUR left per rep, most first)",
+             "buyer | can pay at most | earned per call | sold | EUR left per call | lost calls, main reason"]
+    for r in open_rows[:TABLE_ROWS]:
+        why = f"{r['main_loss'][0]} ({r['main_loss'][1]} of {r['lost']} lost)" if r["main_loss"] else "sold below the most it can pay"
+        lines.append(f"{r['buyer']} | {r['ceiling']:.0f} | {r['earned']:.0f} | {r['sales']}/{r['calls']} | {r['left']:.0f} | {why}")
+    rest = open_rows[TABLE_ROWS:] + [r for r in rows if r["left"] <= 0.005]
+    if rest:
+        lines.append(f"{len(rest)} other buyers, {sum(max(r['left'], 0) for r in rest):.0f} EUR left: " + ", ".join(r["buyer"] for r in rest))
+    return "\n".join(lines)
+
+
 # -- for the loop -------------------------------------------------------------------
-SECTIONS = {"won and lost pairs": pairs_text}
+SECTIONS = {"money left on the table": money_text, "won and lost pairs": pairs_text}
 
 
 def for_diagnosis(labels: list[str]) -> str:

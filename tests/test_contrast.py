@@ -108,12 +108,37 @@ def test_a_call_that_broke_is_not_a_lost_call():
     assert contrast.pairs([call("P-013", 1, True), broke]) == []
 
 
+def test_money_left_per_buyer_most_eur_first_with_the_main_reason_of_the_lost_calls():
+    raws = [call("P-013", 1, True), call("P-013", 2, False), call("P-013", 3, False),  # sells 1 of 3
+            call("P-002", 1, False), call("P-002", 2, False),                           # never sells
+            call("P-016", 1, True)]                                                     # always sells, at the ceiling
+    rows = contrast.money_left(raws)
+    assert [r["buyer"] for r in rows] == ["P-002", "P-013", "P-016"]
+    assert rows[0] == {"buyer": "P-002", "ceiling": 780.0, "earned": 0.0, "left": 780.0, "sales": 0, "calls": 2,
+                       "main_loss": ("no_order", 2), "lost": 2}
+    assert (rows[1]["earned"], rows[1]["left"], rows[1]["sales"], rows[1]["calls"]) == (260.0, 520.0, 1, 3)
+    text = contrast.money_text(raws)
+    assert "P-002 | 780 | 0 | 0/2 | 780 | no_order (2 of 2 lost)" in text
+    assert "P-013 | 780 | 260 | 1/3 | 520 | no_order (2 of 2 lost)" in text
+    assert "1 other buyers, 0 EUR left: P-016" in text and "1300 EUR left per rep" in text
+
+
+def test_the_money_table_holds_practice_buyers_only_and_stays_under_20_lines(monkeypatch):
+    monkeypatch.setitem(score.EXAM_BUYERS, "X-01", {"needs": score.parse_needs(PERSONA)})
+    hidden = [call(code, 1, False) for code in ("P-006", "P-008", "H-01", "H-16", "X-01")]
+    assert contrast.money_left(hidden) == [] and contrast.money_text(hidden) == ""
+    text = contrast.money_text(hidden + [call(code, 1, False) for code in score.SPLIT["practice"]])
+    assert len(text.splitlines()) < 20
+    assert not any(code in text for code in ("P-006", "P-008", "H-01", "H-16", "X-"))
+    assert all(code in text for code in score.SPLIT["practice"])
+
+
 def test_a_failing_input_never_stops_the_round(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(measure, "RUNS", tmp_path)
     (tmp_path / "live").mkdir()
     (tmp_path / "live" / "P-013_r1.json").write_text(json.dumps(call("P-013", 1, True)))
     monkeypatch.setitem(contrast.SECTIONS, "won and lost pairs", lambda raws: 1 / 0)
-    assert contrast.for_diagnosis(["live"]) == ""
+    assert contrast.for_diagnosis(["live"]).startswith("## Money left")  # the other input still arrives
     assert "diagnosis input 'won and lost pairs' left out: ZeroDivisionError" in capsys.readouterr().out
     (tmp_path / "live" / "P-013_r2.json").write_text("{ half a file")
     assert contrast.for_diagnosis(["live"]) == ""
@@ -130,4 +155,5 @@ def test_the_diagnosis_context_carries_the_pairs_of_the_live_agent(tmp_path, mon
     agent = loop.hrctl.read_agent()
     ctx = loop.context(st, agent, {"label": "deployed", "totals": {}}, "(tools)")
     assert "WON 780 EUR (deployed r1)" in ctx and "LOST, no_order (v9-control r1)" in ctx and "old-agent" not in ctx
+    assert "P-013 | 780 | 390 | 1/2 | 390 | no_order (1 of 1 lost)" in ctx  # 2 calls of the live agent, not the old one's
     assert "seen in a won and a lost call of the same buyer" in loop.DIAG_PROMPT.read_text()
