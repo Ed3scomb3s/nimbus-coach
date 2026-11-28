@@ -1,10 +1,46 @@
 # CHANGELOG · Team 02
 
-One entry per candidate the coach tried, newest first, written by `coach/loop.py`; entries marked "by hand" were written by the team. The merged candidate of a round gets the full entry (evidence counted with run ids, the exact change, EUR and scorecard before -> after over N runs, regressions); the others get two lines with the reason; experiment rounds also get the answer to their question. Diffs and score tables with run ids are in `iterations/vN/`.
+Every change to Pablo on 28 Nov 2026, and every candidate the coach tried and dropped. This page starts with a summary and a timeline; the detailed entries below them are unchanged since they were written during the day.
 
+### TL;DR
 
+- **The coach** races candidate changes against the live agent on the platform's own tests, in the same batch, and keeps a change only when its gain beats the noise on fresh calls (`coach/RULE.md`). Python decides; Claude only proposes.
+- **What the coach did on its own:** three rounds, 12 candidates raced, 1 kept, 11 dropped.
+  - Kept (v2, 11:47): a five-step sales process, proposed from 21 lost calls. Race 8,974 → 11,505 EUR per rep (+2.6 SE); buyers Claude never read 3,757 → 4,937; public buyers 6,090 → 7,420.
+  - Dropped (v3, v4): seven other models to play Pablo, three prompt and tool rewrites, a shorter prompt. In v4, three leaders at z +0.93 to +1.98 fell to z −0.79 to −0.03 on fresh calls.
+- **13:40, the organizers changed the market** (a competitor at 45 EUR, maximum discount 10 %). From then on the live agent changed through **eight hand deploys**, each marked "deployed by hand" with what it was measured on and what was not tested. Two of them are versions built by teammates and measured by them on the real bench.
+- **The coach kept racing in the afternoon** (rounds q9, q10 and a race of four changes against the 15:05 version). None reached a keep; each round was stopped by a hand deploy, and its first-heat figures are in the entries.
+- **Live at the 16:00 freeze:** the 15:48 hand deploy: a teammate's "never end the call after one no" agent, plus "re-quote before ordering", plus two objection rules.
+- **Rollbacks:** the coach never kept a change that later sold less, so it rolled nothing back. One hand change was undone by hand (15:48 removed a rule deployed at 15:40 after two checks). An automatic revert is built and tested in pull request #7 and was left switched off.
+- **Not proven:** the final version was not raced on the real bench. "Rehearsal" figures come from our own practice bench; its gains were about three times the real ones today.
 
+### Timeline
 
+| Time | By | Change | Evidence | Outcome |
+|---|---|---|---|---|
+| 10:43 | organizers | v1, the starting agent | public buyers: 29 of 60 sales, 6,090 EUR per rep | baseline |
+| 10:44 | hand | v1.1, a wording change with no effect | none needed | deploy path proven end to end |
+| 11:47 | **coach** | v2, five-step sales process | race 8,974 → 11,505 EUR per rep (+2.6 SE), check group 3,757 → 4,937 | **kept and deployed** |
+| 12:11 | **coach** | v3, five other models to play Pablo | best z +0.28; two models failed their calls | all dropped |
+| 12:54 | **coach** | v4, six candidates (two models, two prompt sections, one tool description, a shorter prompt) | three nominated, all fell below the bar on fresh calls | all dropped |
+| 13:20 | hand | tool settings restored after the watchdog stopped the loop on two hand edits | checked node by node | no change to the agent |
+| 13:41 | hand | maximum discount 10 %, not 15 % | the organizers' rule change; not raced | deployed |
+| 13:50 | hand | the coach's scorer learns the new catalog; keep bar 1.645 → 1.28 for the last rounds | written down in `coach/RULE.md` | coach settings only |
+| 14:03 | hand | answers to "another company is cheaper", list price before discount, no unasked callbacks | causes read from the 20 real scoring calls; not raced | deployed; leaderboard 4,213 → 4,898.6 |
+| 14:27 | hand | English stays English, a needed extra kept within the buyer's limit | rehearsal: competitor buyers +14 % (z +1.65), public −1 % | deployed; leaderboard 5,090.6 |
+| 14:34 | hand | rules cut for length restored, prices always in EUR | rehearsal: ahead on both buyer sets, within chance | deployed |
+| 15:05 | hand | a teammate's v9, "never end the call after one no" | his real bench: 8,246 against 5,827 EUR per pass (z 1.85); rehearsal +39 % and +13 % | deployed; leaderboard orders 9 → 12 |
+| 15:35 | hand | re-quote the chosen plan right before ordering | real bench: 7 of 54 calls ordered at a price that did not match the last quote; the fix itself not measured | deployed |
+| 15:40 | hand | a teammate's three objection rules | his real race on the morning buyers: 9,351 → 14,014 EUR per run; our rehearsal on competitor buyers −17 % | deployed |
+| 15:48 | hand | the first of those three rules removed | real bench on competitor buyers 4,614 against 4,984; rehearsal without the rule +24 % on both sets | deployed, **final** |
+
+The public leaderboard scores one call per buyer, so a single figure swings by about 1,400 EUR for the same agent. Ours after the market change: 4,213 (13:45), 4,898.6 (14:15), 5,090.6 (14:30), 6,374.8 (15:17), 7,257.2 (15:46).
+
+### How to read the detailed entries
+
+Entries are newest first. Those written by `coach/loop.py` are named `vN` (the merged candidate of a round gets the full entry: evidence with run ids, the exact change, EUR and scorecard before → after, regressions; the others get two lines with the reason). Entries named by a time and marked "by hand" were written by the team. Diffs and score tables with run ids are in `iterations/vN/`.
+
+---
 
 ## 15:48 · deployed by hand: the first of the three 15:40 rules removed (final version)
 why: two checks of the 15:40 version came back after it went live. (1) Real bench, 18 competitor buyers, 2 passes, same batches as the 15:05 version (side branches `tests/bluewave-m4e`, now carrying the 15:40 prompt, and `tests/bluewave-v9`): 4,614 EUR per pass (16 sales of 36) against 4,984 (17 of 36). The 15:40 rules did not help on these buyers. (2) Rehearsal with each of the three rules removed in turn, 8 runs per buyer beside the 15:40 version: without rule 1 ("competitor price or price doubt within budget: two sentences on what the total includes, then ask; discount only if over budget") +24 % on competitor buyers (z +1.70) and +24 % on public buyers (z +2.18); without rule 2 +6 % / +2 %; without rule 3 +3 % on public buyers. Only removing rule 1 stood out.
