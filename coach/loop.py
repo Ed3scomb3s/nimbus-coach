@@ -198,37 +198,52 @@ def comparable(before: dict, after: dict) -> tuple[dict, dict]:
             score.summarize(a, after["label"], after["branch"], after["reps"]))
 
 
-def _sem_diff(b: list[float], a: list[float]) -> float:
-    """Standard error of (mean after - mean before) from per-rep totals."""
+def _se_paired(before: dict, after: dict, codes: list[str]) -> float:
+    """Standard error of the EUR gain summed over `codes`, from each test's own run-to-run spread.
+
+    Every test is compared with itself (same buyer before and after), so differences between buyers
+    cancel; what is left is the luck of each conversation. Pooling the per-test variances over many
+    tests is much steadier than the variance of 3 per-rep totals."""
     def var(x):
         if len(x) < 2:
             return 0.0
         m = sum(x) / len(x)
         return sum((v - m) ** 2 for v in x) / (len(x) - 1)
-    if not a or not b:
-        return 0.0
-    return (var(b) / len(b) + var(a) / len(a)) ** 0.5
+    total = 0.0
+    for c in codes:
+        b, a = before["tests"][c]["eur_per_rep"], after["tests"][c]["eur_per_rep"]
+        total += len(b) * var(b) + len(a) * var(a)
+    return total ** 0.5
 
 
 def decide(before: dict, after: dict, rule: dict | None = None) -> tuple[bool, str]:
-    """The accept rule. Thresholds come from coach/config.json ("rule")."""
+    """The accept rule. Thresholds come from coach/config.json ("rule").
+
+    Gain is judged on ALL shared tests (training + holdout, incl. our own H- buyers): more buyers
+    per decision means less noise. Claude only ever reads training transcripts, so the holdout
+    still guards against changes that only fit what Claude saw: it must not be clearly worse.
+    Checked against the real baseline runs (bootstrap, 3 reps): this deploys a change that does
+    nothing about half as often as "+3 % on training", and keeps real gains more often."""
     rule = {**CONFIG["rule"], **(rule or {})}
-    tb, ta = before["totals"]["train"], after["totals"]["train"]
+    tests = before.get("tests") or {}
+    shared = [c for c in tests if c in (after.get("tests") or {})]
+    group = lambda g: [c for c in shared if tests[c]["group"] == g]
     hb, ha = before["totals"]["holdout"], after["totals"]["holdout"]
     ab, aa = before["totals"]["all"], after["totals"]["all"]
     why = []
-    gain = ta["eur"] - tb["eur"]
-    need = max(tb["eur"] * rule["min_train_gain_pct"] / 100, rule.get("min_train_gain_eur") or 0)
+    gain = aa["eur"] - ab["eur"]
+    se_all = _se_paired(before, after, shared)
+    k = rule.get("gain_k", 0) or 0
+    need = max(ab["eur"] * rule["min_gain_pct"] / 100, rule.get("min_gain_eur") or 0, k * se_all)
     if gain <= 0 or gain < need:
-        why.append(f"training EUR {tb['eur']:g} -> {ta['eur']:g} (needs +{rule['min_train_gain_pct']}%)")
-    k = rule.get("spread_k") or 0
-    if k and gain > 0:
-        reps = max(1, len(ta.get("eur_per_rep") or [1]))
-        sem = _sem_diff(tb.get("eur_per_rep") or [], ta.get("eur_per_rep") or []) * reps  # on the total scale
-        if gain < k * sem:
-            why.append(f"training gain {gain:g} EUR is within noise ({k} x {sem:.0f})")
-    if ha["eur"] < hb["eur"] * (1 - rule["max_holdout_drop_pct"] / 100):
-        why.append(f"holdout EUR {hb['eur']:g} -> {ha['eur']:g} (down more than {rule['max_holdout_drop_pct']}%)")
+        why.append(f"all tests EUR {ab['eur']:g} -> {aa['eur']:g} (gain {gain:+g}, needs +{need:.0f}: "
+                   f"{rule['min_gain_pct']}% or {k} x noise {se_all:.0f})")
+    se_h = _se_paired(before, after, group("holdout"))
+    kh = rule.get("holdout_k", 0) or 0
+    allowed_drop = max(hb["eur"] * rule["max_holdout_drop_pct"] / 100, kh * se_h)
+    if ha["eur"] - hb["eur"] < -allowed_drop:
+        why.append(f"holdout EUR {hb['eur']:g} -> {ha['eur']:g} (down more than {allowed_drop:.0f}: "
+                   f"{rule['max_holdout_drop_pct']}% or {kh} x noise {se_h:.0f})")
     mp = rule.get("min_public_gain_pct")
     if mp is not None:
         pb, pa = before["totals"]["public"], after["totals"]["public"]
@@ -240,7 +255,9 @@ def decide(before: dict, after: dict, rule: dict | None = None) -> tuple[bool, s
             why.append(f"new {k2}: {ab[k2]} -> {aa[k2]}")
     if why:
         return False, "; ".join(why)
-    return True, (f"training EUR {tb['eur']:g} -> {ta['eur']:g}, holdout EUR {hb['eur']:g} -> {ha['eur']:g}, "
+    tb, ta = before["totals"]["train"], after["totals"]["train"]
+    return True, (f"all tests EUR {ab['eur']:g} -> {aa['eur']:g} ({gain:+g}, noise {se_all:.0f}), "
+                  f"training {tb['eur']:g} -> {ta['eur']:g}, holdout {hb['eur']:g} -> {ha['eur']:g}, "
                   f"no new bad sale, penalty or double order")
 
 
