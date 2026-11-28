@@ -393,7 +393,7 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     """One round: propose, heat 1, heat 2 with reps added where unclear, decide, merge the best keeper, log.
     mode auto: an experiment round every second round while a question is open; 'experiment' or 'normal' forces it."""
     v = st["version"] + 1
-    tag = f"dry-v{v}" if dry_run else f"v{v}"
+    tag = f"dry-{time.strftime('%H%M')}" if dry_run else f"v{v}"
     question = open_question()
     if mode == "normal" or (mode == "auto" and st.get("rounds", 0) % 2 == 1):
         question = None

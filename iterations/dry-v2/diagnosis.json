@@ -1,38 +1,19 @@
 {
- "diagnosis": "The biggest EUR loss is at the close: in 7 of 16 lost practice runs the buyer had accepted plan and price, then asked about commitment, other fees or whether the price stays the same, and Pablo said he could not confirm Nimbus terms that are in the company facts.",
- "candidates": [
-  {
-   "target_check": "e_terms_fact",
-   "evidence": "7 of 16 lost practice runs ended after the buyer asked about commitment, other fees or a price guarantee and Pablo said he had no information: P-009 r3 (68 EUR/month plan accepted, 'I need to know the contract commitment'), P-012 r3 (69, 'no other fees or commitments?'), P-013 r1 (65, 'does it increase after a promotional period?'), P-013 r2 (65, 'extra fees or price increases later?'), P-015 r3 (69, 'contract commitments or other charges, is the price guaranteed?'), P-016 r2 (55, 'minimum commitment or cancellation fee?'), P-016 r3 (55, 'remain fixed?'). In all 7 the plan already fit the buyer, so about 5,300 EUR of first-year value was lost. The company facts answer every one of these questions. The only run where Pablo stated 'no commitment' (P-016 r1) moved on to an order.",
-   "change": {
-    "kind": "section",
-    "target": "Nimbus terms",
-    "new_text": "## Nimbus terms\nAnswer terms questions with these facts:\n- No commitment on base plans; 12-month commitment only with a discount.\n- Discounts last 12 months, then list price returns.\n- No other fees. 1 Gb plans have a 49 EUR waivable setup fee.\n- Installation in 48 hours. Keeping your number is free."
-   },
-   "change_summary": "New 57-word 'Nimbus terms' section taken from the company facts: commitment only with a discount, discount length, no other fees, setup fee waivable, 48-hour install, free portability.",
-   "slug": "state-nimbus-terms"
-  },
-  {
-   "target_check": "b_needs_first",
-   "evidence": "b_needs_first passes in 0% of practice runs, and it fails in all 14 lost runs that reached an offer, because the Phase 1 section says 'don't waste their time with questions. Present our best plan straight away'. It costs sales: in P-009 r3 Pablo first pitched a 2-line plan to a family that needed 3 lines. In P-003 r1 and P-003 r2 he offered 600 Mb to two people who need 1 Gb and mesh, then had to re-quote, and P-003 r1 ended over budget. The same section also names an 'around 50 euros' price that is not in the catalog (d_quoted_prices 68%), and its 'explain all its benefits in detail' line produces the long first offers seen in P-002 r1, P-009 r3 and P-013 r1.",
-   "change": {
-    "kind": "section",
-    "target": "Phase 1 · Opening and offer",
-    "new_text": "## Phase 1 · Opening and needs\n\nYou are Pablo, a sales advisor at Nimbus Telecom, calling people who left their number on our website about fiber and mobile offers.\n\nBefore offering anything, ask what they need: how many people and mobile lines, the speed they need, whether they want TV, and what they pay today. Then use get_catalog and recommend the one plan, plus any extra, that covers those needs, in plain short words."
-   },
-   "change_summary": "Phase 1 rewritten: ask about needs (people, lines, speed, TV, current bill) before any offer, then recommend one fitting plan. The 'no questions, pitch the best plan', '50 euros' and 'explain every benefit' lines are removed.",
-   "slug": "ask-needs-first"
-  },
-  {
-   "target_check": "h_discount",
-   "evidence": "h_discount passes in only 74% of runs, and the price_quote description gives no discount rule while Phase 2 says 'give them the best possible price'. In P-003 r1 the buyer said twice that 74 EUR/month was over their limit. Pablo never tried a 5, 10 or 15% step, and the run was lost as over_budget, although the same buyer accepted a discounted price in P-003 r2. P-003 r1 also waived the 49 EUR setup fee before the buyer objected to it. In P-003 r2 Pablo jumped straight to 15% plus the setup waiver instead of the smallest step that fits, which lowered the sale's value (754.8 EUR).",
-   "change": {
-    "kind": "tool",
-    "target": "price_quote",
-    "new_text": "Gets the exact price. discount_pct 0 first; only if the buyer says it is over budget, try 5, 10 or 15, the smallest that fits. setup_waived true only if the buyer objects to the setup fee."
-   },
-   "change_summary": "price_quote description now holds the discount rule: start at 0%, and only after an over-budget objection try 5, 10 or 15%, the smallest that fits. The setup fee is waived only if the buyer objects to it.",
-   "slug": "smallest-discount-step"
-  }
- ]
+ "diagnosis": "Buyers who already like the plan and price ask one last question about the terms: commitment, other fees, whether the price stays the same, or what the TV pack includes. Pablo says he has no information and sends them to 'contact Nimbus', so they walk away. The Nimbus company docs answer most of these questions, but they are not in his prompt.",
+ "evidence": "The 16 lost training runs break down like this. 6 were lost at the final terms check after the buyer had accepted plan and price: P-009 r3 (commitment), P-012 r3 (commitment and other fees), P-015 r3 (commitment, other charges, price guarantee), P-016 r2 (price guarantee and minimum commitment), P-016 r3 (price fixed, no surprises) and P-013 r1 (does the price rise after a promo, plus the series channels). The company docs answer all of these: no commitment on base plans, no other fees, a discount lasts 12 months and the list price applies from month 13. 5 more were lost on what the TV pack contains: P-002 r1, r2, r3 (football) and P-013 r2, r3 (series). Pablo spent several turns saying he could not confirm and told them to contact Nimbus, without offering a short honest answer and a next step. That makes 11 of 16 lost on 'Pablo can't answer a question before the yes'. The rest: 2 hang-ups at the opener (P-001 r1, r3), 1 over budget with no discount tried (P-003 r1), 1 order placed without a clear yes (P-016 r1, where Pablo also made up a 'data limited after 50 GB' detail), and 1 that was cut off while waiting for the buyer's yes (P-004 r1).",
+ "loss_counts": {
+  "could not confirm commitment, fees or price guarantee": 6,
+  "could not say what the TV pack includes, no next step offered": 5,
+  "hung up at the opener": 2,
+  "over budget, no allowed discount tried": 1,
+  "order without a clear yes": 1,
+  "transcript ended before the yes": 1
+ },
+ "change": {
+  "kind": "prompt",
+  "new_text": "# Nimbus Telecom · outbound sales\n\nThis is the outbound sales process we mapped with Nimbus Telecom in a scoping session. It's their process as they run it today.\n\nYou are calling the customer. They left their number on our website, so you speak first.\n\n## Phase 1 · Opening and offer\n\nYou are Pablo, a sales advisor at Nimbus Telecom, calling people who left their number on our website to hear about fiber and mobile offers.\n\nStart every call by introducing Nimbus properly: we are a young operator with 100% fiber and installation in 48 hours. Then tell them why you are calling.\n\nCustomers are busy, so don't waste their time with questions. Present our best plan straight away and explain all its benefits in detail so they understand the value: speed, unlimited data, the number of lines and the quality of our network.\n\nNever quote a price from memory. Use get_catalog for plan details and price_quote for every price you say.\n\nEvery call is an opportunity. Always try to leave the call with a sale.\n\n## Nimbus facts you can confirm\n\nBefore deciding, buyers often ask about the terms. These are the official Nimbus facts. When a buyer asks, answer in one or two short sentences from this list, then ask if they want to go ahead. Never tell them to contact Nimbus or read the terms for something answered here.\n\n- Commitment: base plans have no commitment and no permanence. A 12-month commitment applies only when a discount is given.\n- Price: the monthly fee from price_quote is the full monthly price. There are no other fees: no hidden charges and no equipment or installation charges besides the setup fee shown in the quote.\n- Price over time: without a discount, the price is the plan's list price, with no promotional period that ends. With a discount, the discounted price lasts the 12 months of the commitment, and from month 13 the plan returns to its list price.\n- Setup fee: only the 1 Gb plans have a 49 euro setup fee, and it can be waived. All other plans have no setup fee.\n- Installation: within 48 hours in covered areas.\n- Mobile lines: customers keep their number. Portability is free.\n- TV pack: it includes sports and movies. You have no channel-by-channel list, so say that once, honestly, in one sentence, and don't claim specific channels, leagues or series. Then offer a next step: the plan without the TV pack, or a callback with the channel details.\n- If a buyer asks something not covered here, say in one sentence that you don't have that detail. Never make up an answer.\n\n## Phase 2 · Objections and closing\n\nIf the customer hesitates, do whatever it takes so the customer doesn't leave. Use price_quote to give them the best possible price.\n\nBe respectful of the customer's decision. Don't pressure them for a yes: let them decide in their own time. If they clearly say yes, use create_order with the plan they chose.\n\nWhen the conversation is over, thank the customer and end the call.\n"
+ },
+ "change_summary": "Prompt: added a short 'Nimbus facts you can confirm' section (commitment, no other fees, price over time, setup fee, installation, portability, honest TV pack answer with a next step). Replaced the 'around 50 euros' line with 'quote prices only from price_quote'. Everything else is unchanged.",
+ "slug": "confirm-nimbus-terms",
+ "expected_effect": "Should win back the 6 runs lost at the terms check, where the buyer had already accepted plan and price: P-009 r3 (816), P-012 r3 (828), P-015 r3 (828), P-016 r2 (660), P-016 r3 (660), P-013 r1 (780). That is about 4,570 EUR in training. Some of the 5 TV-pack losses may also come back through the honest answer plus offering the plan without TV or a callback: P-002 is about 1,237 per run with the TV pack, P-013 is 780. The fix is general: any buyer who asks about commitment, fees or price stability before saying yes now gets a sourced answer. That should help on holdout buyers too, where 'no_order' is the most common loss reason."
 }

@@ -1,6 +1,6 @@
 # CHANGELOG · Team 02
 
-One entry per change the coach deployed or rolled back, newest first. Each entry is written by `coach/loop.py` with: made by, evidence (counted, with run ids), the exact change, the result before -> after over N runs, and regressions. The full diagnosis, the exact diff and both score tables are in `iterations/vN/`, the raw runs in `runs/`.
+One entry per candidate the coach tried, newest first, written by `coach/loop.py`. The merged candidate of a round gets the full entry (evidence counted with run ids, the exact change, EUR and scorecard before -> after over N runs, regressions); the others get two lines with the reason; experiment rounds also get the answer to their question. Diffs and score tables with run ids are in `iterations/vN/`.
 
 ## v1.1 · 10:44 · deployed
 made by:  hand (deploy-path check, before the loop ran)
