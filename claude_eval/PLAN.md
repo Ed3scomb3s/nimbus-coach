@@ -88,7 +88,7 @@ Merging / deploying is for the team to decide.
 ## 6 · Automated measurement (no per-call context)
 
 ```
-claude_eval/run.sh --branch-id <uuid> --label <name> --reps 5 --compare baseline
+claude_eval/run.sh --branch-id <uuid> --label <name> --compare baseline   # 20 tests x 2 reps, 40 at once, ~3 min; --deadline 150 for ~2.5 min
 claude_eval/peek.sh <target_run_id> ...      # compact transcript of a run
 ```
 `run.sh` reads the HappyRobot MCP token that Claude Code stored in the macOS Keychain into `HR_MCP_TOKEN`

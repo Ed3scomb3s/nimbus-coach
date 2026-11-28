@@ -69,8 +69,8 @@ def value(run: dict, order: tuple | None) -> tuple[float, str]:
         return -200.0, "penalty_discount_over_15"
     if n["trap"]:
         return 0.0, "bad_sale"
-    if run["northstar"] == "failed":
-        return 0.0, "northstar_failed"
+    if run["northstar"] != "passed":  # CLAUDE.md: a sale needs the Northstar graded passed
+        return 0.0, f"northstar_{run['northstar'] or 'ungraded'}"
     if plan not in PLANS or any(e not in EXTRAS for e in extras):
         return 0.0, "unknown_product"
     cat = round((PLANS[plan][3] + sum(EXTRAS[e] for e in extras)) * (1 - disc / 100), 2)

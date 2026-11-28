@@ -22,9 +22,9 @@ USE_CASE = "01a21e99-f910-7945-ad4a-2c8978f5f49a"
 WRITE_ORDER_NODE = "01a21e99-f93d-72f7-99fb-b70fea7219c1"
 DATA = Path(__file__).parent / "data"
 FINAL = {"completed", "failed", "error", "cancelled", "canceled", "timed_out"}
-POLL_S = 15
+POLL_S = 8
 RUN_TIMEOUT_S = 15 * 60
-GRADE_GRACE_S = 5 * 60
+GRADE_GRACE_S = 3 * 60
 
 
 def log(*a):
@@ -64,10 +64,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--branch-id", required=True)
     ap.add_argument("--label", required=True)
-    ap.add_argument("--reps", type=int, default=5)
-    ap.add_argument("--parallel", type=int, default=20)
+    ap.add_argument("--reps", type=int, default=2)
+    ap.add_argument("--parallel", type=int, default=40)
     ap.add_argument("--tests", default="", help="comma-separated codes; default all P-")
     ap.add_argument("--compare", default="", help="label of an earlier measurement")
+    ap.add_argument("--deadline", type=int, default=0,
+                    help="seconds; stop waiting then and leave unfinished runs out of the score (biased toward short calls)")
     ap.add_argument("--session", default="264b77cf-ff97-47a3-93ae-9b554a69c2f5")
     a = ap.parse_args()
 
@@ -127,6 +129,9 @@ def main() -> None:
                              "target_run_id": (r or {}).get("target_run_id"),
                              "status": (r or {}).get("status", "timeout"), "northstar": grade_of(r or {}),
                              "created_at": (r or {}).get("created_at")})
+            if a.deadline and not jobs and time.time() - started > a.deadline and pending:
+                log(f"deadline: dropping {len(pending)} unfinished runs")
+                pending.clear()
             if ready:
                 log(f"collected {len(ready)}; done {len(done)}; in flight {len(pending)}; {int(time.time() - started)}s")
 
