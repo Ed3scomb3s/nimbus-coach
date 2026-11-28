@@ -1,4 +1,4 @@
-"""The keep-or-drop statistic against the statistician's simulator cases (stats/RULE.md), on the starting agent's
+"""The keep-or-drop statistic against the statistician's simulator cases (coach/RULE.md), on the starting agent's
 per-buyer sale probability, value and penalty rate (tests/fixtures/buyers_starting_agent.json, 798 real calls)."""
 import json
 import random

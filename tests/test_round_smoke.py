@@ -63,6 +63,7 @@ def stubbed(tmp_path, monkeypatch):
     monkeypatch.setattr(loop.rule, "ceiling_of", lambda persona: 600.0)
 
     def ask(prompt):
+        calls.setdefault("asked", []).append(prompt[:60])
         if "experiment on one question" in prompt:
             return {"prompt": short, "tools": agent["tools"], "initial_message": agent["initial_message"],
                     "change_summary": "shorter", "evidence": "P-001 r1"}
@@ -73,21 +74,32 @@ def stubbed(tmp_path, monkeypatch):
     return calls
 
 
-def test_model_round_runs_end_to_end_with_a_control_arm(stubbed):
+def test_mixed_round_fills_the_bench_with_question_lanes_and_diagnosis(stubbed):
     st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 0}
     loop.race(st, dry_run=True, mode="auto")
-    assert len(stubbed["pushed"]) == 5 and not stubbed["shipped"]  # one lane per q7 model, dry run never ships
+    assert len(stubbed["pushed"]) == 6 and not stubbed["shipped"]  # 5 q7 models + 1 diagnosis lane; dry run never ships
     m = stubbed["measured"]
-    heat1 = m[:6]
+    heat1 = m[:7]
     assert {r for i, r, _ in heat1 if not i.endswith("0")} == {2} and [r for i, r, _ in heat1 if i.endswith("0")] == [6]
     assert all(w == "race" for _, _, w in m)  # every heat on all 35 buyers
-    heat2 = m[6:]
-    assert len(heat2) == 5 and {r for i, r, _ in heat2 if not i.endswith("0")} == {6}  # 4 lanes (haiku failed) + control
+    heat2 = m[7:]
+    # q7 carries every model lane with z >= 0 (haiku failed), the diagnosis lane its best 2 (it is alone), + control
+    assert len(heat2) == 6 and {r for i, r, _ in heat2 if not i.endswith("0")} == {6}
+
+
+def test_runner_ups_take_the_room_left_by_the_question(stubbed):
+    spec = {"target_check": "b_needs_first", "evidence": "e", "slug": "ru", "change_summary": "c",
+            "change": {"kind": "prompt", "target": "", "new_text": "You are Pablo. Ask needs first. Quote with price_quote.\n"}}
+    st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 3, "runner_ups": [spec, dict(spec, slug="ru2")]}
+    loop.race(st, dry_run=True, mode="auto")
+    assert len(stubbed["pushed"]) == 6  # 5 q7 lanes + 1 runner-up; no room left for a diagnosis
+    assert stubbed.get("asked", []) == []  # model lanes need no Claude call, and no room for a diagnosis
+    assert any("-ru" in b for b in stubbed["pushed"]) and not any("-ru2" in b for b in stubbed["pushed"])
 
 
 def test_normal_round_runs_end_to_end(stubbed):
     st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 1}
-    loop.race(st, dry_run=True, mode="auto")
+    loop.race(st, dry_run=True, mode="normal")
     assert len(stubbed["pushed"]) == 1 and not stubbed["shipped"]
 
 
@@ -98,4 +110,10 @@ def test_real_model_round_ships_one_and_settles_q7(stubbed, tmp_path):
     q7 = json.loads((tmp_path / "q.json").read_text())[0]
     assert q7["id"] == "q7" and q7["status"] == "settled"
     assert json.loads((tmp_path / "config.json").read_text())["targets"]["model"] == "claude-sonnet-5-5"
-    assert st["runner_ups"] == []  # experiment lanes are not raced again as runner-ups
+    assert [r["slug"] for r in st["runner_ups"]] == ["needs"]  # the diagnosis lane passed too; model lanes are not runner-ups
+
+
+def test_question_stays_open_when_another_lane_wins():
+    q = {"id": "q8"}
+    lane = {"variant": {"value": "gpt-5.6-terra"}, "status": "not merged", "summary": None}
+    assert "stays open" in loop.close_question(q, [lane], {"id": "v4f"}, dry_run=True)

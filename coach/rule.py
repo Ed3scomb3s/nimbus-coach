@@ -1,4 +1,4 @@
-"""The keep-or-drop statistic (stats/RULE.md): EUR gain per rep summed over buyers, against the current agent, with a
+"""The keep-or-drop statistic (coach/RULE.md): EUR gain per rep summed over buyers, against the current agent, with a
 per-buyer binomial noise model. Exists because every buyer is a coin; testing EUR this way keeps 5 % of useless changes."""
 
 from __future__ import annotations
