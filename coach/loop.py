@@ -349,11 +349,11 @@ def seeded_lane(seed: dict, agent: dict, cid: str, question: dict) -> dict:
 
 
 def drop_failed(c: dict) -> bool:
-    """A lane whose calls errored or timed out too often (e.g. a model the platform cannot run) is dropped, not scored."""
+    """A lane whose calls failed too often (error, timeout, or Pablo silent after his opening) (e.g. a model the platform cannot run) is dropped, not scored."""
     s = c["summary"]
     n, bad = s.get("runs_total", 0), s.get("failed_runs", 0)
     if n and bad / n > RACE["max_failed_share"]:
-        c.update(status="dropped: calls failed", reason=f"{bad} of {n} calls errored or timed out; not counted as lost sales")
+        c.update(status="dropped: calls failed", reason=f"{bad} of {n} calls failed (error, timeout, or Pablo silent after his opening); not counted as lost sales")
         log(f"{c['id']}: {c['reason']}")
         return True
     return False
