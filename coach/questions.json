@@ -44,14 +44,14 @@
   "seeded": [
    {
     "value": "a concrete argument, then ask for the decision",
-    "branch_id": "01a22205-68dd-7703-8343-aea0949612f0",
-    "source": "the team, from the practice buyers' own instructions and the live agent's lost calls (HappyRobot branch seed/concrete-argument, commit 01a22205-68e1-77d1-84c7-854dd951005c)",
+    "branch_id": "01a2221a-ad2b-7142-8981-f36d8f9d5fe5",
+    "source": "the team, from the practice buyers' own instructions and the live agent's lost calls (HappyRobot branch seed/concrete-argument-1321, commit 01a2221a-ad32-7a36-b712-10b8948bf8bb)",
     "evidence": "7 of the 14 public practice buyers are told to buy only if 'the agent answers the objection with a concrete argument'; the live agent's reply 'I cannot confirm that, is it decisive?' or a callback offer is in 67 of 120 lost practice calls and 5 of 193 won ones"
    },
    {
     "value": "a concrete argument, plus one more attempt after a no",
-    "branch_id": "01a22205-c78e-79c3-afb6-36160f5999b2",
-    "source": "the team, same read (HappyRobot branch seed/concrete-argument-one-more-try, commit 01a22205-c792-7bc4-91c7-cc54cbade1ec)",
+    "branch_id": "01a2221a-f544-7ffc-929a-589b1e85eb29",
+    "source": "the team, same read (HappyRobot branch seed/concrete-argument-one-more-try-1321, commit 01a2221a-f546-7445-8233-371d0781a067)",
     "evidence": "in 117 of 120 lost practice calls the agent itself ended the call right after the buyer's first refusal; the buyers are told to leave only after two pushes"
    }
   ],
