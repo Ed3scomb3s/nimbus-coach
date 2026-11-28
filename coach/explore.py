@@ -244,7 +244,7 @@ def finish_none(tag, out, live, cands) -> int:
 def race(a) -> int:
     """One ready branch against live Pablo, measured in the same batch on the race buyers, judged per buyer."""
     hrctl.LIVE_CHANGES_ALLOWED = False
-    tag = "race-" + time.strftime("%H%M")
+    tag = "race-" + time.strftime("%H%M") + "-" + a.race[-6:]
     out = loop.ITER / tag
     out.mkdir(parents=True, exist_ok=True)
     tests = measure.select(measure.list_tests(hr.DEV_BRANCH), "race")
