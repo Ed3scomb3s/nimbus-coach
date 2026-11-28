@@ -188,11 +188,19 @@ def extract(transcript: list[dict]) -> dict:
             "agent_turns": agent_turns, "last_user": last_user}
 
 
-def northstar_passed(meta: dict) -> bool | None:
-    """The Northstar grade of a run: True, False or None if not graded."""
+def northstar_remark(meta: dict) -> dict | None:
+    """The platform auditor's remark on the Northstar for a run (grade, correction, correction_reason), or None."""
     for rem in meta.get("audit_remarks") or []:
         if (rem.get("northstar_name") or "").startswith(NORTHSTAR_PREFIX):
-            return rem.get("grade") == "passed"
+            return rem
+    return None
+
+
+def northstar_passed(meta: dict) -> bool | None:
+    """The Northstar grade of a run: True, False or None if not graded."""
+    rem = northstar_remark(meta)
+    if rem:
+        return rem.get("grade") == "passed"
     rs = meta.get("result_state")
     if rs in ("passed", "failed"):
         return rs == "passed"

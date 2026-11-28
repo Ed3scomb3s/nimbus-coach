@@ -1,5 +1,5 @@
-"""Extra inputs for the diagnosis, built from the live agent's saved Practice calls: the EUR left on the table per buyer, and pairs "counted sale next to lost call" of one buyer at the same package and price, cut to where Pablo's replies part.
-Exists so the diagnosis goes after the EUR, not the commonest fault, and sees which reply made the same buyer buy the same offer."""
+"""Extra inputs for the diagnosis, built from the live agent's saved Practice calls: the EUR left on the table per buyer, the platform auditor's words on orders that did not count, and pairs "counted sale next to lost call" of one buyer at the same package and price, cut to where Pablo's replies part.
+Exists so the diagnosis goes after the EUR, not the commonest fault, reads why an order earned nothing, and sees which reply made the same buyer buy the same offer."""
 
 from __future__ import annotations
 
@@ -17,6 +17,8 @@ SAME = 0.5            # word similarity at or above this: two replies of Pablo s
 BUYER_SAME = 0.6      # stricter for the buyer: an extra question in one call makes the two turns differ
 CALL_CHARS = 2400     # at most this much text per call of a pair
 TABLE_ROWS = 15       # the money table stays under 20 lines
+MAX_AUDITED = 6       # orders that did not count, shown with the auditor's words
+AUDIT_CHARS = 300     # at most this much of the auditor's correction, and of its reason
 
 
 def practice_calls(labels: list[str]) -> list[dict]:
@@ -213,8 +215,52 @@ def money_text(raws: list[dict]) -> str:
     return "\n".join(lines)
 
 
+# -- orders that did not count, in the auditor's words ---------------------------------
+def uncounted_orders(raws: list[dict]) -> list[dict]:
+    """Practice calls where Pablo placed an order that earned nothing, each with what the order was worth and the
+    platform auditor's remark on the Northstar. Most EUR first."""
+    out = []
+    for raw in only_practice(raws):
+        s = score.score_run(raw)
+        if s["orders"] and not s["sale"]:
+            order = s["order"]
+            plan = str(order.get("plan_id", "")).upper()
+            setup = 0 if score._truthy(order.get("setup_waived")) else score.PLANS.get(plan, {}).get("setup", 0)
+            fee = score._num(order.get("final_monthly_fee"))
+            out.append({"call": f"{raw['test_code']} r{raw.get('rep')}", "label": raw.get("label") or "", "why": s["reason"],
+                        "package": " + ".join([plan, *score._split_ids(order.get("extra_ids"))]), "fee": fee,
+                        "eur": round(12 * fee + setup, 2), "remark": score.northstar_remark(raw.get("meta") or {}) or {}})
+    return sorted(out, key=lambda o: (-o["eur"], o["call"], o["label"]))
+
+
+def _cut(text: str | None) -> str:
+    """The auditor's text on one line, cut to AUDIT_CHARS; 'none' when the auditor wrote nothing."""
+    text = " ".join((text or "").split())
+    return (text if len(text) <= AUDIT_CHARS else text[:AUDIT_CHARS].rstrip() + " [...]") or "none"
+
+
+def auditor_text(raws: list[dict]) -> str:
+    """The orders that did not count as one section of the diagnosis context: a count line, then at most
+    MAX_AUDITED calls with the auditor's correction and reason; one line when there is no such call; empty without calls."""
+    calls = only_practice(raws)
+    if not calls:
+        return ""
+    found = uncounted_orders(calls)
+    lines = ["## Orders that did not count, in the platform auditor's words (live agent, practice calls)",
+             f"orders that did not count: {len(found)} of {len(calls)} calls"]
+    if not found:
+        return "\n".join(lines + ["The live agent has no such call: every order it placed counted as a sale."])
+    lines[-1] += (f"; the {MAX_AUDITED} worth the most EUR shown" if len(found) > MAX_AUDITED else "") + \
+        f". The auditor grades only the Northstar \"{score.NORTHSTAR_PREFIX} an explicit yes, with the quoted price\"."
+    for o in found[:MAX_AUDITED]:
+        lines.append(f"\n### {o['call']} ({o['label']}) · lost: {o['why']} · order {o['package']} at {o['fee']:g} EUR/month, "
+                     f"{o['eur']:g} EUR · auditor's grade: {o['remark'].get('grade') or 'none'}\n"
+                     f"correction: {_cut(o['remark'].get('correction'))}\nreason: {_cut(o['remark'].get('correction_reason'))}")
+    return "\n".join(lines)
+
+
 # -- for the loop -------------------------------------------------------------------
-SECTIONS = {"money left on the table": money_text, "won and lost pairs": pairs_text}
+SECTIONS = {"money left on the table": money_text, "orders that did not count": auditor_text, "won and lost pairs": pairs_text}
 
 
 def for_diagnosis(labels: list[str]) -> str:

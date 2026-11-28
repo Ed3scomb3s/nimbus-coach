@@ -166,6 +166,89 @@ def test_the_money_table_holds_practice_buyers_only_and_stays_under_20_lines(mon
     assert all(code in text for code in score.SPLIT["practice"])
 
 
+def refused(code, rep, correction="I should have waited for a clear yes.", reason="The buyer only asked a question.", **offer):
+    """A call whose order the platform's auditor failed on the Northstar: it earns nothing."""
+    raw = call(code, rep, True, **offer)
+    raw["meta"]["audit_remarks"] = [
+        {"northstar_name": "Tone", "grade": "failed", "correction": "another Northstar", "correction_reason": "not ours"},
+        {"northstar_name": "Order only after an explicit yes, with the quoted price", "grade": "failed",
+         "correction": correction, "correction_reason": reason}]
+    return raw
+
+
+def test_the_auditors_correction_and_reason_reach_the_diagnosis_for_orders_that_did_not_count():
+    raws = [refused("P-013", 1), call("P-013", 2, True), call("P-013", 3, False)]
+    assert score.score_run(raws[0])["reason"] == "northstar_failed"
+    text = contrast.auditor_text(raws)
+    assert "orders that did not count: 1 of 3 calls." in text
+    assert ("### P-013 r1 (live) · lost: northstar_failed · order FIB_600_2 + TV_PACK at 65 EUR/month, 780 EUR · auditor's grade: failed\n"
+            "correction: I should have waited for a clear yes.\nreason: The buyer only asked a question.") in text
+    assert "another Northstar" not in text and "not ours" not in text  # only the remark on the order's Northstar
+
+
+def test_an_order_the_auditor_passed_but_the_scorer_refused_shows_the_grade_and_no_correction():
+    over = call("P-013", 1, True, fee=70, extras="TV_PACK,MESH")  # over the budget of 66
+    over["meta"]["audit_remarks"] = [{"northstar_name": "Order only after an explicit yes, with the quoted price",
+                                      "grade": "passed", "correction": None, "correction_reason": "The buyer said yes to 70."}]
+    bare = call("P-002", 1, True, fee=70, extras="TV_PACK,MESH")  # the auditor left nothing
+    assert [score.score_run(r)["reason"] for r in (over, bare)] == ["over_budget", "over_budget"]
+    text = contrast.auditor_text([over, bare])
+    assert "lost: over_budget · order FIB_600_2 + TV_PACK + MESH at 70 EUR/month, 840 EUR · auditor's grade: passed\ncorrection: none\nreason: The buyer said yes to 70." in text
+    assert "auditor's grade: none\ncorrection: none\nreason: none" in text
+
+
+def test_the_auditors_words_are_cut_to_300_characters_and_six_calls_most_eur_first():
+    long = "word " * 200
+    codes = score.SPLIT["practice"][:8]
+    raws = [refused(code, 1, correction=long, reason=long, **FIBER_300) for code in codes[:7]] + [refused(codes[7], 1)]
+    found = contrast.uncounted_orders(raws)
+    assert len(found) == 8 and found[0]["call"] == f"{codes[7]} r1" and found[0]["eur"] == 780.0  # 65 a month before 29
+    text = contrast.auditor_text(raws)
+    assert "orders that did not count: 8 of 8 calls; the 6 worth the most EUR shown." in text
+    assert text.count("\n### ") == 6 and text.index(f"### {codes[7]} r1") < text.index(f"### {codes[0]} r1")
+    cut = [line for line in text.splitlines() if line.startswith(("correction: word", "reason: word"))]
+    assert len(cut) == 10 and all(len(line) <= len("correction: ") + 300 + len(" [...]") and line.endswith("word [...]") for line in cut)
+
+
+def test_without_such_a_call_the_section_says_so_in_one_line():
+    text = contrast.auditor_text([call("P-013", 1, True), call("P-013", 2, False)])
+    assert text.splitlines()[1:] == ["orders that did not count: 0 of 2 calls",
+                                     "The live agent has no such call: every order it placed counted as a sale."]
+    assert contrast.auditor_text([]) == ""
+
+
+def test_the_auditors_words_come_from_practice_buyers_only(tmp_path, monkeypatch):
+    """The overfitting guard: a refused order of a Check or an Exam buyer never reaches the diagnosis."""
+    monkeypatch.setitem(score.EXAM_BUYERS, "X-01", {"needs": score.parse_needs(PERSONA)})
+    hidden = [refused(code, 1, correction=f"secret of {code}", reason=f"secret of {code}") for code in ("P-006", "P-008", "H-01", "X-01")]
+    assert all(score.score_run(r)["reason"] == "northstar_failed" for r in hidden)  # each would be shown if it were let in
+    assert contrast.uncounted_orders(hidden) == [] and contrast.auditor_text(hidden) == ""
+    text = contrast.auditor_text(hidden + [refused("P-013", 1)])
+    assert "orders that did not count: 1 of 1 calls." in text and "### P-013 r1" in text
+    assert not any(word in text for word in ("P-006", "P-008", "H-01", "X-", "secret"))
+    monkeypatch.setattr(measure, "RUNS", tmp_path)
+    (tmp_path / "live").mkdir()
+    for r in hidden + [refused("P-013", 1)]:
+        (tmp_path / "live" / f"{r['test_code']}_r1.json").write_text(json.dumps(r))
+    ctx = contrast.for_diagnosis(["live"])
+    assert "## Orders that did not count" in ctx and "### P-013 r1 (live)" in ctx and "secret" not in ctx
+    assert "Orders that did not count (a section below)" in loop.DIAG_PROMPT.read_text()
+
+
+def test_a_broken_audit_remark_leaves_only_that_section_out(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(measure, "RUNS", tmp_path)
+    (tmp_path / "live").mkdir()
+    (tmp_path / "live" / "P-013_r1.json").write_text(json.dumps(call("P-013", 1, True)))
+    monkeypatch.setattr(score, "northstar_remark", lambda meta: 1 / 0)
+    monkeypatch.setattr(score, "northstar_passed", lambda meta: True)
+    text = contrast.for_diagnosis(["live"])
+    assert text.startswith("## Money left") and "Orders that did not count" in text  # no order was refused: the remark is not read
+    (tmp_path / "live" / "P-013_r2.json").write_text(json.dumps(call("P-013", 2, True, fee=70, extras="TV_PACK,MESH")))
+    text = contrast.for_diagnosis(["live"])
+    assert text.startswith("## Money left") and "Orders that did not count" not in text
+    assert "diagnosis input 'orders that did not count' left out: ZeroDivisionError" in capsys.readouterr().out
+
+
 def test_a_failing_input_never_stops_the_round(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(measure, "RUNS", tmp_path)
     (tmp_path / "live").mkdir()

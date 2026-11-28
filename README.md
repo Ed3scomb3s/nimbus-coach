@@ -48,7 +48,7 @@ Also: `uv run pytest` (scorer, scorecard, guard rails and decisions on real save
 | `coach/spend.py` | Adds up Claude costs, stops the loop at `budget_usd` |
 | `coach/config.json` | Every threshold, ceiling, target, model and the batch size |
 | `coach/questions.json` | Open and settled experiment questions (q7 models first), seeded branches, their numbers |
-| `coach/contrast.py` | What the diagnosis also gets from the live agent's practice calls: EUR left on the table per buyer, and won next to lost calls of the same buyer at the same offer |
+| `coach/contrast.py` | What the diagnosis also gets from the live agent's practice calls: EUR left on the table per buyer against what the stated budget allows, the platform auditor's correction and reason for orders that did not count, and won next to lost calls of the same buyer at the same offer |
 | `coach/ideas.json` | Research backlog; the diagnosis draws on the untried `pablo` ideas and marks them tried |
 | `coach/exam.py`, `coach/import_tests.py`, `coach/leaderboard.py` | Exam buyers and the organizers' scorer branches (see Run it) |
 | `coach/split.json` | Buyer groups: practice, check (exam = every `X-` test) |
