@@ -149,8 +149,8 @@ def test_decide_spread_rule_rejects_noise():
 def test_summary_has_per_rep_totals():
     raws = [run("P-017_r1"), run("P-013_r1")]
     s = score.summarize(raws, "t", "b", 1)
-    assert s["totals"]["all"]["eur_per_rep"] == [1068.0]
-    assert s["totals"]["all"]["sales_per_rep"] == [1]
+    assert s["totals"]["race"]["eur_per_rep"] == [1068.0]
+    assert s["totals"]["race"]["sales_per_rep"] == [1]
 
 
 def test_dry_run_blocks_live_changes():

@@ -37,7 +37,7 @@ def main(argv: list[str]) -> int:
         branch_id = measure.resolve_branch("coach/probe-batch")
     except SystemExit:
         branch_id = hrctl.new_branch("coach/probe-batch")
-    tests = measure.select(measure.list_tests(branch_id), "all")
+    tests = measure.select(measure.list_tests(branch_id), "race")
     results = json.loads(OUT.read_text()) if OUT.exists() else []
     for n in sizes:
         results.append(probe(n, branch_id, tests))

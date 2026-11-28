@@ -3,6 +3,7 @@
   "parallel_runs": 20,
   "limits": {"prompt_words": 300, "initial_message_words": 30, "tool_description_words": 40, "terms_words": 60},
   "allow_model_change": false,
+  "judge_model": "claude-haiku-5-5",
   "reps": 3,
   "rule": {
     "min_train_gain_pct": 3,

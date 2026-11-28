@@ -35,7 +35,7 @@ DEV_ALLOWED = {"create_branch", "create_pull_request", "review_pull_request", "m
 READ_PREFIXES = ("get_", "list_", "view_", "inspect_", "query_", "search_", "describe_", "find_", "read_",
                  "compare_", "preview_", "validate_")
 
-RETRYABLE = ("upstream connect error", "reset", "timeout", "502", "503", "504", "temporarily")
+RETRYABLE = ("upstream connect error", "fetch failed", "reset", "timeout", "502", "503", "504", "temporarily")
 
 
 class HRError(RuntimeError):

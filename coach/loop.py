@@ -61,30 +61,6 @@ def reference() -> str:
 
 
 # -- evidence for Claude ------------------------------------------------------
-def compact_transcript(raw: dict, limit: int = 4000) -> str:
-    """One run as short PABLO / BUYER / tool lines for Claude."""
-    lines = []
-    for m in raw.get("transcript") or []:
-        role, content = m.get("role"), (m.get("content") or "").strip()
-        if role == "assistant":
-            if content:
-                lines.append(f"PABLO: {content}")
-            for tc in m.get("tool_calls") or []:
-                if tc.get("name") != "hr_builtin_tool__end_conversation":
-                    lines.append(f"  [calls {tc.get('name')}({json.dumps(tc.get('args') or {}, ensure_ascii=False)})]")
-                else:
-                    lines.append("  [Pablo ends the call]")
-        elif role == "user" and content:
-            lines.append(f"BUYER: {content}")
-        elif role == "tool":
-            rows = score._quote_rows(content)
-            if rows:
-                r = rows[0]
-                lines.append(f"  [price_quote -> {r.get('final_monthly_fee')} EUR/month, setup due {r.get('setup_fee_due')}, discount {r.get('discount_pct')}%]")
-    text = "\n".join(lines)
-    return text if len(text) <= limit else text[:limit // 2] + "\n[...]\n" + text[-limit // 2:]
-
-
 def load_raws(label: str) -> list[dict]:
     """All saved raw runs of a measurement."""
     return [json.loads(p.read_text()) for p in sorted((measure.RUNS / label).glob("*_r*.json"))]
@@ -101,9 +77,9 @@ def evidence(label: str, max_lost: int = 24, max_won: int = 3) -> str:
         (won if s["sale"] else lost).append((raw, s))
     parts = [f"Lost training runs: {len(lost)} of {len(raws)}. Won: {len(won)}."]
     for raw, s in lost[:max_lost]:
-        parts.append(f"\n### {raw['test_code']} r{raw['rep']} · lost: {s['reason']} · Northstar {s['northstar']}\n{compact_transcript(raw)}")
+        parts.append(f"\n### {raw['test_code']} r{raw['rep']} · lost: {s['reason']} · Northstar {s['northstar']}\n{score.compact_transcript(raw)}")
     for raw, s in won[:max_won]:
-        parts.append(f"\n### {raw['test_code']} r{raw['rep']} · WON {s['eur']} EUR (for contrast)\n{compact_transcript(raw, 2500)}")
+        parts.append(f"\n### {raw['test_code']} r{raw['rep']} · WON {s['eur']} EUR (for contrast)\n{score.compact_transcript(raw, 2500)}")
     return "\n".join(parts)
 
 
