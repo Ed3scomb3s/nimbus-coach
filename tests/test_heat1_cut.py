@@ -63,7 +63,7 @@ def test_a_lane_with_too_few_calls_back_keeps_waiting(tmp_path, monkeypatch):
         cut.one_back()  # the other lanes of the batch are all back: the batch is closed
     threading.Timer(0.5, release.set).start()
     raws = measure.run_jobs(_jobs(10), "b", tmp_path / "v4b-x", 10, cut)
-    assert len(raws) == 10 and "v4b-x" not in cut.left  # it waited for its calls
+    assert len(raws) >= 8 and cut.left.get("v4b-x", 0) <= 2  # it waited past 20 % back, until at least 80 %
 
 
 def test_calls_left_out_are_not_failed_calls(tmp_path, monkeypatch):
