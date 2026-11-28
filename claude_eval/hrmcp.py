@@ -104,7 +104,7 @@ class Client:
                         last = err
                     else:
                         return msg["result"]
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ConnectionError) as e:
+            except (urllib.error.URLError, OSError, json.JSONDecodeError) as e:  # socket.timeout is OSError on 3.9
                 last = repr(e)[:200]
             time.sleep(delay)
             delay = min(delay * 2, 30)

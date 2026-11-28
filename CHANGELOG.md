@@ -2,6 +2,30 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## claude-v5 · plan guide · HappyRobot branch `claude/v5-plan-guide` (from v4; not merged, not deployed)
+made by:  Claude Code
+evidence: catalog notes / extras fits (twin_data/) match buyer personas ("couple", "remote work", "family with teenagers")
+change:   prompt section 2: persona -> plan guide with list prices (confirm with price_quote), extras only when asked
+result:   6,318 EUR per pass (95 % CI 4,835 .. 7,801), 23/40 sales, 2 reps; vs baseline +102 (CI -1,593 .. +1,797). More sales, lower EUR (cheaper combos). Not better than v4.
+
+## claude-v4 · English only, cheaper combo before discount · branch `claude/v4-english-cheaper-combo` (from v3)
+made by:  Claude Code
+evidence: v3 transcripts: agent switched to Spanish (P-013, P-020); P-020 (budget 54) refused 5 % + 12-month commitment while FIB_600_1 + LINE_30 = 50 covers the needs; P-002/P-013 lost on TV channel details the agent "could not confirm"
+change:   "Always speak English"; over budget -> quote a cheaper no-commitment combination first; unknown details -> state what the catalog says, remind no commitment on base plans, ask for the decision
+result:   6,932 EUR per pass (95 % CI 5,493 .. 8,372), 22/40 sales, 2 reps; vs baseline +716 (CI -941 .. +2,373). Best point estimate so far, not yet significant.
+
+## claude-v3 · Nimbus facts from Twin `company_docs` · branch `claude/v3-company-facts` (from v2)
+made by:  Claude Code
+evidence: v2 P-016 lost on "taxes / price increase?" (agent had no facts); P-014 lost at first price objection (pays 12, agent ended the call)
+change:   prompt "Nimbus facts" section copied from company_docs (no other fees, commitment only with discount, month 13 list price, setup fee waivable, free portability); price objection playbook (do not give up, discount last)
+result:   6,764 EUR per pass (95 % CI 5,754 .. 7,773), 21/40, 2 reps; vs baseline +547 (CI -753 .. +1,848)
+
+## claude-v2 · prompt rewrite bundle (plan items v2-v5) · branch `claude/v2-prompt-bundle` (from v1)
+made by:  Claude Code
+evidence: baseline prompt: "don't ask questions", "explain all benefits in detail", "about 50 euros", contradictory pressure rules; P-015 order on a question instead of a yes (Northstar failed)
+change:   full prompt rewrite: needs first, short plain turns, one plan + exact quote, objections (price, email, conditions), recap + explicit yes before create_order; create_order.final_monthly_fee description = last quote
+result:   6,601 EUR per pass (95 % CI 5,661 .. 7,541), 20/40, 2 reps; vs baseline +385 (CI -863 .. +1,632)
+
 ## claude-v1 · discount_pct always sent · committed on HappyRobot branch `claude/v1-discount-zero` (not merged, not deployed)
 made by:  Claude Code (hand-driven, branch `claude-coach`)
 evidence: `price_quote` SQL uses `COALESCE(discount_pct, discount_policy.max_pct)`: an empty discount silently gives 15 %. Twin `orders` shows orders at 20 % and 27.27 % off (> 15 % = -200 each). Baseline 100 runs (claude_eval/data/baseline): 6,216 EUR per pass, 95 % CI 5,396 .. 7,036, 49/100 sales, 0 penalties on the public set.

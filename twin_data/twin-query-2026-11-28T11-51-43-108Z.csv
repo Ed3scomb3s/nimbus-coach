@@ -1,0 +1,7 @@
+plan_id,name,fiber_mb,lines,mobile_gb_per_line,monthly_fee,setup_fee,notes
+MOB_1,Mobile Only,0,1,50,15.00,0.00,No fiber. For people who only need a phone line
+FIB_300,Fiber 300,300,0,0,29.00,0.00,Fiber only. Fine for 1-2 people who browse and stream
+FIB_600_1,Fiber 600 + 1 Line,600,1,30,42.00,0.00,Most common for singles and couples
+FIB_1G_2,Fiber 1G + 2 Unlimited,1000,2,999,69.00,49.00,Remote work and gaming. 999 = unlimited
+FIB_1G_4,Fiber 1G + 4 Unlimited,1000,4,999,89.00,49.00,Families with teenagers. 999 = unlimited
+FIB_600_2,Fiber 600 + 2 Lines,600,2,50,55.00,0.00,Couples or small families

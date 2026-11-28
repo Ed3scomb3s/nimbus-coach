@@ -35,4 +35,7 @@ def compact(c: hrmcp.Client, run_id: str, width: int = 160) -> str:
 if __name__ == "__main__":
     c = hrmcp.Client("264b77cf-ff97-47a3-93ae-9b554a69c2f5")
     for rid in sys.argv[1:]:
-        print(compact(c, rid))
+        try:
+            print(compact(c, rid))
+        except Exception as e:  # noqa: BLE001
+            print(f"== {rid}: {str(e)[:120]}")
