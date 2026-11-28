@@ -231,8 +231,13 @@ def summarize(raws: list[dict], label: str, branch: str, reps: int) -> dict:
 
 
 def failed(raw: dict) -> bool:
-    """The call itself broke (error, timeout, no transcript): the platform's fault, not a lost sale."""
-    return not raw.get("transcript") or (raw.get("meta") or {}).get("status") != "completed"
+    """The call itself broke: error, timeout, no transcript, or Pablo never spoke after his opening although the
+    buyer did (a model the platform cannot run answers nothing). Not a lost sale."""
+    t = raw.get("transcript") or []
+    if not t or (raw.get("meta") or {}).get("status") != "completed":
+        return True
+    spoke = sum(1 for x in t if x.get("role") == "assistant" and (x.get("content") or "").strip())
+    return spoke <= 1 and any(x.get("role") == "user" for x in t)
 
 
 def timing(raws: list[dict]) -> dict:

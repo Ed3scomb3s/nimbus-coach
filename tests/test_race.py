@@ -108,4 +108,8 @@ def test_a_lane_whose_calls_fail_is_dropped_not_scored():
     assert not loop.drop_failed(ok) and ok["status"] == ""
     assert loop.measure.failed({"transcript": [], "meta": {"status": "completed"}})
     assert loop.measure.failed({"transcript": [{"role": "assistant"}], "meta": {"status": "timed_out"}})
-    assert not loop.measure.failed({"transcript": [{"role": "assistant"}], "meta": {"status": "completed"}})
+    silent = [{"role": "assistant", "content": "Hi, this is Pablo"}, {"role": "user", "content": "Hi"},
+              {"role": "user", "content": "Hello?"}, {"role": "event", "content": "session_closed"}]
+    assert loop.measure.failed({"transcript": silent, "meta": {"status": "completed"}})  # gpt-6.1-sol in round v3
+    talk = silent[:2] + [{"role": "assistant", "content": "What do you need?"}]
+    assert not loop.measure.failed({"transcript": talk, "meta": {"status": "completed"}})
