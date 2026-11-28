@@ -32,6 +32,8 @@ def group_of(code: str) -> str:
         return "other"
     if code.startswith("X-"):
         return "exam"
+    if code in SPLIT["practice"]:
+        return "practice"
     if code.startswith("H-") or code in SPLIT["check"]:
         return "check"
     return "practice" if code in SPLIT["practice"] else "other"

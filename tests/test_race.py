@@ -113,3 +113,8 @@ def test_a_lane_whose_calls_fail_is_dropped_not_scored():
     assert loop.measure.failed({"transcript": silent, "meta": {"status": "completed"}})  # gpt-6.1-sol in round v3
     talk = silent[:2] + [{"role": "assistant", "content": "What do you need?"}]
     assert not loop.measure.failed({"transcript": talk, "meta": {"status": "completed"}})
+
+
+def test_h05_h06_are_practice_now():
+    assert loop.score.group_of("H-05") == "practice" and loop.score.group_of("H-06") == "practice"
+    assert loop.score.group_of("H-07") == "check" and loop.score.group_of("P-006") == "check"

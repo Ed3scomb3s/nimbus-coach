@@ -1,5 +1,29 @@
 [
  {
+  "id": "R1",
+  "kind": "pablo",
+  "source": "team review of v2's lost calls (28 Nov, 11:50)",
+  "idea": "Package arithmetic next to the price tool: count the lines and data the base plan already includes, add only missing lines and requested extras, and check the finished package covers every stated need before quoting.",
+  "test": "One lane: the rule in the price_quote description. Evidence in v2 calls: a paid line added to a plan that already included it; three lines sold as four.",
+  "status": "open"
+ },
+ {
+  "id": "R2",
+  "kind": "pablo",
+  "source": "team review of v2's lost calls (28 Nov, 11:50)",
+  "idea": "Replace the spoken discount ladder by an affordable first offer: when price matters ask what monthly total would work, check cheaper packages that meet every need, then quote the smallest of 5, 10 or 15 % that reaches it, and say the 12-month term and the month-13 list price in the same breath.",
+  "test": "One lane: rewrite the price-objection step. Evidence in v2 calls: Pablo stopped at a 10 % price when the buyer asked for better and 15 % would have fitted the stated cap.",
+  "status": "open"
+ },
+ {
+  "id": "R3",
+  "kind": "pablo",
+  "source": "team review of v2's lost calls (28 Nov, 11:50)",
+  "idea": "Answer the objection before offering an exit: lead with the relevant fact and what it means for this buyer, state any unknown in one sentence, then ask whether the quoted plan works on those terms. Offer a callback only when the buyer asks for one.",
+  "test": "One lane: rewrite the last paragraph of the questions step. Evidence in v2 calls: a sale lost on Pablo's own offer of a callback; the winning call explained what the feature does and asked for the order.",
+  "status": "open"
+ },
+ {
   "id": "A1",
   "kind": "pablo",
   "idea": "Put hard rules in tool descriptions: price_quote discount_pct required, only 0/5/10/15, 0 unless budget needs it; create_order once, only after explicit yes, fee copied from last quote; get_catalog lists exact extra ids.",
@@ -72,6 +96,30 @@
   "status": "open"
  },
  {
+  "id": "A10",
+  "kind": "pablo",
+  "idea": "Race the model that plays Pablo at no reasoning: gpt-5.6-luna vs claude-haiku vs gpt-5.4 vs gpt-5.6-terra.",
+  "source": "HappyRobot docs Models https://platform.eu.happyrobot.ai/docs/assets/models (luna ~750ms, claude-haiku ~690ms, gpt-5.4 ~750ms, terra ~850ms; claude-haiku recommended for voice)",
+  "test": "4 arms x 35 buyers x 3, paired, same prompt. Only after the organizers' yes. No reasoning variants (latency).",
+  "status": "open"
+ },
+ {
+  "id": "A11",
+  "kind": "pablo",
+  "idea": "One confident recommendation with a one-sentence reason, then a closing question; simulated buyers are cooperative and tone-sensitive but never volunteer a yes.",
+  "source": "SalesSim arXiv 2605.08334 (2026); arXiv 2603.11245 (2026); HappyRobot adversarial tests doc (buyer model defaults to GPT-5.6 Luna)",
+  "test": "Race confident-single-recommendation + close vs current. Targets: asked for decision, short turns; guard: no push after no.",
+  "status": "open"
+ },
+ {
+  "id": "A12",
+  "kind": "pablo",
+  "idea": "Allowed values in parameter descriptions (discount_pct one of 0/5/10/15; extra_ids exact ids) and tool message set to None or a short fixed line.",
+  "source": "Anthropic, Writing effective tools for agents (2025); HappyRobot docs Creating Tools https://platform.eu.happyrobot.ai/docs/tools/creating-tools",
+  "test": "4th arm of the A1 round. Check first that this counts as tool description / allowed architecture.",
+  "status": "open"
+ },
+ {
   "id": "B1",
   "kind": "coach",
   "idea": "GEPA-style reflective mutation from minibatches of lost calls with scorecard text; keep a per-buyer Pareto pool and pick parents from it.",
@@ -109,6 +157,14 @@
   "idea": "Tag each lost call with one failure mode and rank modes by EUR lost; the writer attacks only the top mode.",
   "source": "ProTeGi (EMNLP 2023) https://arxiv.org/abs/2305.03495",
   "test": "Add one field to the Haiku scorecard; no bench time.",
+  "status": "open"
+ },
+ {
+  "id": "B6",
+  "kind": "coach",
+  "idea": "Pass the Northstar audit remark (grade, reasoning, correction) with each lost call to the writer; only accept rules that fix a pattern seen in 3+ calls.",
+  "source": "HappyRobot docs Automated audits https://platform.eu.happyrobot.ai/docs/evaluate/audits ; GEPA https://arxiv.org/abs/2507.19457 ; arXiv 2607.24354 (2026)",
+  "test": "Coach code change; audit_remarks already returned by get_adversarial_test_runs.",
   "status": "open"
  },
  {
@@ -165,6 +221,38 @@
   "idea": "Regress counted sale on the 10 checks; weight checks by effect, drop non-predictive ones.",
   "source": "Surrogate index, Athey et al. 2019 https://www.nber.org/papers/w26463",
   "test": "Offline on existing calls, 10 min of code.",
+  "status": "open"
+ },
+ {
+  "id": "C8",
+  "kind": "measurement",
+  "idea": "Pace API calls under 300/min (burst 50), batches at or under 100 concurrent unless 200 tested clean; count time-outs and errors apart from lost sales.",
+  "source": "HappyRobot docs Rate Limits https://platform.eu.happyrobot.ai/docs/api-reference/rate-limits ; Outbound Calls (global limit default 100, unverified for tests)",
+  "test": "Coach config; count 429s and time-outs per arm in the last round.",
+  "status": "open"
+ },
+ {
+  "id": "C9",
+  "kind": "measurement",
+  "idea": "Tie-break: inside the noise band keep the shorter prompt or the incumbent.",
+  "source": "OPRO https://arxiv.org/abs/2309.03409 (train > test gap); arXiv 2608.06714 (2026)",
+  "test": "Coach rule; no bench time.",
+  "status": "open"
+ },
+ {
+  "id": "R4",
+  "kind": "pablo",
+  "source": "team review of v2's lost calls (28 Nov, 11:50)",
+  "idea": "Fewer tool calls per turn: read the catalog once per call and do not quote again while the package and terms are unchanged.",
+  "test": "One lane: one sentence in the get_catalog and price_quote descriptions. Evidence: Pablo's answer takes 2.8 s with no tool call, 4.8 s with one, 6.3 s with two or more, and turns with two or more went from 7 to 73 with v2.",
+  "status": "open"
+ },
+ {
+  "id": "R5",
+  "kind": "pablo",
+  "source": "team review of v2's lost calls (28 Nov, 11:50)",
+  "idea": "When asked whether everything is included, give the monthly total, the setup fee and 'no other fees' together in one sentence.",
+  "test": "One lane: one line in the facts step. Evidence in v2 calls: a buyer left after a partial answer to 'is that all included?'.",
   "status": "open"
  }
 ]
