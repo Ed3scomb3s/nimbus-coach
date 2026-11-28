@@ -72,6 +72,31 @@
   }
  },
  {
+  "id": "q10",
+  "question": "Asked for a better price, a wrong package or 'let me think': does a rewrite of those three answers sell more than the live agent?",
+  "target": "objection_answer",
+  "variants": [],
+  "status": "open",
+  "answer": null,
+  "evidence": null,
+  "race": {
+   "candidates_per_round": 1,
+   "heat1_reps": 3,
+   "add_reps": [
+    6
+   ],
+   "finalists": 1
+  },
+  "seeded": [
+   {
+    "value": "ask whether a commitment works before refusing a better price; the cheapest package for the stated needs; one reason to decide now",
+    "branch_id": "01a22264-7f60-70e4-b4cf-2f2f7a5af334",
+    "source": "the team (HappyRobot branch seed/bw-m6, commit 01a22264-7f6b-7e55-a670-888950c3cb44), built on the live prompt of 14:34",
+    "evidence": "three leaderboard calls of the 14:27 version: a family asked for a better price at 67 and heard \"I can't improve it based only on another offer\" (lost 1,178 EUR; the 14:03 version sold that buyer with 5 %); a buyer with 3 lines, mesh and a limit of 72 was started on Fiber 1G + 4 at 89 when a package at 62 fitted (lost 744); a buyer who accepted 29 said \"I'd like to think about it\" and only heard the price again (lost 348)"
+   }
+  ]
+ },
+ {
   "id": "q4",
   "question": "When should Pablo give a discount?",
   "target": "discount_style",
