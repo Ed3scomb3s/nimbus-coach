@@ -185,6 +185,21 @@ def evidence(label: str, max_runs: int = 22) -> str:
     return "\n".join(parts) or "(no weak practice runs)"
 
 
+def tried() -> str:
+    """Every candidate of earlier explorer rounds and of the coach, with its outcome, so Claude does not repeat them."""
+    lines = []
+    for f in sorted(loop.ITER.glob("explore-*/result.json")):
+        r = json.loads(f.read_text())
+        for c in r.get("candidates", []):
+            what = c.get("change_summary") or c.get("slug")
+            out = c.get("refused") or c.get("decision") or (f"stage 1 {c['stage1_gain']:+.0f} EUR per rep" if c.get("stage1_gain") is not None else "not run")
+            lines.append(f"- {r['tag']} {c.get('id')} {c.get('slug')}: {what} -> {out}")
+    log_md = ROOT / "CHANGELOG.md"
+    if log_md.exists():
+        lines += [l for l in log_md.read_text().splitlines() if l.startswith(("## v", "change:", "result:"))][:30]
+    return "\n".join(lines) or "- nothing yet"
+
+
 def propose(agent: dict, live: dict, tests: list[dict], k: int) -> list[dict]:
     prompt = "\n\n".join([
         BRIEF.format(k=k),
@@ -193,6 +208,7 @@ def propose(agent: dict, live: dict, tests: list[dict], k: int) -> list[dict]:
         "## Live prompt (sections are the '## ' headings)\n```markdown\n" + agent["prompt"] + "```",
         "## Live opening line\n" + agent["initial_message"],
         "## Live tool descriptions\n" + json.dumps(agent["tools"], indent=1),
+        "## Already tried (do not repeat; build on what worked, avoid what failed)\n" + tried(),
         "## Money left on the table (live agent, " + str(live["reps"]) + " runs per buyer)\n" + money_table(live, tests),
         "## Practice runs of the live agent: weak calls next to won calls of the same buyer\n" + evidence(live["label"]),
         "Return the JSON object now.",
