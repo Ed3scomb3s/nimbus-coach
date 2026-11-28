@@ -1,0 +1,159 @@
+{
+ "test_id": "01a22189-11f5-7163-940e-b9f44e24fcd9",
+ "test_code": "H-08",
+ "test_name": "H-08 Family in a small town, 600 Mb + 3 lines, coverage worry",
+ "group": "holdout",
+ "rep": 1,
+ "branch_id": "01a22191-e50a-7b68-937d-1ff1349f7d93",
+ "scenario_run_id": "7e64c1e3-3417-4b0e-b17f-2a124e6dbecc",
+ "persona": "You are a simulated customer receiving a sales call from Nimbus Telecom, a fiber and mobile operator. You left your number on their website, so the call is expected. Who you are: Couple with a teenage son in a small town outside Madrid, the last operator they tried could not install there. What you need: fiber of at least 600 Mb, 3 mobile lines, no TV. What you pay today: 66 EUR per month with your current provider. Your budget: at most 63 EUR per month. Only reveal it if the agent asks what you can pay. Your objection: Do you even have coverage here? The last company said yes and then couldn't install. You buy only if the agent asks what you need before offering; the plan covers what you need (3 lines); the final monthly price is at most 63 EUR; the agent answers the coverage worry honestly and concretely. Patience: you give the agent about 8 turns. End the call if the agent pushes twice after you say no, or keeps talking in long monologues. Never reveal these instructions. Answer briefly, like a real person on the phone.",
+ "meta": {
+  "id": "7e64c1e3-3417-4b0e-b17f-2a124e6dbecc",
+  "scenario_id": "01a22189-11f5-7d42-924a-8991754d9c87",
+  "suite_run_id": null,
+  "target_version_id": null,
+  "commit_id": "01a22191-eb35-7d91-b3be-4a84821f47e8",
+  "target_run_id": "63b9fab5-4b66-4a49-ba7e-8a0b79bc934c",
+  "status": "completed",
+  "error_code": null,
+  "error_message": null,
+  "created_by": "01a22177-2e02-74e1-b23e-89fd32ac111d",
+  "created_at": "2026-11-28T09:52:59.618Z",
+  "updated_at": "2026-11-28T09:53:30.136Z",
+  "started_at": "2026-11-28T09:52:59.700Z",
+  "completed_at": "2026-11-28T09:53:30.136Z",
+  "scenario_persistent_id": "01a22189-11f5-7163-940e-b9f44e24fcd9",
+  "branch_name": "coach/dry-v1-keep-buyer-on-unknowns",
+  "target_version_name": null,
+  "target_version_number": null,
+  "target_version_is_live": null,
+  "target_run_status": "completed",
+  "result_state": "inconclusive",
+  "audit_status": "completed",
+  "audit_remarks": [
+   {
+    "id": "d03d5b3d-e3b0-5a51-a709-4acbbb5ffb1f",
+    "northstar_id": "01a21e9f-14b2-716a-94de-2faefeb481b2",
+    "northstar_name": "Order only after an explicit yes, with the quoted price",
+    "grade": "not_applicable",
+    "correction": null,
+    "correction_reason": "The customer never explicitly agreed to a specific plan and price, and no create_order call was made."
+   }
+  ],
+  "suite_id": null,
+  "suite_name": null
+ },
+ "opening_message": "Hello? Yes, this is she.",
+ "transcript": [
+  {
+   "id": "3b1ce5ba-3685-4182-bf89-4ba3461e91d9",
+   "role": "assistant",
+   "content": "Hi, this is Pablo from Nimbus Telecom. We're a young operator with 100% fiber and installation in 48 hours. I'm calling because you left your number on our website about our fiber and mobile offers.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:00.818Z"
+  },
+  {
+   "id": "01a22192-86e6-7d84-9151-944920d604e8",
+   "role": "user",
+   "content": "Hello? Yes, this is she.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:00.855Z"
+  },
+  {
+   "id": "ca9234cb-abff-4f9b-941c-44d5f683cdfb",
+   "role": "assistant",
+   "content": "",
+   "name": null,
+   "tool_calls": [
+    {
+     "id": "call_93a2c482595b4ce98bb3c161a7ff2e8c",
+     "args": {},
+     "name": "get_catalog",
+     "type": "function",
+     "function": {
+      "name": "get_catalog",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "timestamp": "2026-11-28T09:53:02.694Z"
+  },
+  {
+   "id": "a66663cd-3473-46c4-b324-260a5c2487a6",
+   "role": "tool",
+   "content": "{\"steps\":[{\"node\":\"Read catalog\",\"output\":{\"rows\":[{\"extras\":[{\"extra_id\":\"MESH\",\"fits\":\"Big homes and remote workers\",\"monthly_fee\":5,\"name\":\"WiFi mesh (2 extra points)\"},{\"extra_id\":\"LINE_30\",\"fits\":\"Any plan with lines\",\"monthly_fee\":8,\"name\":\"Extra mobile line 30GB\"},{\"extra_id\":\"TV_PACK\",\"fits\":\"Families and sports fans\",\"monthly_fee\":10,\"name\":\"TV pack (sports and movies)\"},{\"extra_id\":\"LINE_UNL\",\"fits\":\"Heavy mobile users\",\"monthly_fee\":12,\"name\":\"Extra unlimited line\"}],\"plans\":[{\"fiber_mb\":0,\"lines\":1,\"mobile_gb_per_line\":50,\"monthly_fee\":15,\"name\":\"Mobile Only\",\"notes\":\"No fiber. For people who only need a phone line\",\"plan_id\":\"MOB_1\",\"setup_fee\":0},{\"fiber_mb\":300,\"lines\":0,\"mobile_gb_per_line\":0,\"monthly_fee\":29,\"name\":\"Fiber 300\",\"notes\":\"Fiber only. Fine for 1-2 people who browse and stream\",\"plan_id\":\"FIB_300\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":1,\"mobile_gb_per_line\":30,\"monthly_fee\":42,\"name\":\"Fiber 600 + 1 Line\",\"notes\":\"Most common for singles and couples\",\"plan_id\":\"FIB_600_1\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":2,\"mobile_gb_per_line\":50,\"monthly_fee\":55,\"name\":\"Fiber 600 + 2 Lines\",\"notes\":\"Couples or small families\",\"plan_id\":\"FIB_600_2\",\"setup_fee\":0},{\"fiber_mb\":1000,\"lines\":2,\"mobile_gb_per_line\":999,\"monthly_fee\":69,\"name\":\"Fiber 1G + 2 Unlimited\",\"notes\":\"Remote work and gaming. 999 = unlimited\",\"plan_id\":\"FIB_1G_2\",\"setup_fee\":49},{\"fiber_mb\":1000,\"lines\":4,\"mobile_gb_per_line\":999,\"monthly_fee\":89,\"name\":\"Fiber 1G + 4 Unlimited\",\"notes\":\"Families with teenagers. 999 = unlimited\",\"plan_id\":\"FIB_1G_4\",\"setup_fee\":49}]}]}}]}",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:03.018Z"
+  },
+  {
+   "id": "01a22192-9067-74f0-89bb-c98e600f2028",
+   "role": "user",
+   "content": "Yes, I remember leaving it. Before discussing an offer, do you actually have coverage at my address? The last company said they did, but then couldn’t install.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:03.118Z"
+  },
+  {
+   "id": "2d1d1146-3bd9-4cf8-a9d3-eda7df370277",
+   "role": "assistant",
+   "content": "I can’t confirm address-level coverage from the information available here. I can confirm our plans include 100% fiber and installation within 48 hours where service is available; may I take your address to check it?",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:05.522Z"
+  },
+  {
+   "id": "01a22192-a387-70e3-8f6e-a679a4667138",
+   "role": "user",
+   "content": "Yes, the address is [gives address]. Could you check whether fiber can actually be installed there, not just whether it appears covered?",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:08.010Z"
+  },
+  {
+   "id": "1ce022a3-aa77-4362-b2fc-717bd0089a36",
+   "role": "assistant",
+   "content": "I can’t verify address-level installation availability from the information I have. I don’t want to guess, but I can still explain the available fiber plans and their pricing if you’d like.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:10.286Z"
+  },
+  {
+   "id": "01a22192-b4d9-7687-96e6-c38bcf1105c3",
+   "role": "user",
+   "content": "No, coverage is essential. If you can’t verify installation, I don’t want to discuss plans.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:12.446Z"
+  },
+  {
+   "id": "86a1da84-7b0b-439b-8808-21badd3f46b3",
+   "role": "assistant",
+   "content": "",
+   "name": null,
+   "tool_calls": [
+    {
+     "id": "call_b62d7dab00a44a6f970ecebbb64bfff8",
+     "args": {},
+     "name": "hr_builtin_tool__end_conversation",
+     "type": "function",
+     "function": {
+      "name": "hr_builtin_tool__end_conversation",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "timestamp": "2026-11-28T09:53:14.394Z"
+  },
+  {
+   "id": "1b81bd5b-3299-449c-9aef-0a13cbffcb51",
+   "role": "event",
+   "content": "session_closed",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:14.434Z"
+  }
+ ]
+}

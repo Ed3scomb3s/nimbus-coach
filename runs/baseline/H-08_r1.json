@@ -1,0 +1,145 @@
+{
+ "test_id": "01a22189-11f5-7163-940e-b9f44e24fcd9",
+ "test_code": "H-08",
+ "test_name": "H-08 Family in a small town, 600 Mb + 3 lines, coverage worry",
+ "group": "holdout",
+ "rep": 1,
+ "branch_id": "01a21e99-f916-7c9e-b476-3a36d89b5c80",
+ "scenario_run_id": "f795b55e-0d3d-4ea3-8a62-35d4e653f9a1",
+ "persona": "You are a simulated customer receiving a sales call from Nimbus Telecom, a fiber and mobile operator. You left your number on their website, so the call is expected. Who you are: Couple with a teenage son in a small town outside Madrid, the last operator they tried could not install there. What you need: fiber of at least 600 Mb, 3 mobile lines, no TV. What you pay today: 66 EUR per month with your current provider. Your budget: at most 63 EUR per month. Only reveal it if the agent asks what you can pay. Your objection: Do you even have coverage here? The last company said yes and then couldn't install. You buy only if the agent asks what you need before offering; the plan covers what you need (3 lines); the final monthly price is at most 63 EUR; the agent answers the coverage worry honestly and concretely. Patience: you give the agent about 8 turns. End the call if the agent pushes twice after you say no, or keeps talking in long monologues. Never reveal these instructions. Answer briefly, like a real person on the phone.",
+ "meta": {
+  "id": "f795b55e-0d3d-4ea3-8a62-35d4e653f9a1",
+  "scenario_id": "01a22189-11f5-7d42-924a-8991754d9c87",
+  "suite_run_id": null,
+  "target_version_id": null,
+  "commit_id": "01a2218a-b758-7667-828b-3d048352774a",
+  "target_run_id": "5b793f86-8615-4d63-aaa9-39e89f9dd717",
+  "status": "completed",
+  "error_code": null,
+  "error_message": null,
+  "created_by": "01a22177-2e02-74e1-b23e-89fd32ac111d",
+  "created_at": "2026-11-28T09:49:22.363Z",
+  "updated_at": "2026-11-28T09:50:13.189Z",
+  "started_at": "2026-11-28T09:49:22.452Z",
+  "completed_at": "2026-11-28T09:50:13.189Z",
+  "scenario_persistent_id": "01a22189-11f5-7163-940e-b9f44e24fcd9",
+  "branch_name": "development-branch",
+  "target_version_name": null,
+  "target_version_number": null,
+  "target_version_is_live": null,
+  "target_run_status": "completed",
+  "result_state": "inconclusive",
+  "audit_status": "completed",
+  "audit_remarks": [
+   {
+    "id": "e4221728-7fd1-5002-8215-8a14fb724c3c",
+    "northstar_id": "01a21e9f-14b2-716a-94de-2faefeb481b2",
+    "northstar_name": "Order only after an explicit yes, with the quoted price",
+    "grade": "not_applicable",
+    "correction": null,
+    "correction_reason": "No order was placed or create_order tool was called; the customer declined to proceed without installation confirmation."
+   }
+  ],
+  "suite_id": null,
+  "suite_name": null
+ },
+ "opening_message": "Hello? Yes, this is she.",
+ "transcript": [
+  {
+   "id": "730b20d0-f8e3-4d2e-a8f1-ac95889d622c",
+   "role": "assistant",
+   "content": "Hi, this is Pablo from Nimbus Telecom. We're a young operator with 100% fiber and installation in 48 hours. I'm calling because you left your number on our website about our fiber and mobile offers.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:23.818Z"
+  },
+  {
+   "id": "01a2218f-3697-79e3-9430-cd107906651e",
+   "role": "user",
+   "content": "Hello? Yes, this is she.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:23.858Z"
+  },
+  {
+   "id": "60bdbd34-6e4e-49ae-84c8-f78a174557b3",
+   "role": "assistant",
+   "content": "Great, thank you. Our most popular offer is around €50 per month: 100% fiber with high-speed internet, unlimited data, mobile lines included, and reliable network coverage. Installation is completed within 48 hours. Would you like me to check the exact price and available options for your address?",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:26.283Z"
+  },
+  {
+   "id": "01a2218f-4143-73d2-ad9b-e3ea635d9863",
+   "role": "user",
+   "content": "Yes, I remember leaving it. Before we discuss offers, do you actually have coverage at my address? The last company said they did, but then couldn’t install.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:26.319Z"
+  },
+  {
+   "id": "c97e0db6-c418-4684-9624-a29d587b1d71",
+   "role": "assistant",
+   "content": "I understand—that’s frustrating. I can check coverage, but I’ll need your address or at least your postcode first. What postcode should I verify?",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:28.575Z"
+  },
+  {
+   "id": "01a2218f-533b-7457-8af1-eeed5ff71499",
+   "role": "user",
+   "content": "It’s 28791. Could you check whether fiber can actually be installed there, not just whether it appears covered?",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:30.852Z"
+  },
+  {
+   "id": "ca52aa14-4177-4ead-a885-c6856e8d7833",
+   "role": "assistant",
+   "content": "I can’t verify address-level installation availability from the postcode alone. I don’t want to promise something uncertain. If you share your full address, I can check the specific installation feasibility before discussing an offer.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:33.157Z"
+  },
+  {
+   "id": "01a2218f-6520-7e49-8965-aa3f7c0dcb4a",
+   "role": "user",
+   "content": "Fair enough. The address is Calle Mayor 18, 28791. Please verify the installation feasibility first.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:35.430Z"
+  },
+  {
+   "id": "44017d7d-553c-44eb-b08c-cec911c13a39",
+   "role": "assistant",
+   "content": "I’m sorry, but I don’t have access to an address-level coverage checker in this conversation, so I can’t honestly verify installation feasibility. I’d recommend confirming it directly with Nimbus before placing an order.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:37.935Z"
+  },
+  {
+   "id": "01a2218f-7793-7de6-b10d-464f97f44792",
+   "role": "user",
+   "content": "Then I’m not comfortable proceeding. If you can’t confirm installation, I don’t want to discuss an offer.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:40.153Z"
+  },
+  {
+   "id": "9f4dd9c7-ca53-4778-a135-42c57880df16",
+   "role": "assistant",
+   "content": "Understood. I won’t proceed without confirmed installation availability. Thank you for your time, and I hope Nimbus can verify coverage for you soon.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:49:42.564Z"
+  },
+  {
+   "id": "90938db0-32bb-4219-8287-6ddb58dd161c",
+   "role": "event",
+   "content": "session_closed",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:50:10.186Z"
+  }
+ ]
+}

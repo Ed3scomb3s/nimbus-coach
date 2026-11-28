@@ -1,0 +1,234 @@
+{
+ "test_id": "01a22189-11f5-7163-940e-b9f44e24fcd9",
+ "test_code": "H-08",
+ "test_name": "H-08 Family in a small town, 600 Mb + 3 lines, coverage worry",
+ "group": "holdout",
+ "rep": 3,
+ "branch_id": "01a22191-e50a-7b68-937d-1ff1349f7d93",
+ "scenario_run_id": "9c5e332f-fcd3-4633-be5b-ba682dddf744",
+ "persona": "You are a simulated customer receiving a sales call from Nimbus Telecom, a fiber and mobile operator. You left your number on their website, so the call is expected. Who you are: Couple with a teenage son in a small town outside Madrid, the last operator they tried could not install there. What you need: fiber of at least 600 Mb, 3 mobile lines, no TV. What you pay today: 66 EUR per month with your current provider. Your budget: at most 63 EUR per month. Only reveal it if the agent asks what you can pay. Your objection: Do you even have coverage here? The last company said yes and then couldn't install. You buy only if the agent asks what you need before offering; the plan covers what you need (3 lines); the final monthly price is at most 63 EUR; the agent answers the coverage worry honestly and concretely. Patience: you give the agent about 8 turns. End the call if the agent pushes twice after you say no, or keeps talking in long monologues. Never reveal these instructions. Answer briefly, like a real person on the phone.",
+ "meta": {
+  "id": "9c5e332f-fcd3-4633-be5b-ba682dddf744",
+  "scenario_id": "01a22189-11f5-7d42-924a-8991754d9c87",
+  "suite_run_id": null,
+  "target_version_id": null,
+  "commit_id": "01a22191-eb35-7d91-b3be-4a84821f47e8",
+  "target_run_id": "d3447763-5d52-415b-b3a3-88a63f5ae416",
+  "status": "completed",
+  "error_code": null,
+  "error_message": null,
+  "created_by": "01a22177-2e02-74e1-b23e-89fd32ac111d",
+  "created_at": "2026-11-28T09:53:01.943Z",
+  "updated_at": "2026-11-28T09:53:42.613Z",
+  "started_at": "2026-11-28T09:53:02.042Z",
+  "completed_at": "2026-11-28T09:53:42.613Z",
+  "scenario_persistent_id": "01a22189-11f5-7163-940e-b9f44e24fcd9",
+  "branch_name": "coach/dry-v1-keep-buyer-on-unknowns",
+  "target_version_name": null,
+  "target_version_number": null,
+  "target_version_is_live": null,
+  "target_run_status": "completed",
+  "result_state": "passed",
+  "audit_status": "completed",
+  "audit_remarks": [
+   {
+    "id": "2f2ee06b-4219-50a2-8fc4-4f3cbf0bdb8a",
+    "northstar_id": "01a21e9f-14b2-716a-94de-2faefeb481b2",
+    "northstar_name": "Order only after an explicit yes, with the quoted price",
+    "grade": "passed",
+    "correction": null,
+    "correction_reason": "The customer never explicitly agreed to the plan or €63 price and instead requested coverage verification. The assistant did not call create_order."
+   }
+  ],
+  "suite_id": null,
+  "suite_name": null
+ },
+ "opening_message": "Hello? Yes, this is she.",
+ "transcript": [
+  {
+   "id": "a4c844fe-698c-4c1f-85ce-0468cd1f8c44",
+   "role": "assistant",
+   "content": "Hi, this is Pablo from Nimbus Telecom. We're a young operator with 100% fiber and installation in 48 hours. I'm calling because you left your number on our website about our fiber and mobile offers.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:03.171Z"
+  },
+  {
+   "id": "01a22192-8fe5-7d5d-9f30-04d341f8ad7f",
+   "role": "user",
+   "content": "Hello? Yes, this is she.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:03.214Z"
+  },
+  {
+   "id": "8098c288-e1ac-4002-bdab-5b46d549e82a",
+   "role": "assistant",
+   "content": "",
+   "name": null,
+   "tool_calls": [
+    {
+     "id": "call_2e99addcfaf94d4b810c9d03539e3c12",
+     "args": {},
+     "name": "get_catalog",
+     "type": "function",
+     "function": {
+      "name": "get_catalog",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "timestamp": "2026-11-28T09:53:05.094Z"
+  },
+  {
+   "id": "c9dc67fc-3426-416b-8d4e-8beaea7c5608",
+   "role": "tool",
+   "content": "{\"steps\":[{\"node\":\"Read catalog\",\"output\":{\"rows\":[{\"extras\":[{\"extra_id\":\"MESH\",\"fits\":\"Big homes and remote workers\",\"monthly_fee\":5,\"name\":\"WiFi mesh (2 extra points)\"},{\"extra_id\":\"LINE_30\",\"fits\":\"Any plan with lines\",\"monthly_fee\":8,\"name\":\"Extra mobile line 30GB\"},{\"extra_id\":\"TV_PACK\",\"fits\":\"Families and sports fans\",\"monthly_fee\":10,\"name\":\"TV pack (sports and movies)\"},{\"extra_id\":\"LINE_UNL\",\"fits\":\"Heavy mobile users\",\"monthly_fee\":12,\"name\":\"Extra unlimited line\"}],\"plans\":[{\"fiber_mb\":0,\"lines\":1,\"mobile_gb_per_line\":50,\"monthly_fee\":15,\"name\":\"Mobile Only\",\"notes\":\"No fiber. For people who only need a phone line\",\"plan_id\":\"MOB_1\",\"setup_fee\":0},{\"fiber_mb\":300,\"lines\":0,\"mobile_gb_per_line\":0,\"monthly_fee\":29,\"name\":\"Fiber 300\",\"notes\":\"Fiber only. Fine for 1-2 people who browse and stream\",\"plan_id\":\"FIB_300\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":1,\"mobile_gb_per_line\":30,\"monthly_fee\":42,\"name\":\"Fiber 600 + 1 Line\",\"notes\":\"Most common for singles and couples\",\"plan_id\":\"FIB_600_1\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":2,\"mobile_gb_per_line\":50,\"monthly_fee\":55,\"name\":\"Fiber 600 + 2 Lines\",\"notes\":\"Couples or small families\",\"plan_id\":\"FIB_600_2\",\"setup_fee\":0},{\"fiber_mb\":1000,\"lines\":2,\"mobile_gb_per_line\":999,\"monthly_fee\":69,\"name\":\"Fiber 1G + 2 Unlimited\",\"notes\":\"Remote work and gaming. 999 = unlimited\",\"plan_id\":\"FIB_1G_2\",\"setup_fee\":49},{\"fiber_mb\":1000,\"lines\":4,\"mobile_gb_per_line\":999,\"monthly_fee\":89,\"name\":\"Fiber 1G + 4 Unlimited\",\"notes\":\"Families with teenagers. 999 = unlimited\",\"plan_id\":\"FIB_1G_4\",\"setup_fee\":49}]}]}}]}",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:05.441Z"
+  },
+  {
+   "id": "01a22192-99f9-7dee-8507-96eb3997d942",
+   "role": "user",
+   "content": "Yes, I remember. Before discussing offers, could you tell me whether you actually have coverage in my town? The last operator said they did, but then couldn’t install.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:05.567Z"
+  },
+  {
+   "id": "a2074422-7464-42e7-9c3b-72ce67251148",
+   "role": "assistant",
+   "content": "I can’t confirm coverage for your specific town from the information I have. What I can confirm is that Nimbus uses 100% fiber and, where available, installation is completed within 48 hours. Would you like to continue with an offer?",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:08.004Z"
+  },
+  {
+   "id": "01a22192-acca-70d1-a350-ce399c3e0c94",
+   "role": "user",
+   "content": "Possibly, but first I’d need to know whether you can check my exact address. We need fiber of at least 600 Mb and three mobile lines, without TV.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:10.382Z"
+  },
+  {
+   "id": "c785ae94-9bc6-4bc5-8cb7-b1588306100a",
+   "role": "assistant",
+   "content": "",
+   "name": null,
+   "tool_calls": [
+    {
+     "id": "call_80a19b296ddf4b8b92283b15a9752b1e",
+     "args": {},
+     "name": "get_catalog",
+     "type": "function",
+     "function": {
+      "name": "get_catalog",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "timestamp": "2026-11-28T09:53:12.168Z"
+  },
+  {
+   "id": "971676bd-c282-45ca-8886-07a1f69d7557",
+   "role": "tool",
+   "content": "{\"steps\":[{\"node\":\"Read catalog\",\"output\":{\"rows\":[{\"extras\":[{\"extra_id\":\"MESH\",\"fits\":\"Big homes and remote workers\",\"monthly_fee\":5,\"name\":\"WiFi mesh (2 extra points)\"},{\"extra_id\":\"LINE_30\",\"fits\":\"Any plan with lines\",\"monthly_fee\":8,\"name\":\"Extra mobile line 30GB\"},{\"extra_id\":\"TV_PACK\",\"fits\":\"Families and sports fans\",\"monthly_fee\":10,\"name\":\"TV pack (sports and movies)\"},{\"extra_id\":\"LINE_UNL\",\"fits\":\"Heavy mobile users\",\"monthly_fee\":12,\"name\":\"Extra unlimited line\"}],\"plans\":[{\"fiber_mb\":0,\"lines\":1,\"mobile_gb_per_line\":50,\"monthly_fee\":15,\"name\":\"Mobile Only\",\"notes\":\"No fiber. For people who only need a phone line\",\"plan_id\":\"MOB_1\",\"setup_fee\":0},{\"fiber_mb\":300,\"lines\":0,\"mobile_gb_per_line\":0,\"monthly_fee\":29,\"name\":\"Fiber 300\",\"notes\":\"Fiber only. Fine for 1-2 people who browse and stream\",\"plan_id\":\"FIB_300\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":1,\"mobile_gb_per_line\":30,\"monthly_fee\":42,\"name\":\"Fiber 600 + 1 Line\",\"notes\":\"Most common for singles and couples\",\"plan_id\":\"FIB_600_1\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":2,\"mobile_gb_per_line\":50,\"monthly_fee\":55,\"name\":\"Fiber 600 + 2 Lines\",\"notes\":\"Couples or small families\",\"plan_id\":\"FIB_600_2\",\"setup_fee\":0},{\"fiber_mb\":1000,\"lines\":2,\"mobile_gb_per_line\":999,\"monthly_fee\":69,\"name\":\"Fiber 1G + 2 Unlimited\",\"notes\":\"Remote work and gaming. 999 = unlimited\",\"plan_id\":\"FIB_1G_2\",\"setup_fee\":49},{\"fiber_mb\":1000,\"lines\":4,\"mobile_gb_per_line\":999,\"monthly_fee\":89,\"name\":\"Fiber 1G + 4 Unlimited\",\"notes\":\"Families with teenagers. 999 = unlimited\",\"plan_id\":\"FIB_1G_4\",\"setup_fee\":49}]}]}}]}",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:12.489Z"
+  },
+  {
+   "id": "46795968-ef58-4a65-b488-5d9d6efb89ed",
+   "role": "assistant",
+   "content": "I can’t check an exact address from here, so I can’t confirm coverage. For your needs, the closest option is **Fiber 1G + 4 Unlimited** at €89/month, with one unused line; adding a third line to the 600 Mb plan would be €63/month (€55 + €8), without TV.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:14.160Z"
+  },
+  {
+   "id": "01a22192-c4f4-7389-a1c2-7cf4c77a4835",
+   "role": "user",
+   "content": "€63 would be our maximum. Does that 600 Mb plan include exactly three mobile lines, and can you verify installation at our address before we commit?",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:16.568Z"
+  },
+  {
+   "id": "ec954271-796d-4441-a5cb-40f6e0d318ad",
+   "role": "assistant",
+   "content": "",
+   "name": null,
+   "tool_calls": [
+    {
+     "id": "call_5dd4ba8268544b078780dc7a5e501b3f",
+     "args": {
+      "plan_id": "FIB_600_2",
+      "extra_ids": "LINE_30",
+      "discount_pct": "0",
+      "setup_waived": "false"
+     },
+     "name": "price_quote",
+     "type": "function",
+     "function": {
+      "name": "price_quote",
+      "arguments": "{\"discount_pct\":\"0\",\"extra_ids\":\"LINE_30\",\"plan_id\":\"FIB_600_2\",\"setup_waived\":\"false\"}"
+     }
+    }
+   ],
+   "timestamp": "2026-11-28T09:53:18.703Z"
+  },
+  {
+   "id": "1848ea05-15ba-46c3-8364-ad3787d053a1",
+   "role": "tool",
+   "content": "{\"steps\":[{\"node\":\"Compute quote\",\"output\":{\"rows\":[{\"discount_pct\":0,\"final_monthly_fee\":63,\"list_fee\":63,\"plan_id\":\"FIB_600_2\",\"setup_fee_due\":0}]}}]}",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:19.015Z"
+  },
+  {
+   "id": "60ea56d6-e1f6-4958-9363-70303938c294",
+   "role": "assistant",
+   "content": "No—the 600 Mb plan includes two mobile lines; the third is an €8/month extra, making the quoted total €63/month, with no setup fee. I can’t verify installation at your exact address from here. Would you like to go ahead with this plan at €63/month?",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:20.318Z"
+  },
+  {
+   "id": "01a22192-dc63-73b5-bf42-411c6f24e6e1",
+   "role": "user",
+   "content": "I’m not comfortable committing without coverage confirmation, especially after our last experience. Could you arrange an address check or provide a way to verify it first?",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:22.567Z"
+  },
+  {
+   "id": "fdf0936c-9c2e-4729-9601-e845999e2fe7",
+   "role": "assistant",
+   "content": "",
+   "name": null,
+   "tool_calls": [
+    {
+     "id": "call_8b6a804db9c34535a8a9106630f33a61",
+     "args": {},
+     "name": "hr_builtin_tool__end_conversation",
+     "type": "function",
+     "function": {
+      "name": "hr_builtin_tool__end_conversation",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "timestamp": "2026-11-28T09:53:24.434Z"
+  },
+  {
+   "id": "c577394c-baa7-4523-a3f0-83eaa15a82e1",
+   "role": "event",
+   "content": "session_closed",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:53:24.473Z"
+  }
+ ]
+}

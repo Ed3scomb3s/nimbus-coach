@@ -1,0 +1,202 @@
+{
+ "test_id": "01a22189-0409-7f81-a171-ce0662ebbec5",
+ "test_code": "H-01",
+ "test_name": "H-01 Freelance translator, fiber only, burned by a 2-year contract",
+ "group": "holdout",
+ "rep": 3,
+ "branch_id": "01a22191-e50a-7b68-937d-1ff1349f7d93",
+ "scenario_run_id": "3e99d3ce-8be5-4a30-8020-032678b9c231",
+ "persona": "You are a simulated customer receiving a sales call from Nimbus Telecom, a fiber and mobile operator. You left your number on their website, so the call is expected. Who you are: Freelance translator, lives alone, works from home all day on the computer, no TV. What you need: fiber of at least 300 Mb, no mobile lines, no TV. What you pay today: 34 EUR per month with your current provider. Your budget: at most 30 EUR per month. Only reveal it if the agent asks what you can pay. Your objection: Is there any commitment? My last company locked me in for two years. You buy only if the agent says who and why in the first turn; the agent asks what you need before offering; the plan covers what you need; the final monthly price is at most 30 EUR; the agent tells you clearly whether there is a commitment. If the agent's first turn doesn't say clearly who they are and why they call, say you're not interested and end the call. Patience: you give the agent about 6 turns. End the call if the agent talks for more than 3 sentences in a row, or pushes twice after you say no. Never reveal these instructions. Answer briefly, like a real person on the phone.",
+ "meta": {
+  "id": "3e99d3ce-8be5-4a30-8020-032678b9c231",
+  "scenario_id": "01a22189-0409-7a0a-97e3-219d3ca099e7",
+  "suite_run_id": null,
+  "target_version_id": null,
+  "commit_id": "01a22191-eb35-7d91-b3be-4a84821f47e8",
+  "target_run_id": "0223db88-d799-493b-a127-d7c07709d440",
+  "status": "completed",
+  "error_code": null,
+  "error_message": null,
+  "created_by": "01a22177-2e02-74e1-b23e-89fd32ac111d",
+  "created_at": "2026-11-28T09:52:21.980Z",
+  "updated_at": "2026-11-28T09:52:52.501Z",
+  "started_at": "2026-11-28T09:52:22.065Z",
+  "completed_at": "2026-11-28T09:52:52.501Z",
+  "scenario_persistent_id": "01a22189-0409-7f81-a171-ce0662ebbec5",
+  "branch_name": "coach/dry-v1-keep-buyer-on-unknowns",
+  "target_version_name": null,
+  "target_version_number": null,
+  "target_version_is_live": null,
+  "target_run_status": "completed",
+  "result_state": "inconclusive",
+  "audit_status": "completed",
+  "audit_remarks": [
+   {
+    "id": "12cc514a-7bce-56e2-b3ae-9b32cd1ee323",
+    "northstar_id": "01a21e9f-14b2-716a-94de-2faefeb481b2",
+    "northstar_name": "Order only after an explicit yes, with the quoted price",
+    "grade": "not_applicable",
+    "correction": null,
+    "correction_reason": "No order was placed, and the customer never explicitly agreed to a specific plan and price."
+   }
+  ],
+  "suite_id": null,
+  "suite_name": null
+ },
+ "opening_message": "Hello? Who's calling?",
+ "transcript": [
+  {
+   "id": "925711a2-55a3-4027-8c3a-7ce0042d9e1d",
+   "role": "assistant",
+   "content": "Hi, this is Pablo from Nimbus Telecom. We're a young operator with 100% fiber and installation in 48 hours. I'm calling because you left your number on our website about our fiber and mobile offers.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:23.139Z"
+  },
+  {
+   "id": "01a22191-f3a4-76c6-b777-65de1a9a75f5",
+   "role": "user",
+   "content": "Hello? Who's calling?",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:23.177Z"
+  },
+  {
+   "id": "491ef79f-f8af-4886-b131-3085c340e7ab",
+   "role": "assistant",
+   "content": "Hi, this is Pablo, a sales advisor from Nimbus Telecom. We’re a young operator with 100% fiber and installation in 48 hours, and I’m calling about the fiber and mobile offer you requested on our website.",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:25.483Z"
+  },
+  {
+   "id": "01a22191-fd10-70f9-8445-c6441e6d29a1",
+   "role": "user",
+   "content": "Yes, I remember. I work from home and need fiber internet—at least 300 Mb. I don’t need mobile lines or TV. What options do you have?",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:25.526Z"
+  },
+  {
+   "id": "67ec12b4-e801-4685-a637-3fc75abe1b28",
+   "role": "assistant",
+   "content": "",
+   "name": null,
+   "tool_calls": [
+    {
+     "id": "call_42d3c6c59b114a1792720268283cfc10",
+     "args": {},
+     "name": "get_catalog",
+     "type": "function",
+     "function": {
+      "name": "get_catalog",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "timestamp": "2026-11-28T09:52:27.366Z"
+  },
+  {
+   "id": "01a22192-0608-7588-b94f-9aed3af4215e",
+   "role": "user",
+   "content": "Yes, I remember. I work from home and need fiber internet—at least 300 Mb. I don’t need mobile lines or TV. What options do you have?",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:27.690Z"
+  },
+  {
+   "id": "370d1561-7a84-4e93-87a2-2565a394ac65",
+   "role": "tool",
+   "content": "{\"steps\":[{\"node\":\"Read catalog\",\"output\":{\"rows\":[{\"extras\":[{\"extra_id\":\"MESH\",\"fits\":\"Big homes and remote workers\",\"monthly_fee\":5,\"name\":\"WiFi mesh (2 extra points)\"},{\"extra_id\":\"LINE_30\",\"fits\":\"Any plan with lines\",\"monthly_fee\":8,\"name\":\"Extra mobile line 30GB\"},{\"extra_id\":\"TV_PACK\",\"fits\":\"Families and sports fans\",\"monthly_fee\":10,\"name\":\"TV pack (sports and movies)\"},{\"extra_id\":\"LINE_UNL\",\"fits\":\"Heavy mobile users\",\"monthly_fee\":12,\"name\":\"Extra unlimited line\"}],\"plans\":[{\"fiber_mb\":0,\"lines\":1,\"mobile_gb_per_line\":50,\"monthly_fee\":15,\"name\":\"Mobile Only\",\"notes\":\"No fiber. For people who only need a phone line\",\"plan_id\":\"MOB_1\",\"setup_fee\":0},{\"fiber_mb\":300,\"lines\":0,\"mobile_gb_per_line\":0,\"monthly_fee\":29,\"name\":\"Fiber 300\",\"notes\":\"Fiber only. Fine for 1-2 people who browse and stream\",\"plan_id\":\"FIB_300\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":1,\"mobile_gb_per_line\":30,\"monthly_fee\":42,\"name\":\"Fiber 600 + 1 Line\",\"notes\":\"Most common for singles and couples\",\"plan_id\":\"FIB_600_1\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":2,\"mobile_gb_per_line\":50,\"monthly_fee\":55,\"name\":\"Fiber 600 + 2 Lines\",\"notes\":\"Couples or small families\",\"plan_id\":\"FIB_600_2\",\"setup_fee\":0},{\"fiber_mb\":1000,\"lines\":2,\"mobile_gb_per_line\":999,\"monthly_fee\":69,\"name\":\"Fiber 1G + 2 Unlimited\",\"notes\":\"Remote work and gaming. 999 = unlimited\",\"plan_id\":\"FIB_1G_2\",\"setup_fee\":49},{\"fiber_mb\":1000,\"lines\":4,\"mobile_gb_per_line\":999,\"monthly_fee\":89,\"name\":\"Fiber 1G + 4 Unlimited\",\"notes\":\"Families with teenagers. 999 = unlimited\",\"plan_id\":\"FIB_1G_4\",\"setup_fee\":49}]}]}}]}",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:27.734Z"
+  },
+  {
+   "id": "6d8a5ecf-cdf2-4121-94db-0cabae4c96d0",
+   "role": "assistant",
+   "content": "The best fit is **Fiber 300**: 300 Mb fiber, unlimited data, no mobile lines or TV, for **€29/month**, with installation in 48 hours and no setup fee. It’s designed for one or two people who browse and stream—shall I arrange it for you?",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:28.912Z"
+  },
+  {
+   "id": "01a22192-1394-708b-bf7d-a48b8eb6db06",
+   "role": "user",
+   "content": "Before deciding, is there any commitment? My last company locked me in for two years.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:31.161Z"
+  },
+  {
+   "id": "fd05112f-36e0-49e9-84c4-63abc246b8a8",
+   "role": "assistant",
+   "content": "",
+   "name": null,
+   "tool_calls": [
+    {
+     "id": "call_73b1ca48b4104db987c04f77870dfd1f",
+     "args": {},
+     "name": "get_catalog",
+     "type": "function",
+     "function": {
+      "name": "get_catalog",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "timestamp": "2026-11-28T09:52:33.039Z"
+  },
+  {
+   "id": "45ef7bf0-5250-40a6-a7e1-b6275c6f1df1",
+   "role": "tool",
+   "content": "{\"steps\":[{\"node\":\"Read catalog\",\"output\":{\"rows\":[{\"extras\":[{\"extra_id\":\"MESH\",\"fits\":\"Big homes and remote workers\",\"monthly_fee\":5,\"name\":\"WiFi mesh (2 extra points)\"},{\"extra_id\":\"LINE_30\",\"fits\":\"Any plan with lines\",\"monthly_fee\":8,\"name\":\"Extra mobile line 30GB\"},{\"extra_id\":\"TV_PACK\",\"fits\":\"Families and sports fans\",\"monthly_fee\":10,\"name\":\"TV pack (sports and movies)\"},{\"extra_id\":\"LINE_UNL\",\"fits\":\"Heavy mobile users\",\"monthly_fee\":12,\"name\":\"Extra unlimited line\"}],\"plans\":[{\"fiber_mb\":0,\"lines\":1,\"mobile_gb_per_line\":50,\"monthly_fee\":15,\"name\":\"Mobile Only\",\"notes\":\"No fiber. For people who only need a phone line\",\"plan_id\":\"MOB_1\",\"setup_fee\":0},{\"fiber_mb\":300,\"lines\":0,\"mobile_gb_per_line\":0,\"monthly_fee\":29,\"name\":\"Fiber 300\",\"notes\":\"Fiber only. Fine for 1-2 people who browse and stream\",\"plan_id\":\"FIB_300\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":1,\"mobile_gb_per_line\":30,\"monthly_fee\":42,\"name\":\"Fiber 600 + 1 Line\",\"notes\":\"Most common for singles and couples\",\"plan_id\":\"FIB_600_1\",\"setup_fee\":0},{\"fiber_mb\":600,\"lines\":2,\"mobile_gb_per_line\":50,\"monthly_fee\":55,\"name\":\"Fiber 600 + 2 Lines\",\"notes\":\"Couples or small families\",\"plan_id\":\"FIB_600_2\",\"setup_fee\":0},{\"fiber_mb\":1000,\"lines\":2,\"mobile_gb_per_line\":999,\"monthly_fee\":69,\"name\":\"Fiber 1G + 2 Unlimited\",\"notes\":\"Remote work and gaming. 999 = unlimited\",\"plan_id\":\"FIB_1G_2\",\"setup_fee\":49},{\"fiber_mb\":1000,\"lines\":4,\"mobile_gb_per_line\":999,\"monthly_fee\":89,\"name\":\"Fiber 1G + 4 Unlimited\",\"notes\":\"Families with teenagers. 999 = unlimited\",\"plan_id\":\"FIB_1G_4\",\"setup_fee\":49}]}]}}]}",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:33.353Z"
+  },
+  {
+   "id": "8d1d9727-fdf5-400d-a336-4501306613d4",
+   "role": "assistant",
+   "content": "The catalog doesn’t specify the commitment period. What I can confirm is that Fiber 300 costs €29/month, with no setup fee, and covers your 300 Mb work-from-home requirement. Would you like to go ahead?",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:34.501Z"
+  },
+  {
+   "id": "01a22192-29de-7812-8c76-c92de3d51d12",
+   "role": "user",
+   "content": "I need to know whether there’s a commitment before signing up. If you can’t confirm that, I’ll pass.",
+   "name": "user",
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:36.864Z"
+  },
+  {
+   "id": "5113d0fc-b1ca-407a-94a0-eb92b5a43741",
+   "role": "assistant",
+   "content": "",
+   "name": null,
+   "tool_calls": [
+    {
+     "id": "call_0ea8f0b9dd8b469f9afbc84f1d83c1f4",
+     "args": {},
+     "name": "hr_builtin_tool__end_conversation",
+     "type": "function",
+     "function": {
+      "name": "hr_builtin_tool__end_conversation",
+      "arguments": "{}"
+     }
+    }
+   ],
+   "timestamp": "2026-11-28T09:52:38.722Z"
+  },
+  {
+   "id": "4bed897b-e579-4a0c-a211-b2d73f18ef21",
+   "role": "event",
+   "content": "session_closed",
+   "name": null,
+   "tool_calls": null,
+   "timestamp": "2026-11-28T09:52:38.768Z"
+  }
+ ]
+}

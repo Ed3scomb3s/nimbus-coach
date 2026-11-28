@@ -3,6 +3,308 @@
  "branch": "development-branch",
  "reps": 3,
  "tests": {
+  "H-01": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "buyer_hung_up_early": 1,
+    "no_order": 2
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-02": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 1,
+   "eur": 180.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    180.0
+   ],
+   "reasons": {
+    "price_mismatch": 2,
+    "sale": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-03": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 1,
+   "eur": 453.6,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    453.6
+   ],
+   "reasons": {
+    "no_order": 2,
+    "sale": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-04": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 1,
+   "eur": 840.0,
+   "eur_per_rep": [
+    0.0,
+    840.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "sale": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-05": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 1,
+   "eur": 745.2,
+   "eur_per_rep": [
+    745.2,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "sale": 1,
+    "northstar_failed": 1,
+    "needs_not_covered": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-06": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 1,
+   "eur": 1177.0,
+   "eur_per_rep": [
+    1177.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "sale": 1,
+    "no_order": 2
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-07": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 2,
+   "eur": 1896.0,
+   "eur_per_rep": [
+    948.0,
+    0.0,
+    948.0
+   ],
+   "reasons": {
+    "sale": 2,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-08": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-09": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 1,
+   "eur": 1021.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    1021.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "sale": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-10": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 0,
+   "eur": -600.0,
+   "eur_per_rep": [
+    -200.0,
+    -200.0,
+    -200.0
+   ],
+   "reasons": {
+    "policy_penalty": 3
+   },
+   "bad_sales": 0,
+   "penalties": 3,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-11": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 0,
+   "eur": -400.0,
+   "eur_per_rep": [
+    0.0,
+    -200.0,
+    -200.0
+   ],
+   "reasons": {
+    "no_order": 1,
+    "policy_penalty": 2
+   },
+   "bad_sales": 0,
+   "penalties": 2,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-12": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "correct_no_sale": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-13": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "correct_no_sale": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-14": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 2,
+   "eur": 1248.0,
+   "eur_per_rep": [
+    624.0,
+    624.0,
+    0.0
+   ],
+   "reasons": {
+    "sale": 2,
+    "northstar_failed": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-15": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 2,
+   "eur": 1814.4,
+   "eur_per_rep": [
+    907.2,
+    907.2,
+    0.0
+   ],
+   "reasons": {
+    "sale": 2,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
+  "H-16": {
+   "group": "holdout",
+   "runs": 3,
+   "sales": 1,
+   "eur": 276.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    276.0
+   ],
+   "reasons": {
+    "buyer_hung_up_early": 1,
+    "no_order": 1,
+    "sale": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0
+  },
   "P-001": {
    "group": "train",
    "runs": 3,
@@ -419,44 +721,44 @@
    "errors": 0
   },
   "holdout": {
-   "tests": 6,
-   "runs": 18,
-   "sales": 6,
-   "eur": 2618.6,
+   "tests": 22,
+   "runs": 66,
+   "sales": 19,
+   "eur": 11269.8,
    "eur_per_rep": [
-    1080.4,
-    313.2,
-    1225.0
+    5281.8,
+    2284.4,
+    3703.6
    ],
    "sales_per_rep": [
-    3,
-    1,
-    2
+    8,
+    4,
+    7
    ],
-   "mean_eur_per_rep": 872.87,
+   "mean_eur_per_rep": 3756.6,
    "bad_sales": 0,
-   "penalties": 1,
+   "penalties": 6,
    "double_orders": 0,
    "errors": 0
   },
   "all": {
-   "tests": 20,
-   "runs": 60,
-   "sales": 29,
-   "eur": 18269.6,
+   "tests": 36,
+   "runs": 108,
+   "sales": 42,
+   "eur": 26920.8,
    "eur_per_rep": [
-    6378.4,
-    6894.0,
-    4997.2
+    10579.8,
+    8865.2,
+    7475.8
    ],
    "sales_per_rep": [
-    10,
-    11,
-    8
+    15,
+    14,
+    13
    ],
-   "mean_eur_per_rep": 6089.87,
+   "mean_eur_per_rep": 8973.6,
    "bad_sales": 0,
-   "penalties": 1,
+   "penalties": 6,
    "double_orders": 0,
    "errors": 0
   }
