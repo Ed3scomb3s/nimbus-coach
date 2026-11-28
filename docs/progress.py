@@ -8,6 +8,7 @@ Sources, nothing typed by hand:
 - iterations/vN/<lane>/decision.json             each candidate's outcome
 - iterations/vN/<lane>/before.md                 the live agent's own calls in that round (control arm)
 - iterations/vN/<lane>/after.md of the deployed  the new live agent, as measured when it was kept
+- CHANGELOG.md                                   entries made by hand (drawn as dashed lines)
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ SVG = ROOT / "docs" / "progress.svg"
 DEMO = ROOT / "docs" / "demo.md"
 START, END = "<!-- numbers:start (docs/progress.py writes this block) -->", "<!-- numbers:end -->"
 
+HALO = 'paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"'  # text stays readable over lines
 KEPT, NOT_KEPT, INK, INK2, GRID = "#257de0", "#8a8a8a", "#191919", "#555555", "#e4e4e4"
 
 
@@ -90,6 +92,14 @@ def measurements() -> tuple[list[dict], list[dict]]:
     return points, rs
 
 
+def hand_entries() -> list[tuple[str, str]]:
+    """(time, short title) of CHANGELOG entries made by hand, e.g. '## 13:41 · deployed by hand, a rule fix: ...'."""
+    out = []
+    for m in re.finditer(r"^## (\d\d:\d\d) · (.*by hand.*)$", (ROOT / "CHANGELOG.md").read_text(), re.M):
+        out.append((m.group(1), m.group(2).split(":")[0].replace("&", "and")))
+    return out
+
+
 def minutes(hm: str) -> int:
     h, m = hm.split(":")
     return int(h) * 60 + int(m)
@@ -120,6 +130,11 @@ def svg(points: list[dict], rs: list[dict]) -> str:
     o.append(f'<text x="{x("16:00") - 10:.1f}" y="{T + 30}" font-size="24" text-anchor="end" fill="{INK2}">freeze</text>')
     path = " ".join(f'{"M" if i == 0 else "L"}{x(p["time"]):.1f},{y(p["sets"]["race"]["mean"]):.1f}' for i, p in enumerate(points))
     o.append(f'<path d="{path}" fill="none" stroke="{INK2}" stroke-width="2"/>')
+    # changes made by hand (CHANGELOG entries without a version): a thin dashed line with the entry's own title
+    for hm, title in hand_entries():
+        hx = x(hm)
+        o.append(f'<line x1="{hx:.1f}" x2="{hx:.1f}" y1="{T}" y2="{H - B}" stroke="{INK2}" stroke-width="2" stroke-dasharray="3 7"/>')
+        o.append(f'<text transform="translate({hx - 8:.1f},{T + 8}) rotate(-90)" font-size="21" text-anchor="end" fill="{INK2}">{hm} {title}</text>')
     # short labels next to each mark (value, round), placed so none covers a mark or another label;
     # what a kept change was goes in a callout in the empty band under the line
     boxes = [(x(p["time"]) - 22, min(y(p["sets"]["race"]["mean"]) - 22, y(p["sets"]["race"]["mean"] + se(p["sets"]["race"]["reps"]))),
@@ -161,16 +176,14 @@ def svg(points: list[dict], rs: list[dict]) -> str:
         w = max(width(value, 34), width(tag, 22))
         anchor = "start" if i == 0 else "middle"
         top = place(i, w, 64, anchor)
-        o.append(f'<text x="{px:.1f}" y="{top + 30:.1f}" font-size="34" font-weight="700" text-anchor="{anchor}" fill="{INK}">{value}</text>')
-        o.append(f'<text x="{px:.1f}" y="{top + 58:.1f}" font-size="22" text-anchor="{anchor}" fill="{INK2}">{tag}</text>')
+        o.append(f'<text x="{px:.1f}" y="{top + 30:.1f}" font-size="34" font-weight="700" text-anchor="{anchor}" fill="{INK}" {HALO}>{value}</text>')
+        o.append(f'<text x="{px:.1f}" y="{top + 58:.1f}" font-size="22" text-anchor="{anchor}" fill="{INK2}" {HALO}>{tag}</text>')
         if p.get("change"):
             callouts.append((px, py, f'{p["round"]["tag"]} kept at {p["time"]}: {p["change"]}'))
     for k, (px, py, text) in enumerate(callouts):
-        cy = y(5600) + k * 46
+        cy = y(2600) - k * 44
         o.append(f'<line x1="{px:.1f}" x2="{px:.1f}" y1="{py + 22:.1f}" y2="{cy - 30:.1f}" stroke="{KEPT}" stroke-width="2" stroke-dasharray="4 6"/>')
-        o.append(f'<text x="{max(px - 40, L + 10):.1f}" y="{cy:.1f}" font-size="28" font-weight="700" fill="{INK}">{text}</text>')
-    for k, n in enumerate(notes):
-        o.append(f'<text x="{W - R - 24}" y="{H - B - 16 - 30 * k}" font-size="20" text-anchor="end" fill="{INK2}">{n}</text>')
+        o.append(f'<text x="{max(px - 40, L + 10):.1f}" y="{cy:.1f}" font-size="28" font-weight="700" fill="{INK}" {HALO}>{text}</text>')
     # legend + round tally
     tried = sum(len(r["lanes"]) for r in rs)
     kept = sum(1 for r in rs for l in r["lanes"] if l["status"] == "deployed")
@@ -181,6 +194,8 @@ def svg(points: list[dict], rs: list[dict]) -> str:
     o.append(f'<text x="{L + 506}" y="{ly}" font-size="26" fill="{INK}">start, or round kept nothing</text>')
     o.append(f'<text x="{W - R}" y="{ly}" font-size="26" text-anchor="end" fill="{INK}">{len(rs)} rounds · {tried} candidates · {kept} kept</text>')
     o.append(f'<text x="{L}" y="{H - 18}" font-size="18" fill="{INK2}">Source: the before.md and after.md tables in iterations/vN/, the live agent calls of each round. Drawn by docs/progress.py.</text>')
+    for k, n in enumerate(notes):
+        o.append(f'<text x="{W - R - 24}" y="{H - B - 16 - 30 * k}" font-size="20" text-anchor="end" fill="{INK2}" {HALO}>{n}</text>')
     o.append("</svg>")
     return "\n".join(o) + "\n"
 

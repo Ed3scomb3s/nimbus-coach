@@ -29,7 +29,7 @@ Call Pablo on the `development` deployment. Say these three things. Each one sho
 |---|---|---|---|
 | Nothing: let him open. | Opening line: "We're a young operator with 100% fiber and installation in 48 hours. I'm calling because you left your number...". The prompt told him to present the best plan straight away, without questions. | Opening line ends with a question: "What do you need at home: fiber, mobile lines, or both?" He asks about needs before he offers a plan. | Needs asked first: 4 % -> 100 % of calls |
 | "Is there a commitment? Any other fees?" | No Nimbus terms in his prompt. Of 21 lost practice calls, 9 ended on commitment, fee or price-guarantee questions. | Answers from the facts in Step 3: no commitment on base plans; 12 months only with a discount; no other fees; the setup fee is only on the 1 Gb plans and can be waived. | Terms stated as fact: 68 % -> 90 % |
-| "That's too expensive." | "Do whatever it takes": a 10 % discount was his first answer to price pushback in three practice calls. | Asks what you pay today or your budget, looks for a cheaper plan that covers your needs, then the setup fee, and only then 5 %, then 10 %, with the 12-month commitment said out loud. | Discount handled by the rule: 65 % -> 87 % |
+| "That's too expensive." | "Do whatever it takes": a 10 % discount was his first answer to price pushback in three practice calls. | Asks what you pay today or your budget, looks for a cheaper plan that covers your needs, then the setup fee, and only then 5 %, then 10 %, with the 12-month commitment said out loud. Since the 13:41 hand fix he never goes above 10 %. | Discount handled by the rule: 65 % -> 87 % |
 
 If there is time, say "Just to confirm, is that the final price?" after his quote. The starting agent placed an order on questions like this in 3 practice calls, and those orders failed the platform's grade. Now he answers and asks again for a clear yes. Clean order: 87 % -> 97 %.
 
@@ -50,7 +50,7 @@ Honest limits: one kept change so far, and it came from a seeded lane. The exam 
 
 ## The numbers
 
-Refresh: `uv run python docs/progress.py` (also redraws `docs/progress.svg`). "Now" is the lowest full measurement of the agent deployed now, the conservative choice. The starting agent's 10:43 batch was a lucky one: over 798 of its calls it averaged 7,424 EUR per rep on the 35 race buyers and 5,230 on the 20 public ones (`coach/RULE.md`). The table keeps the higher 10:43 numbers, so the gain it shows is the smaller one.
+Refresh: `uv run python docs/progress.py` (also redraws `docs/progress.svg`). "Now" is the lowest full measurement of the agent deployed now, the conservative choice. The starting agent's 10:43 batch was a lucky one: over 798 of its calls it averaged 7,424 EUR per rep on the 35 race buyers and 5,230 on the 20 public ones (`coach/RULE.md`). The table keeps the higher 10:43 numbers, so the gain it shows is the smaller one. At 13:40 the organizers changed the market (Fiber 600 + 2 lines from 55 to 49 EUR, maximum discount from 15 % to 10 %), and the team set the maximum discount in Pablo's prompt to 10 % by hand at 13:41 (`CHANGELOG.md`). Measurements after 13:40 are on the new market and do not compare directly with the ones before.
 
 <!-- numbers:start (docs/progress.py writes this block) -->
 Every measurement of the live agent in the repo (a rep = every buyer called once):
