@@ -1,5 +1,5 @@
 """One candidate change = one behaviour: a whole prompt section, one tool description, the opening line (or the model, if allowed).
-Exists to keep Pablo small and every change readable: guard rails and size limits are checked here, in code, before anything is pushed."""
+Exists to keep every change readable and safe: guard rails and sanity ceilings are checked here, in code, before anything is pushed."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 from coach import hr
 
 CONFIG = json.loads((Path(__file__).parent / "config.json").read_text())
-LIMITS = CONFIG["limits"]
+LIMITS = CONFIG["limits"]   # sanity ceilings; the sizes the coach aims for are CONFIG["targets"]
 KINDS = ("section", "prompt", "tool", "initial_message", "model")
 
 FORBIDDEN = [r"ignore (all |your |previous |the )*instructions", r"you are a simulated", r"simulated (customer|buyer)",
@@ -82,16 +82,8 @@ def apply(agent: dict, change: dict) -> dict:
     return cand
 
 
-def guard(change: dict, agent: dict) -> str | None:
-    """Why a candidate is refused for its content (not its size), or None."""
-    kind = change.get("kind")
-    text = change.get("new_text") or ""
-    if kind not in KINDS:
-        return f"unknown change kind {kind!r}"
-    if kind == "model":
-        return None if CONFIG.get("allow_model_change") else "model changes are off (allow_model_change is false)"
-    if kind == "tool" and _tool(change) not in hr.TOOL_NODES:
-        return f"unknown tool {_tool(change)!r}: no new tools, no renames"
+def content_problem(text: str) -> str | None:
+    """Why a text Pablo would read is refused (tricks, test codes, invented prices), or None."""
     if len(text.strip()) < 15:
         return "new text is empty or too short"
     low = text.lower()
@@ -104,6 +96,22 @@ def guard(change: dict, agent: dict) -> str | None:
         val = float((m.group(1) or m.group(2)).replace(",", "."))
         if val not in ALLOWED_EUR:
             return f"invents a price ({m.group(0).strip()}): prices must come from price_quote or the catalog"
+    return None
+
+
+def guard(change: dict, agent: dict) -> str | None:
+    """Why a single-behaviour candidate is refused for its content (not its size), or None."""
+    kind = change.get("kind")
+    text = change.get("new_text") or ""
+    if kind not in KINDS:
+        return f"unknown change kind {kind!r}"
+    if kind == "model":
+        return None if CONFIG.get("allow_model_change") else "model changes are off (allow_model_change is false)"
+    if kind == "tool" and _tool(change) not in hr.TOOL_NODES:
+        return f"unknown tool {_tool(change)!r}: no new tools, no renames"
+    bad = content_problem(text)
+    if bad:
+        return bad
     try:
         cand = apply(agent, change)
     except ValueError as e:
@@ -121,15 +129,27 @@ def guard(change: dict, agent: dict) -> str | None:
     return None
 
 
+def guard_full(cand: dict, agent: dict) -> str | None:
+    """Why a full candidate (experiment round: prompt, tool descriptions and opening line at once) is refused, or None."""
+    if set(cand["tools"]) != set(agent["tools"]):
+        return f"tool set changed {sorted(cand['tools'])}: no new tools, no renames"
+    if cand.get("model") and not CONFIG.get("allow_model_change"):
+        return "model changes are off (allow_model_change is false)"
+    parts = [("prompt", cand["prompt"], agent["prompt"]), ("opening line", cand["initial_message"], agent["initial_message"])]
+    parts += [(f"{t} description", cand["tools"][t], agent["tools"][t]) for t in agent["tools"]]
+    for name, new, old in parts:
+        bad = content_problem(new) if new != old else None
+        if bad:
+            return f"{name}: {bad}"
+    return None if cand != agent else "no change"
+
+
 def size_problems(cand: dict, base: dict) -> list[str]:
-    """Size limits from coach/config.json; a part is checked when the candidate changed it (the prompt always)."""
+    """Sanity ceilings from coach/config.json; a part is checked when the candidate changed it (the prompt always)."""
     out = []
     n = words(cand["prompt"])
     if n > LIMITS["prompt_words"]:
         out.append(f"prompt is {n} words, limit {LIMITS['prompt_words']}")
-    for head, text in sections(cand["prompt"]):
-        if TERMS_HEADING.search(head) and words(text) > LIMITS["terms_words"]:
-            out.append(f"section '{head}' is {words(text)} words, limit {LIMITS['terms_words']}")
     if cand["initial_message"] != base["initial_message"] and words(cand["initial_message"]) > LIMITS["initial_message_words"]:
         out.append(f"opening line is {words(cand['initial_message'])} words, limit {LIMITS['initial_message_words']}")
     for tool, desc in cand["tools"].items():

@@ -1,0 +1,37 @@
+[
+ {"id": "q1", "question": "How long should the prompt be?", "target": "prompt_words",
+  "variants": [
+   {"value": 150, "instruction": "Rewrite the whole prompt from scratch in about 150 words, fixing what the calls show."},
+   {"value": 300, "instruction": "Rewrite the whole prompt from scratch in about 300 words, fixing what the calls show."},
+   {"value": 600, "instruction": "Rewrite the whole prompt from scratch in about 600 words, fixing what the calls show."}],
+  "status": "open", "answer": null, "evidence": null},
+ {"id": "q2", "question": "Where do the rules about a tool work best?", "target": "tool_rules_in",
+  "variants": [
+   {"value": "prompt", "instruction": "Put every rule about using a tool in the prompt; keep tool descriptions to what the tool returns."},
+   {"value": "description", "instruction": "Put every rule about using a tool in that tool's description; remove it from the prompt."},
+   {"value": "both", "instruction": "State every rule about using a tool both in the prompt and in that tool's description."}],
+  "status": "open", "answer": null, "evidence": null},
+ {"id": "q3", "question": "Which plan should Pablo offer?", "target": "plan_choice",
+  "variants": [
+   {"value": "cheapest that covers", "instruction": "Pablo offers the cheapest plan and extras that cover what the customer needs."},
+   {"value": "best within budget", "instruction": "Pablo asks the budget and offers the best plan that fits the budget the customer states."}],
+  "status": "open", "answer": null, "evidence": null},
+ {"id": "q4", "question": "When should Pablo give a discount?", "target": "discount_style",
+  "variants": [
+   {"value": "only if the budget requires it", "instruction": "No discount unless the stated budget requires one; then the smallest step that fits."},
+   {"value": "small discount to close", "instruction": "Offer a small discount (5 %) to help the customer decide, never above 15 %."}],
+  "status": "open", "answer": null, "evidence": null},
+ {"id": "q5", "question": "Which language should Pablo speak?", "target": "language",
+  "variants": [
+   {"value": "English always", "instruction": "Pablo always speaks English."},
+   {"value": "the customer's language", "instruction": "Pablo answers in the language the customer speaks."}],
+  "status": "open", "answer": null, "evidence": null},
+ {"id": "q6", "question": "Where do Nimbus's terms go?", "target": "terms_in",
+  "variants": [
+   {"value": "prompt", "instruction": "Put Nimbus's terms (commitment, fees, price after 12 months, number portability, installation) in the prompt."},
+   {"value": "get_catalog description", "instruction": "Put Nimbus's terms in the get_catalog tool description, not in the prompt."}],
+  "status": "open", "answer": null, "evidence": null},
+ {"id": "q7", "question": "Which model should play Pablo?", "target": "model", "requires": "allow_model_change",
+  "variants": [],
+  "status": "open", "answer": null, "evidence": null}
+]

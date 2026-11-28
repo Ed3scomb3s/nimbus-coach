@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from coach import hr, hrctl, measure, score
+from coach import hrctl, measure, score
 from coach.measure import log
 
 OUT = Path(__file__).resolve().parent.parent / "iterations" / "batch_probe.json"

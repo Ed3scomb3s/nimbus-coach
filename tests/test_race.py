@@ -54,3 +54,44 @@ def test_history(tmp_path, monkeypatch):
     loop.record_history("v2", summ([6000, 6600], [2000, 2000], 15))
     h = json.loads((tmp_path / "h.json").read_text())
     assert h[0]["eur_per_rep"]["race"] == 6300 and h[0]["scorecard"]["race"]["b_needs_first"] == 0.5
+
+
+def test_experiment_keeps_only_a_clear_eur_gain():
+    up = summ([7500, 7700, 7300], [2100, 2300, 1900], 3)
+    assert loop.decide_experiment(BASE, up)[0] == "keep"
+    small = summ([6200, 6700, 5700], [2000, 2200, 1800], 3)
+    assert loop.decide_experiment(BASE, small)[0] == "unclear"
+    assert loop.decide_experiment(BASE, small, final=True)[0] == "drop"
+    check_down = summ([7500, 7700, 7300], [1000, 1100, 900], 3)
+    assert loop.decide_experiment(BASE, check_down)[0] == "drop"
+
+
+def test_candidates_fill_one_heat1_batch():
+    assert loop.n_candidates() == min(loop.RACE["max_candidates"], loop.measure.MAX_PARALLEL // 14)
+
+
+def test_close_question_settles_and_sets_target(tmp_path, monkeypatch):
+    q = json.loads(loop.QUESTIONS.read_text())
+    cfg = json.loads(loop.CONFIG_FILE.read_text())
+    monkeypatch.setattr(loop, "QUESTIONS", tmp_path / "q.json")
+    monkeypatch.setattr(loop, "CONFIG_FILE", tmp_path / "c.json")
+    monkeypatch.setattr(loop, "CONFIG", json.loads(json.dumps(cfg)))
+    (tmp_path / "q.json").write_text(json.dumps(q))
+    (tmp_path / "c.json").write_text(json.dumps(cfg))
+    win = {"variant": {"value": 150}, "status": "deployed", "after": summ([7000], [2000], 3)}
+    lose = {"variant": {"value": 600}, "status": "out in heat 1", "summary": summ([5000], [2000], 3)}
+    loop.close_question(q[0], [win, lose], win, dry_run=False)
+    assert json.loads((tmp_path / "q.json").read_text())[0]["status"] == "settled"
+    assert json.loads((tmp_path / "c.json").read_text())["targets"]["prompt_words"] == 150
+    assert loop.open_question()["id"] == "q2"
+
+
+def test_spend_guard(tmp_path, monkeypatch):
+    from coach import spend
+    monkeypatch.setattr(spend, "LOG", tmp_path / "s.jsonl")
+    monkeypatch.setattr(spend, "ROOT", tmp_path)
+    spend.add(1.5, "x")
+    assert spend.over_budget() is None
+    spend.add(spend.CONFIG["budget_usd"], "y")
+    assert "budget" in spend.over_budget() and (tmp_path / "ALERT").exists()
+    assert round(spend.judge_cost({"input_tokens": 1_000_000, "output_tokens": 0}), 6) == spend.CONFIG["judge_usd_per_mtok"]["input"]

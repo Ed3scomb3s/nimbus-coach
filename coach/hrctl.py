@@ -4,6 +4,7 @@ Exists to keep every live change on one checked path; tool names and parameters 
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -68,6 +69,34 @@ def node_values(branch_id: str, node_id: str) -> dict:
     """A node's current configuration on a branch."""
     out = hr.call("get_node_schema", {"target": target(branch_id), "node_id": node_id})
     return out.get("current_values", {})
+
+
+def _vars(value) -> str:
+    """A rich-text column value as text, variables as {{name}}."""
+    if isinstance(value, list):
+        return "".join(_vars(v) for v in value)
+    if isinstance(value, dict):
+        if value.get("type") == "variable":
+            return "{{" + str(value.get("variable_id")) + "}}"
+        return value.get("text", "") + _vars(value.get("children", []))
+    return ""
+
+
+def tool_reality(branch_id: str = hr.DEV_BRANCH) -> str:
+    """Each tool's parameters (with required flags) and the code of the action it runs, read from the workflow."""
+    out = []
+    for tool, node in hr.TOOL_NODES.items():
+        cur = node_values(branch_id, node)
+        params = ", ".join(f"{p['name']} ({'required' if p.get('required') else 'optional'}: {p.get('description') or ''})"
+                           for p in cur.get("parameters") or [])
+        conf = hr.call("get_node_schema", {"target": target(branch_id), "node_id": hr.ACTION_NODES[tool]}).get("current_configuration") or {}
+        if conf.get("sql"):
+            action = "SQL:\n```sql\n" + re.sub(r"\{\{\$var:[0-9a-f-]+\.(\w+)\}\}", r"{{\1}}", conf["sql"]) + "\n```"
+        else:
+            cols = ", ".join(f"{c['columnName']} = {_vars(c.get('value')) or 'default'}" for c in conf.get("columnValues") or [])
+            action = f"inserts into table {conf.get('tableName')}: {cols}"
+        out.append(f"### {tool}\nparameters: {params or 'none'}\naction: {action}")
+    return "\n\n".join(out)
 
 
 # -- branch and push ----------------------------------------------------------

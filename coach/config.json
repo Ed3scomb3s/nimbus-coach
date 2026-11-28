@@ -1,15 +1,36 @@
 {
-  "_note": "Every number the coach decides with. limits: words, checked in code before a candidate is pushed (coach/change.py). parallel_runs: runs started at once (probed, iterations/batch_probe.json). race: coach/loop.py heat1() and decide(); reps = heat 2 rep counts, more only where the decision is unclear; target_min_gain in rate points.",
+  "_note": "Every number the coach decides with. limits: sanity ceilings in code (coach/change.py), a candidate above them is refused. targets: what the diagnosis aims for; an experiment round that settles a question rewrites them (coach/questions.json). parallel_runs: runs started at once (probed, iterations/batch_probe.json). race: coach/loop.py heat1() and decide(); reps = heat 2 rep counts, more only where unclear; target_min_gain in rate points; candidates_per_round 0 = as many as heat 1 fits in one batch, at most max_candidates. budget_usd: the coach stops with an ALERT file when its Claude calls have cost this much.",
   "parallel_runs": 100,
-  "limits": {"prompt_words": 300, "initial_message_words": 30, "tool_description_words": 40, "terms_words": 60},
+  "limits": {
+    "prompt_words": 600,
+    "initial_message_words": 40,
+    "tool_description_words": 80
+  },
+  "targets": {
+    "prompt_words": 300,
+    "initial_message_words": 30,
+    "tool_description_words": 40,
+    "terms_words": 60
+  },
   "allow_model_change": false,
+  "coach_model": "claude-fable-5-2",
   "judge_model": "claude-haiku-5-5",
+  "judge_usd_per_mtok": {
+    "input": 0.1,
+    "output": 0.5
+  },
+  "budget_usd": 250,
   "race": {
-    "candidates_per_round": 3,
-    "reps": [3, 6, 9],
+    "candidates_per_round": 0,
+    "reps": [
+      3,
+      6,
+      9
+    ],
     "heat1_max_other_drop": 0.3,
     "heat1_min_answered": 6,
     "target_min_gain": 0.1,
-    "target_k_se": 1.5
+    "target_k_se": 1.5,
+    "max_candidates": 6
   }
 }

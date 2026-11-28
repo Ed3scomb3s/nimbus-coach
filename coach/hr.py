@@ -35,6 +35,13 @@ DEV_ALLOWED = {"create_branch", "create_pull_request", "review_pull_request", "m
 READ_PREFIXES = ("get_", "list_", "view_", "inspect_", "query_", "search_", "describe_", "find_", "read_",
                  "compare_", "preview_", "validate_")
 
+# The action node each tool runs (what the tool really does)
+ACTION_NODES = {
+    "get_catalog": "01a21e99-f93d-72f7-99fb-b70e36011e93",   # Read catalog
+    "price_quote": "01a21e99-f93d-72f7-99fb-b71051a72277",   # Compute quote
+    "create_order": "01a21e99-f93d-72f7-99fb-b70fea7219c1",  # Write order
+}
+
 RETRYABLE = ("upstream connect error", "fetch failed", "reset", "timeout", "502", "503", "504", "temporarily")
 
 

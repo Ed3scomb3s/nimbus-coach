@@ -1,4 +1,4 @@
-"""Behaviour scorecard: 9 yes / no / na checks per run; exact ones in code, the rest by one cached Haiku call per run.
+"""Behaviour scorecard: 10 yes / no / na checks per run; exact ones in code, the rest by one cached Haiku call per run.
 Exists because EUR swings by luck between reps, while these behaviours barely do and are what any buyer rewards."""
 
 from __future__ import annotations
@@ -13,13 +13,13 @@ from pathlib import Path
 
 import httpx
 
-from coach import score
+from coach import score, spend
 
 CONFIG = json.loads((Path(__file__).parent / "config.json").read_text())
 CACHE = Path(__file__).resolve().parent.parent / "runs" / "judge"
 USAGE = CACHE / "usage.jsonl"
 CHECKS = ["a_intro", "b_needs_first", "c_short_turns", "d_quoted_prices", "e_terms_fact", "f_asks_decision",
-          "g_clean_order", "h_discount", "x_no_push_after_no"]
+          "g_clean_order", "h_discount", "x_no_push_after_no", "quote_discount_explicit"]
 JUDGED = ["a_intro", "b_needs_first", "e_terms_fact", "f_asks_decision", "x_no_push_after_no",
           "clear_yes", "order_right_after_yes", "setup_objection"]
 STEPS = (0, 5, 10, 15)
@@ -67,6 +67,9 @@ def code_checks(raw: dict) -> dict:
                 spoken += 1
                 bad += not any(_close(val, a) for a in allowed)
     out["d_quoted_prices"] = "na" if not spoken else ("no" if bad else "yes")
+    quote_args = [tc.get("args") or {} for m in tr for tc in (m.get("tool_calls") or []) if tc.get("name") == "price_quote"]
+    out["quote_discount_explicit"] = "na" if not quote_args else (
+        "yes" if all(str(a.get("discount_pct", "")).strip() for a in quote_args) else "no")
     ex = score.extract(tr)
     orders, lq = ex["orders"], (ex["quotes"][-1] if ex["quotes"] else None)
     if not orders:
@@ -134,6 +137,7 @@ def judge(raw: dict) -> dict:
             text = "".join(c.get("text", "") for c in data.get("content", []))
             ans = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
             ans = {k: (ans.get(k) if ans.get(k) in ("yes", "no", "na") else "na") for k in JUDGED}
+            spend.add(spend.judge_cost(data.get("usage", {})), "judge")
             _log_usage({"run": rid, "model": CONFIG["judge_model"], "at": time.strftime("%H:%M:%S"), **data.get("usage", {})})
             CACHE.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(ans))
@@ -144,7 +148,7 @@ def judge(raw: dict) -> dict:
 
 
 def card(raw: dict, judged: dict) -> dict:
-    """The 9 checks of one run from the exact checks and the judge's answers."""
+    """The 10 checks of one run from the exact checks and the judge's answers."""
     c = code_checks(raw)
     j = {k: judged.get(k, "na") for k in JUDGED}
     out = {k: j[k] for k in ("a_intro", "b_needs_first", "e_terms_fact", "f_asks_decision", "x_no_push_after_no")}
@@ -153,7 +157,7 @@ def card(raw: dict, judged: dict) -> dict:
         out["g_clean_order"] = "no" if j["clear_yes"] == "yes" else "na"
     else:
         out["g_clean_order"] = "yes" if c["g_order_values"] == "yes" and j["order_right_after_yes"] != "no" else "no"
-    out["h_discount"] = c["h_discount"]
+    out["h_discount"], out["quote_discount_explicit"] = c["h_discount"], c["quote_discount_explicit"]
     if c["h_setup_waived"] and j["setup_objection"] == "no":
         out["h_discount"] = "no"
     if not raw.get("transcript"):

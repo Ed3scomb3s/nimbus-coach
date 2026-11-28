@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from coach import change, loop, score
+from coach import change, score
 
 FIX = Path(__file__).parent / "fixtures"
 
