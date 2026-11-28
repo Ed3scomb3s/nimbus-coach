@@ -1,35 +1,54 @@
 # Nimbus coach · Team 02
 
-Our entry for the Claude Community × HappyRobot hackathon (Madrid, 28 Nov 2026).
+A coach that makes Pablo, the Nimbus Telecom sales agent on HappyRobot, sell more without a human editing him. Each iteration it runs the buyer tests, reads the lost calls, asks Claude for one change, tries that change on its own branch, measures again and deploys it only if a fixed rule says it sold more. Claude Community × HappyRobot hackathon, Madrid, 28 Nov 2026.
 
-A coach built with Claude that improves the Nimbus Telecom sales agent (Pablo) on its own: it runs the adversarial tests, reads the lost calls, finds out why they were lost, changes the agent's prompt, initial message or a tool description on a branch, measures again, and merges and deploys only what really sells more. Every step is logged in `CHANGELOG.md`.
+## The loop
 
-## Design in 10 lines
-
-1. Python does everything that must be exact; Claude only thinks.
-2. `coach/hr.py` talks to the HappyRobot MCP over HTTP (JSON-RPC, bearer token, retry with backoff).
-3. `coach/measure.py` runs every test × N reps in parallel (20 at once), waits until each run is finished and graded by the Northstar, saves the raw run in `runs/<label>/`.
-4. `coach/score.py` values each run with the organizers' rule (one `create_order`, Northstar passed, fee = last `price_quote` = catalog, needs covered, within budget; 12 × monthly + setup; −200 above 15 % off; trap buyers count 0).
-5. `coach/loop.py` sends Claude (`claude -p`, Opus) the current agent, the Nimbus facts from the Twin tables, the score table and the transcripts of the lost **training** runs; Claude returns one change as strict JSON with counted evidence.
-6. Guard rails in code refuse tricks aimed at the simulated buyer, invented prices and test-specific rules.
-7. The candidate goes on its own HappyRobot branch `coach/vN-<slug>`, is measured on training **and** holdout buyers (the public split in `coach/split.json` plus our own `H-*` buyers).
-8. The accept rule lives in one function (`loop.decide`) with its thresholds in `coach/config.json`.
-9. Accepted: PR, approve, merge (development auto-deploys), verify the live commit is the branch head. Rejected: the branch stays, nothing live changes.
-10. Each iteration appends a CHANGELOG entry, saves `iterations/vN/` (diagnosis, diff, both tables) and pushes a git commit; rejected ideas are fed back to Claude.
-
-The agent itself lives in `agent/` (`prompt.md`, `tools.json`, `initial_message.txt`): the repo is the source of truth for what is deployed.
-
-## How to run it
-
-```bash
-uv sync
-# sign in to the HappyRobot MCP once in Claude Code (/mcp -> happyrobot), or export HR_MCP_TOKEN
-uv run python -m coach.hr get_connection_info              # check the org
-uv run python -m coach.measure --branch development-branch --reps 3 --label baseline
-uv run python -m coach.loop --dry-run                      # one iteration, never merges or deploys
-uv run python -m coach.loop --once                         # one full iteration
-uv run python -m coach.loop --until 15:50                  # unattended until the freeze
-uv run pytest
+```
+  measure deployed agent ──► Claude: diagnose lost training calls, propose ONE change
+          ▲                                   │
+          │                                   ▼
+  log CHANGELOG + iterations/vN       new branch coach/vN-<slug>, push, commit
+          ▲                                   │
+          │                                   ▼
+  accept: PR, approve, merge, verify ◄── decide (coach/config.json) ◄── measure candidate
+  reject: leave the branch                                              (training + holdout)
 ```
 
-Options: `--reps N` (runs per test), `COACH_MODEL` (default `opus`). A `STOP` file in the repo root ends the loop after the current iteration; the loop never starts an iteration after 15:50 and never deploys after 15:52.
+## Run it
+
+```bash
+uv sync                                    # Python 3.12, httpx; sign in to the happyrobot MCP in Claude Code once
+uv run python -m coach.loop --dry-run      # one iteration up to the decision, never merges or deploys
+uv run python -m coach.loop --until 15:50  # unattended until the freeze
+```
+
+Also: `uv run pytest` (scorer and decision rule on real saved runs), `uv run python -m coach.measure --branch development-branch --reps 3 --label baseline` (measure only), `uv run python -m coach.hrctl verify` (is `development` running the head of `development-branch`?). `--reps N` sets runs per test; a `STOP` file in the repo root ends the loop after the current iteration.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `agent/` | Pablo as he is live: `prompt.md`, `tools.json` (tool descriptions), `initial_message.txt` |
+| `coach/hr.py` | HappyRobot MCP client (HTTP JSON-RPC, retry) |
+| `coach/measure.py` | Runs tests × reps in parallel, waits for the Northstar grade, saves raw runs to `runs/` (not in git) |
+| `coach/score.py` | The organizers' valuation of one run, summaries per test, per rep, per set |
+| `coach/hrctl.py` | Branch, push, commit, PR, approve, merge, verify the deploy |
+| `coach/loop.py` | The loop, the guard rails and the accept rule |
+| `coach/config.json` | Reps and the accept-rule thresholds |
+| `coach/split.json` | The 20 public buyers split into 14 training and 6 holdout |
+| `coach/prompts/diagnose.md` | The brief Claude gets for each diagnosis |
+| `iterations/vN/` | Per change: diagnosis, diff, before/after tables with HappyRobot run ids, decision |
+| `tests/` | Unit tests on real saved runs (`tests/fixtures/`) |
+| `CHANGELOG.md` | One entry per deployed or rolled-back change, written by the coach |
+| `CLAUDE.md` | The coach's standing instructions |
+
+## Why it is built this way
+
+- Python does everything that must be exact (running tests, scoring in EUR, branches, merges); Claude does only the diagnosis, in one call per iteration with no tools. A wrong number cannot come from the model.
+- A Northstar "passed" is not a sale: `score.py` counts EUR the way the organizers do, so the coach optimizes the real target.
+- One run per test is noise: in the baseline the same agent made 6,378 / 6,894 / 4,997 EUR in three reps. Every measurement uses several reps and the summaries keep per-rep totals.
+- Claude reads only the training buyers; the holdout buyers (6 public plus our own `H-*`) must not get worse. That is our proxy for the unseen buyers that carry 35 % of the score.
+- One change per iteration, so each CHANGELOG entry says what helped and what did not; rejected ideas go back to Claude so it does not repeat them.
+- Guard rails in code refuse any text aimed at the simulated buyer, euro amounts that are not catalog prices, and test codes.
+- The repo files in `agent/` are the source of truth and are pushed whole; tool names and parameters are never touched.

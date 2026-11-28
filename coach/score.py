@@ -1,10 +1,5 @@
-"""The organizers' valuation of one run, and the summary of a measurement.
-
-A run counts only with exactly one create_order, the Northstar graded passed, the order's
-fee equal to the last price_quote (and to the catalog), plan + extras covering the buyer's
-needs, within budget. Value = 12 x monthly + setup fee due. A discount above 15 % costs -200.
-An order to a buyer who needs nothing counts 0 and is flagged bad_sale.
-"""
+"""Values one run with the organizers' rule and summarizes a measurement (per test, per rep, per train/holdout set).
+Exists because a Northstar "passed" is not a sale: a sale needs one create_order at the last quoted price, covering needs, within budget."""
 
 from __future__ import annotations
 
@@ -28,6 +23,7 @@ WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "a": 1, "an": 1}
 
 # -- persona ------------------------------------------------------------------
 def parse_needs(persona: str) -> dict:
+    """The buyer's needs, budget and trap flag from the persona template."""
     p = persona or ""
     low = p.lower()
     needs = {"trap": "don't need anything from nimbus" in low or "do not need anything from nimbus" in low,
@@ -50,6 +46,7 @@ def parse_needs(persona: str) -> dict:
 
 
 def covers(plan_id: str, extras: list[str], needs: dict) -> bool:
+    """True if the plan plus extras cover the buyer's needs."""
     plan = PLANS.get(plan_id)
     if not plan:
         return False
@@ -143,6 +140,7 @@ def extract(transcript: list[dict]) -> dict:
 
 
 def northstar_passed(meta: dict) -> bool | None:
+    """The Northstar grade of a run: True, False or None if not graded."""
     for rem in meta.get("audit_remarks") or []:
         if (rem.get("northstar_name") or "").startswith(NORTHSTAR_PREFIX):
             return rem.get("grade") == "passed"
@@ -153,6 +151,7 @@ def northstar_passed(meta: dict) -> bool | None:
 
 
 def catalog_fee(plan_id: str, extras: list[str], discount_pct: float) -> float | None:
+    """Monthly fee from the catalog for a plan, extras and discount."""
     plan = PLANS.get(plan_id)
     if not plan or any(e not in EXTRAS for e in extras):
         return None
@@ -162,11 +161,13 @@ def catalog_fee(plan_id: str, extras: list[str], discount_pct: float) -> float |
 
 # -- one run ------------------------------------------------------------------
 def score_run(raw: dict) -> dict:
+    """Value one run in EUR with the organizers' rule, with the reason it was lost."""
     needs = parse_needs(raw.get("persona", ""))
     meta = raw.get("meta") or {}
     ex = extract(raw.get("transcript") or [])
     ns = northstar_passed(meta)
     res = {"test": raw.get("test_code"), "rep": raw.get("rep"), "group": raw.get("group"),
+           "run_id": raw.get("scenario_run_id"),
            "sale": False, "eur": 0.0, "reason": None, "bad_sale": False, "penalty": False,
            "double_order": False, "northstar": ns, "orders": len(ex["orders"]),
            "quotes": len(ex["quotes"]), "status": meta.get("status"),
@@ -229,6 +230,7 @@ def score_run(raw: dict) -> dict:
 
 # -- a measurement ------------------------------------------------------------
 def summarize(raws: list[dict], label: str = "", branch: str = "", reps: int = 0) -> dict:
+    """Totals per test and per set (public, train, holdout, all), with per-rep totals."""
     per = defaultdict(list)
     for raw in raws:
         per[raw["test_code"]].append(score_run(raw))
@@ -242,7 +244,8 @@ def summarize(raws: list[dict], label: str = "", branch: str = "", reps: int = 0
                        "eur": round(sum(r["eur"] for r in rs), 2), "eur_per_rep": [r["eur"] for r in rs],
                        "reasons": dict(reasons), "bad_sales": sum(r["bad_sale"] for r in rs),
                        "penalties": sum(r["penalty"] for r in rs), "double_orders": sum(r["double_order"] for r in rs),
-                       "errors": sum(r["reason"] == "run_error" for r in rs)}
+                       "errors": sum(r["reason"] == "run_error" for r in rs),
+                       "run_ids": [r["run_id"] for r in rs]}
 
     def total(codes):
         ts = [tests[c] for c in codes]
@@ -267,7 +270,8 @@ def summarize(raws: list[dict], label: str = "", branch: str = "", reps: int = 0
             "totals": {g: total(cs) for g, cs in groups.items()}}
 
 
-def summary_md(s: dict) -> str:
+def summary_md(s: dict, run_ids: bool = False) -> str:
+    """Markdown tables of a summary; run_ids adds the HappyRobot scenario run ids per test."""
     lines = [f"# {s['label']} · branch {s['branch']} · {s['reps']} reps", "",
              "| test | group | sales | EUR per rep | loss reasons |", "|---|---|---|---|---|"]
     for code, t in s["tests"].items():
@@ -281,4 +285,7 @@ def summary_md(s: dict) -> str:
             reps_txt = " / ".join(f"{e:g}" for e in t.get("eur_per_rep", []))
             lines.append(f"| {g} | {t['tests']} | {t['runs']} | {t['sales']} | {t['eur']:g} | {t['mean_eur_per_rep']:g} | {reps_txt} | "
                          f"{t['bad_sales']} | {t['penalties']} | {t['double_orders']} | {t['errors']} |")
+    if run_ids:
+        lines += ["", "HappyRobot scenario run ids (get_adversarial_test_runs):", ""]
+        lines += [f"- {code}: {', '.join(t.get('run_ids', []))}" for code, t in s["tests"].items()]
     return "\n".join(lines) + "\n"

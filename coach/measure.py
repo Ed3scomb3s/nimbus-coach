@@ -1,7 +1,5 @@
-"""Run the adversarial tests against a branch, wait until graded, save raw runs, score.
-
-uv run python -m coach.measure --branch development-branch --reps 3 --label baseline [--tests train|holdout|all|public]
-"""
+"""Runs every test x N reps on a branch (20 at once), waits until each run is graded, saves it to runs/<label>/ and scores.
+Exists because one run per test is noise: buyers flip between 0/3 and 3/3 sales. CLI: python -m coach.measure --branch B --reps 3 --label L."""
 
 from __future__ import annotations
 
@@ -17,7 +15,7 @@ from coach import hr, score
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "runs"
-BRANCHES = ROOT / "state" / "branches.json"
+BRANCHES = RUNS / "branches.json"
 SPLIT = json.loads((Path(__file__).parent / "split.json").read_text())
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -29,11 +27,13 @@ MAX_PARALLEL = 20
 
 
 def log(*a):
+    """Print with a timestamp."""
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
 # -- branches and tests -------------------------------------------------------
 def remember_branch(name: str, branch_id: str) -> None:
+    """Store a branch name -> id in runs/branches.json."""
     BRANCHES.parent.mkdir(exist_ok=True)
     data = json.loads(BRANCHES.read_text()) if BRANCHES.exists() else {}
     data[name] = branch_id
@@ -41,6 +41,7 @@ def remember_branch(name: str, branch_id: str) -> None:
 
 
 def resolve_branch(name_or_id: str) -> str:
+    """A branch id from an id, development-branch or a remembered name."""
     if UUID.match(name_or_id):
         return name_or_id
     if name_or_id == "development-branch":
@@ -52,10 +53,12 @@ def resolve_branch(name_or_id: str) -> str:
 
 
 def code_of(name: str) -> str:
+    """The test code (P-001, H-01) from a test name."""
     return name.split()[0] if name else ""
 
 
 def list_tests(branch_id: str) -> list[dict]:
+    """Enabled tests on a branch, sorted by code."""
     out = hr.call("get_adversarial_tests", {"useCaseId": hr.USE_CASE, "branchId": branch_id})
     tests = []
     for s in out.get("scenarios", []):
@@ -67,6 +70,7 @@ def list_tests(branch_id: str) -> list[dict]:
 
 
 def group_of(code: str) -> str:
+    """train or holdout for a test code (every H- test is holdout)."""
     if code.startswith("H-"):
         return "holdout"
     if code in SPLIT["holdout"]:
@@ -77,6 +81,7 @@ def group_of(code: str) -> str:
 
 
 def select(tests: list[dict], which: str) -> list[dict]:
+    """The tests of one set: train, holdout, public or all."""
     if which == "all":
         return [t for t in tests if t["code"].startswith(("P-", "H-"))]
     if which == "public":
@@ -105,6 +110,7 @@ def _graded(r: dict) -> bool:
 
 
 def fetch_transcript(target_run_id: str) -> list[dict]:
+    """The agent node's transcript of one run."""
     out = hr.call("view_run", {"run_id": target_run_id, "use_case_id": hr.USE_CASE,
                                "action": "node", "node_id": hr.AGENT_NODE})
     return (out.get("transcript") or {}).get("messages", []) if isinstance(out, dict) else []
@@ -129,6 +135,7 @@ def _refresh(raw: dict, test: dict, branch_id: str, path: Path) -> dict:
 
 
 def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
+    """Start one run, wait until it is graded, save and return it (skips runs already saved)."""
     path = outdir / f"{test['code']}_r{rep}.json"
     if path.exists():
         raw = json.loads(path.read_text())
@@ -171,6 +178,7 @@ def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
 
 # -- the whole measurement ----------------------------------------------------
 def measure(branch: str, reps: int, label: str, which: str = "all") -> dict:
+    """Run tests x reps on a branch, save every run and the summary under runs/<label>/."""
     branch_id = resolve_branch(branch)
     outdir = RUNS / label
     outdir.mkdir(parents=True, exist_ok=True)
@@ -199,11 +207,13 @@ def measure(branch: str, reps: int, label: str, which: str = "all") -> dict:
 
 
 def load_summary(label: str) -> dict | None:
+    """The saved summary of a measurement, or None."""
     p = RUNS / label / "summary.json"
     return json.loads(p.read_text()) if p.exists() else None
 
 
 def main(argv: list[str]) -> int:
+    """CLI: measure a branch, or re-score saved runs."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--branch", default="development-branch")
     ap.add_argument("--reps", type=int, default=3)

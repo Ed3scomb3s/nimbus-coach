@@ -1,8 +1,5 @@
-"""HappyRobot MCP client over streamable HTTP (JSON-RPC), with retry.
-
-Usage: uv run python -m coach.hr <tool> ['{"json": "args"}']
-The token comes from HR_MCP_TOKEN or the Claude Code credentials file. It is never printed.
-"""
+"""Calls HappyRobot MCP tools over HTTP (JSON-RPC, bearer token from HR_MCP_TOKEN or the Claude Code sign-in).
+Exists so the loop can drive HappyRobot without an interactive session; retries "upstream connect error". CLI: python -m coach.hr <tool> [json]."""
 
 from __future__ import annotations
 
@@ -208,6 +205,7 @@ _default_lock = threading.Lock()
 
 
 def client() -> Client:
+    """The process-wide MCP client (one HTTP session, one classic authoring session)."""
     global _default
     with _default_lock:
         if _default is None:
@@ -216,10 +214,12 @@ def client() -> Client:
 
 
 def call(tool: str, args: dict | None = None):
+    """Call one MCP tool with the shared client."""
     return client().call(tool, args)
 
 
 def main(argv: list[str]) -> int:
+    """CLI: print the result of one tool call."""
     if not argv:
         print(__doc__)
         return 2

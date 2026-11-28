@@ -1,14 +1,5 @@
-"""The unattended coach loop.
-
-uv run python -m coach.loop --once
-uv run python -m coach.loop --until 15:50
-
-One iteration: measure the deployed agent (or reuse the last accepted numbers) -> Claude diagnoses
-the lost training runs and proposes ONE change -> new HappyRobot branch, push, commit -> measure the
-candidate on training and holdout buyers -> decide by rule -> accept: PR, approve, merge (auto-deploy),
-verify; reject: leave the branch -> CHANGELOG entry, iterations/vN/, git commit and push.
-A STOP file in the repo root ends the loop after the current iteration.
-"""
+"""The coach loop: measure, ask Claude for one change, try it on a branch, measure, decide by rule, deploy or roll back, log.
+Exists so the agent improves unattended and every decision is backed by counted runs. CLI: python -m coach.loop --dry-run | --once | --until 15:50."""
 
 from __future__ import annotations
 
@@ -27,11 +18,11 @@ from coach import hr, hrctl, measure, score
 from coach.measure import log
 
 ROOT = Path(__file__).resolve().parent.parent
-STATE = ROOT / "state" / "loop.json"
+STATE = ROOT / "iterations" / "state.json"
 ITER = ROOT / "iterations"
 CHANGELOG = ROOT / "CHANGELOG.md"
 DIAG_PROMPT = Path(__file__).parent / "prompts" / "diagnose.md"
-REFERENCE = ROOT / "state" / "nimbus_reference.json"
+REFERENCE = Path(__file__).parent / "nimbus_reference.json"  # snapshot of the read-only Twin tables
 
 CONFIG = json.loads((Path(__file__).parent / "config.json").read_text())
 MODEL = os.environ.get("COACH_MODEL", "opus")
@@ -47,10 +38,12 @@ ALLOWED_EUR = {0, 5, 8, 10, 12, 15, 29, 42, 49, 55, 69, 89}
 
 
 def now_hm() -> str:
+    """Local time as HH:MM."""
     return dt.datetime.now().strftime("%H:%M")
 
 
 def past(hm: str) -> bool:
+    """True once the local time is at or after HH:MM."""
     return now_hm() >= hm
 
 
@@ -85,33 +78,26 @@ def guard(change: dict, agent: dict) -> str | None:
 
 # -- state --------------------------------------------------------------------
 def load_state() -> dict:
+    """Iteration counter, deployed measurement label and the changes already tried."""
     if STATE.exists():
         return json.loads(STATE.read_text())
     return {"version": 1, "deployed_label": "baseline", "tried": []}  # v1 = starting agent
 
 
 def save_state(st: dict) -> None:
+    """Save the loop state to iterations/state.json."""
     STATE.parent.mkdir(exist_ok=True)
     STATE.write_text(json.dumps(st, indent=2, ensure_ascii=False) + "\n")
 
 
-# -- reference facts (read-only Twin tables) -----------------------------------
 def reference() -> str:
-    try:
-        ref = {}
-        for table in ("catalog", "extras", "discount_policy", "company_docs"):
-            out = hr.call("query_twin", {"sql": f"select * from {table}"})
-            ref[table] = out["result"]["rows"]
-        REFERENCE.parent.mkdir(exist_ok=True)
-        REFERENCE.write_text(json.dumps(ref, indent=1, ensure_ascii=False))
-    except Exception as e:  # noqa: BLE001 - fall back to the cached copy
-        log(f"reference: using cached copy ({e})")
-        ref = json.loads(REFERENCE.read_text()) if REFERENCE.exists() else {}
-    return json.dumps(ref, indent=1, ensure_ascii=False)
+    """Nimbus facts (catalog, extras, discount policy, company docs) for Claude, from coach/nimbus_reference.json."""
+    return REFERENCE.read_text()
 
 
 # -- evidence for Claude ------------------------------------------------------
 def compact_transcript(raw: dict, limit: int = 4000) -> str:
+    """One run as short PABLO / BUYER / tool lines for Claude."""
     lines = []
     for m in raw.get("transcript") or []:
         role, content = m.get("role"), (m.get("content") or "").strip()
@@ -135,10 +121,12 @@ def compact_transcript(raw: dict, limit: int = 4000) -> str:
 
 
 def load_raws(label: str) -> list[dict]:
+    """All saved raw runs of a measurement."""
     return [json.loads(p.read_text()) for p in sorted((measure.RUNS / label).glob("*_r*.json"))]
 
 
 def evidence(label: str, max_lost: int = 24, max_won: int = 3) -> str:
+    """Transcripts of the lost training runs, plus a few won ones for contrast."""
     raws = [r for r in load_raws(label) if r.get("group") == "train"]
     lost, won = [], []
     for raw in raws:
@@ -156,6 +144,7 @@ def evidence(label: str, max_lost: int = 24, max_won: int = 3) -> str:
 
 # -- Claude -------------------------------------------------------------------
 def ask_claude(prompt: str) -> dict:
+    """Run claude -p headless and parse the JSON object it returns."""
     cmd = ["claude", "-p", "--output-format", "json", "--model", MODEL, "--max-turns", "1"]
     for attempt in range(3):
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=ROOT, timeout=900)
@@ -173,6 +162,7 @@ def ask_claude(prompt: str) -> dict:
 
 
 def diagnose(st: dict, agent: dict, deployed: dict) -> dict:
+    """Ask Claude for one diagnosed change to the current agent."""
     tried = "\n".join(f"- v{t['version']} {t['change_summary']} -> {t['outcome']} ({t['result']})" for t in st["tried"]) or "- nothing yet"
     prompt = "\n\n".join([
         DIAG_PROMPT.read_text(),
@@ -246,6 +236,7 @@ def decide(before: dict, after: dict, rule: dict | None = None) -> tuple[bool, s
 
 # -- logging ------------------------------------------------------------------
 def changelog_entry(v: int, status: str, diag: dict, before: dict, after: dict | None, reason: str, n_runs: str) -> str:
+    """The CHANGELOG entry for one iteration."""
     pb = before["totals"]["public"]
     res = f"public set {pb['sales']}/{pb['runs']} sales, {pb['mean_eur_per_rep']:g} EUR per rep"
     if after:
@@ -265,6 +256,7 @@ def changelog_entry(v: int, status: str, diag: dict, before: dict, after: dict |
 
 
 def regressions(before: dict, after: dict) -> str:
+    """Tests whose EUR went down, before -> after."""
     out = []
     for code, tb in before["tests"].items():
         ta = after["tests"].get(code)
@@ -274,6 +266,7 @@ def regressions(before: dict, after: dict) -> str:
 
 
 def prepend_changelog(entry: str) -> None:
+    """Insert an entry above the newest one in CHANGELOG.md."""
     text = CHANGELOG.read_text() if CHANGELOG.exists() else "# CHANGELOG\n"
     marker = re.search(r"^## ", text, re.M)
     if marker:
@@ -284,7 +277,8 @@ def prepend_changelog(entry: str) -> None:
 
 
 def git_commit_push(message: str) -> None:
-    subprocess.run(["git", "add", "-A", "CHANGELOG.md", "iterations", "runs", "state", "agent"], cwd=ROOT, check=True)
+    """Commit CHANGELOG.md, iterations/ and agent/, then push."""
+    subprocess.run(["git", "add", "-A", "CHANGELOG.md", "iterations", "agent"], cwd=ROOT, check=True)
     subprocess.run(["git", "commit", "-q", "-m", message + "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"],
                    cwd=ROOT, check=False)
     for _ in range(3):
@@ -295,6 +289,7 @@ def git_commit_push(message: str) -> None:
 
 
 def save_iteration(tag: str, diag: dict, agent: dict, cand: dict, before: dict, after: dict | None, decision: dict) -> Path:
+    """Write diagnosis, diff, candidate agent, both summaries and the decision to iterations/<tag>/."""
     d = ITER / tag
     d.mkdir(parents=True, exist_ok=True)
     (d / "diagnosis.json").write_text(json.dumps(diag, indent=1, ensure_ascii=False))
@@ -305,9 +300,11 @@ def save_iteration(tag: str, diag: dict, agent: dict, cand: dict, before: dict, 
         diff += difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{name}", f"b/{name}")
     (d / "change.diff").write_text("".join(diff))
     hrctl.write_agent(cand, d / "agent")
-    (d / "before.md").write_text(score.summary_md(before))
+    (d / "before.md").write_text(score.summary_md(before, run_ids=True))
+    (d / "before.json").write_text(json.dumps(before, indent=1, ensure_ascii=False))
     if after:
-        (d / "after.md").write_text(score.summary_md(after))
+        (d / "after.md").write_text(score.summary_md(after, run_ids=True))
+        (d / "after.json").write_text(json.dumps(after, indent=1, ensure_ascii=False))
     (d / "decision.json").write_text(json.dumps(decision, indent=1, ensure_ascii=False))
     return d
 
@@ -401,6 +398,7 @@ def iteration(st: dict, reps: int = REPS, dry_run: bool = False) -> dict:
 
 
 def main(argv: list[str]) -> int:
+    """CLI: run iterations until --until, a STOP file, --once or --dry-run."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--until", default=HARD_STOP, help="HH:MM local; no new iteration after it")

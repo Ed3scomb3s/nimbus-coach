@@ -1,8 +1,5 @@
-"""HappyRobot mutations: branch, push the agent files, commit, PR, approve, merge, deploy, verify.
-
-Never changes tool names or parameters: update_tool is always sent the tool's current parameters.
-uv run python -m coach.hrctl verify      # is development running the head of development-branch?
-"""
+"""Changes HappyRobot: candidate branch, push agent/ files, commit, PR, approve, merge, verify the deploy.
+Exists to keep every live change on one checked path; tool names and parameters are never changed. CLI: python -m coach.hrctl verify."""
 
 from __future__ import annotations
 
@@ -27,6 +24,7 @@ def _live_guard(what: str) -> None:
 
 
 def target(branch_id: str) -> dict:
+    """The update_* target for a workflow branch."""
     return {"type": "branch", "use_case_id": hr.USE_CASE, "branch_id": branch_id}
 
 
@@ -50,12 +48,14 @@ def _find_id(obj, *keys):
 
 # -- agent files --------------------------------------------------------------
 def read_agent(folder: Path = AGENT) -> dict:
+    """Read prompt, tool descriptions and initial message from agent/."""
     return {"prompt": (folder / "prompt.md").read_text().rstrip() + "\n",
             "tools": json.loads((folder / "tools.json").read_text()),
             "initial_message": (folder / "initial_message.txt").read_text().strip()}
 
 
 def write_agent(agent: dict, folder: Path = AGENT) -> None:
+    """Write prompt, tool descriptions and initial message to a folder."""
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "prompt.md").write_text(agent["prompt"].rstrip() + "\n")
     (folder / "tools.json").write_text(json.dumps(agent["tools"], indent=2, ensure_ascii=False) + "\n")
@@ -63,12 +63,14 @@ def write_agent(agent: dict, folder: Path = AGENT) -> None:
 
 
 def node_values(branch_id: str, node_id: str) -> dict:
+    """A node's current configuration on a branch."""
     out = hr.call("get_node_schema", {"target": target(branch_id), "node_id": node_id})
     return out.get("current_values", {})
 
 
 # -- branch and push ----------------------------------------------------------
 def new_branch(name: str, from_branch: str = hr.DEV_BRANCH) -> str:
+    """Fork a branch from development-branch and remember its id."""
     out = hr.call("create_branch", {"use_case_id": hr.USE_CASE, "branch_id": from_branch, "name": name})
     bid = _find_id(out, "branch_id", "id")
     if not bid:
@@ -118,6 +120,7 @@ def push_agent(branch_id: str, agent: dict, base: dict | None = None) -> list[st
 
 
 def commit(branch_id: str, message: str) -> str | None:
+    """Commit the uncommitted changes of a candidate branch."""
     if branch_id == hr.DEV_BRANCH:
         raise hr.HRError("never commit on development-branch: candidates go on their own branch")
     out = hr.call("commit_branch", {"use_case_id": hr.USE_CASE, "branch_id": branch_id, "message": message})
@@ -128,6 +131,7 @@ def commit(branch_id: str, message: str) -> str | None:
 
 # -- PR, merge, deploy --------------------------------------------------------
 def open_pr(source_branch_id: str, title: str, description: str) -> str:
+    """Open a pull request from a candidate branch into development-branch."""
     _live_guard("open_pr")
     out = hr.call("create_pull_request", {"use_case_id": hr.USE_CASE, "source_branch_id": source_branch_id,
                                           "target_branch_id": hr.DEV_BRANCH, "title": title[:200],
@@ -140,10 +144,12 @@ def open_pr(source_branch_id: str, title: str, description: str) -> str:
 
 
 def approve(pr: str) -> None:
+    """Approve a pull request (self-approval is allowed on this org)."""
     hr.call("review_pull_request", {"use_case_id": hr.USE_CASE, "pull_request_id": pr, "type": "approve"})
 
 
 def get_pr(pr: str) -> dict:
+    """Read a pull request with its merge blockers and checks."""
     return hr.call("get_pull_request", {"use_case_id": hr.USE_CASE, "pull_request_id": pr})
 
 
@@ -169,6 +175,7 @@ def _deep_get(obj, key):
 
 
 def merge(pr: str, wait_s: int = 300) -> None:
+    """Merge a pull request once it has no merge blockers."""
     _live_guard("merge")
     t0 = time.time()
     while True:
@@ -184,6 +191,7 @@ def merge(pr: str, wait_s: int = 300) -> None:
 
 
 def dev_target() -> dict:
+    """The development deployment target."""
     out = hr.call("get_deployment_targets", {"use_case_id": hr.USE_CASE})
     for t in out.get("targets", []):
         if t.get("environment") == DEV_ENV:
@@ -244,6 +252,7 @@ def ship(branch_id: str, title: str, description: str) -> dict:
 
 
 def main(argv: list[str]) -> int:
+    """CLI: verify the deploy."""
     cmd = argv[0] if argv else "verify"
     if cmd == "verify":
         ok, info = verify_deployed()

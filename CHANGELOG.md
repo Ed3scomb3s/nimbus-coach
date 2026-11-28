@@ -10,4 +10,4 @@ result:   development runs commit 01a2218a (head of development-branch), status 
 
 ## v1 · 10:43 · starting agent
 made by:  organizers
-result:   public set 29/60 sales, 18,269.60 EUR over 3 runs per test (6,089.87 EUR per rep; per rep 6,378.40 / 6,894.00 / 4,997.20) · runs/baseline/summary.md
+result:   public set 29/60 sales, 18,269.60 EUR over 3 runs per test (6,089.87 EUR per rep; per rep 6,378.40 / 6,894.00 / 4,997.20) · own holdout buyers H-01..H-16: 13/48 sales, 8,651.20 EUR, 5 orders above 15 % off (-200 each) · tables and HappyRobot run ids: iterations/v1/baseline.md
