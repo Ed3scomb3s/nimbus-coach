@@ -172,9 +172,10 @@ def push_agent(branch_id: str, agent: dict, base: dict | None = None) -> list[st
             raise hr.HRError(f"update_tool changed {tool}'s name or parameters: refusing")
         changed.append(f"tool:{tool}")
     if agent.get("model") and agent["model"] != node_values(branch_id, hr.PROMPT_NODE).get("model"):
-        hr.call("update_node_config", {"target": target(branch_id), "node_id": hr.PROMPT_NODE,  # NOT TESTED: off by default
-                                       "title": "model", "summary": "coach: new model",
-                                       "configurationUpdateJson": json.dumps({"model": agent["model"]})})
+        hr.call("suggest_model", {"target": target(branch_id), "prompt_node_id": hr.PROMPT_NODE, "modelId": agent["model"],
+                                  "reasoning": "coach experiment: same prompt, another model"})
+        if node_values(branch_id, hr.PROMPT_NODE).get("model") != agent["model"]:
+            raise hr.HRError(f"model is not {agent['model']} after suggest_model")
         changed.append("model")
     base_initial = (base or read_agent())["initial_message"]
     if agent["initial_message"].strip() != base_initial.strip():

@@ -4,6 +4,7 @@ Exists because one run per test is noise: buyers flip between 0/3 and 3/3 sales.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import re
 import sys
@@ -219,7 +220,29 @@ def summarize(raws: list[dict], label: str, branch: str, reps: int) -> dict:
     """EUR summary plus the behaviour scorecard rates per group."""
     s = score.summarize(raws, label=label, branch=branch, reps=reps)
     s["scorecard"] = scorecard.rates(raws, scorecard.cards(raws))
+    s["timing"] = timing(raws)
     return s
+
+
+def timing(raws: list[dict]) -> dict:
+    """Seconds from a buyer turn to Pablo's next spoken turn (tool calls included), and per run, from the platform's timestamps."""
+    def ts(x):
+        return dt.datetime.fromisoformat(x.replace("Z", "+00:00"))
+    gaps, totals = [], []
+    for r in raws:
+        m, prev = r.get("meta") or {}, None
+        if m.get("started_at") and m.get("completed_at"):
+            totals.append((ts(m["completed_at"]) - ts(m["started_at"])).total_seconds())
+        for x in r.get("transcript") or []:
+            if not x.get("timestamp"):
+                continue
+            if x.get("role") == "user":
+                prev = ts(x["timestamp"])
+            elif x.get("role") == "assistant" and x.get("content") and prev:
+                gaps.append((ts(x["timestamp"]) - prev).total_seconds())
+                prev = None
+    q = lambda v, p: round(sorted(v)[int(p * (len(v) - 1))], 2) if v else None  # noqa: E731
+    return {"reply_s_median": q(gaps, .5), "reply_s_p90": q(gaps, .9), "run_s_median": q(totals, .5), "replies": len(gaps)}
 
 
 def summary_md(s: dict, run_ids: bool = False) -> str:

@@ -12,7 +12,7 @@
     "tool_description_words": 40,
     "terms_words": 60
   },
-  "allow_model_change": false,
+  "allow_model_change": true,
   "coach_model": "claude-fable-5-2",
   "judge_model": "claude-haiku-5-5",
   "judge_usd_per_mtok": {

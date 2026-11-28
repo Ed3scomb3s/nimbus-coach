@@ -46,13 +46,18 @@ def test_whole_prompt_rewrite_must_be_shorter():
     assert change.guard({"kind": "prompt", "new_text": "You are Pablo. Say who and why, ask, quote, close."}, AGENT) is None
 
 
-def test_model_change_off_by_default():
+def test_model_change_follows_the_switch(monkeypatch):
+    monkeypatch.setitem(change.CONFIG, "allow_model_change", False)
     assert "allow_model_change" in change.guard({"kind": "model", "new_text": "gpt-6-luna"}, AGENT)
+    assert "allow_model_change" in change.guard_full(dict(AGENT, model="gpt-4.1"), AGENT)
+    monkeypatch.setitem(change.CONFIG, "allow_model_change", True)
+    assert change.guard({"kind": "model", "new_text": "gpt-6-luna"}, AGENT) is None
+    assert change.guard_full(dict(AGENT, model="gpt-4.1"), AGENT) is None
 
 
 def test_no_write_on_development_branch():
     t = {"type": "branch", "use_case_id": hr.USE_CASE, "branch_id": hr.DEV_BRANCH}
-    for tool in ("update_prompt", "update_tool", "commit_branch", "set_initial_message", "update_node_config"):
+    for tool in ("update_prompt", "update_tool", "commit_branch", "set_initial_message", "update_node_config", "suggest_model"):
         with pytest.raises(hr.HRError, match="pull request"):
             hr.dev_write_guard(tool, {"target": t, "branch_id": hr.DEV_BRANCH})
     hr.dev_write_guard("get_node_schema", {"target": t})

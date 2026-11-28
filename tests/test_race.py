@@ -122,3 +122,22 @@ def test_seeded_lane_refused_when_the_branch_changes_more(monkeypatch):
     c = loop.seeded_lane(seed, agent, "v3d", q)
     assert c["status"] == "", c["reason"]
     assert c["branch_id"] == "b" and "a teammate" in c["spec"]["change_summary"]
+
+
+def test_timing_from_timestamps():
+    raw = {"meta": {"started_at": "2026-11-28T10:00:00Z", "completed_at": "2026-11-28T10:00:40Z"},
+           "transcript": [{"role": "assistant", "content": "Hi", "timestamp": "2026-11-28T10:00:01Z"},
+                          {"role": "user", "content": "Hello", "timestamp": "2026-11-28T10:00:02Z"},
+                          {"role": "assistant", "content": "", "tool_calls": [{}], "timestamp": "2026-11-28T10:00:03Z"},
+                          {"role": "assistant", "content": "29 EUR", "timestamp": "2026-11-28T10:00:06Z"}]}
+    t = loop.measure.timing([raw])
+    assert t["reply_s_median"] == 4.0 and t["run_s_median"] == 40.0 and t["replies"] == 1
+
+
+def test_ideas_marked_tried(tmp_path, monkeypatch):
+    monkeypatch.setattr(loop, "IDEAS", tmp_path / "i.json")
+    (tmp_path / "i.json").write_text(json.dumps([{"id": "i1", "idea": "x", "kind": "pablo", "status": "open"}, {"id": "i2", "idea": "y", "kind": "pablo", "status": "open"},
+                                              {"id": "m1", "idea": "z", "kind": "measurement", "status": "open"}]))
+    assert "i1" in loop.open_ideas() and "m1" not in loop.open_ideas()
+    loop.mark_ideas([{"spec": {"idea_id": "i1"}, "status": "rolled back"}], "v3")
+    assert "i1" not in loop.open_ideas() and "i2" in loop.open_ideas()

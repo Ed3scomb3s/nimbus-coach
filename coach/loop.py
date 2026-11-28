@@ -28,6 +28,7 @@ CHANGELOG = ROOT / "CHANGELOG.md"
 DIAG_PROMPT = Path(__file__).parent / "prompts" / "diagnose.md"
 VARIANT_PROMPT = Path(__file__).parent / "prompts" / "variant.md"
 QUESTIONS = Path(__file__).parent / "questions.json"
+IDEAS = Path(__file__).parent / "ideas.json"  # backlog the diagnosis also draws from; each marked tried with its round
 CONFIG_FILE = Path(__file__).parent / "config.json"
 REFERENCE = Path(__file__).parent / "nimbus_reference.json"  # snapshot of the read-only Twin tables
 
@@ -120,10 +121,30 @@ def context(st: dict, agent: dict, deployed: dict, reality: str) -> str:
         "## Targets (sizes in words, and what experiments settled)\n" + json.dumps(CONFIG["targets"], ensure_ascii=False) +
         "".join(f"\n- {q['question']} {q['answer']} ({q['evidence']})" for q in settled),
         "## Tried before\n" + tried,
+        "## Ideas backlog (untried ideas from research; name the id in idea_id if a candidate uses one)\n" + open_ideas(),
         "## Practice group now\n" + score_line(deployed, "practice") + "\nScorecard: " +
         ", ".join(f"{k} {v['rate']:.0%}" for k, v in sc.items() if v["rate"] is not None),
         "## Practice runs\n" + evidence(deployed["label"]),
     ])
+
+
+def open_ideas() -> str:
+    """Untried ideas about Pablo from coach/ideas.json, one per line (coach and measurement ideas are for us)."""
+    ideas = json.loads(IDEAS.read_text()) if IDEAS.exists() else []
+    return "\n".join(f"- {i['id']} ({i.get('kind', '')}): {i['idea']} · test: {i.get('test', '')}"
+                     for i in ideas if i.get("status", "open") == "open" and i.get("kind") == "pablo") or "- none"
+
+
+def mark_ideas(cands: list[dict], tag: str) -> None:
+    """Mark every idea a candidate used as tried in this round, with its outcome."""
+    used = {c["spec"].get("idea_id"): c for c in cands if c["spec"].get("idea_id")}
+    if not used or not IDEAS.exists():
+        return
+    ideas = json.loads(IDEAS.read_text())
+    for i in ideas:
+        if i["id"] in used:
+            i["status"] = f"tried {tag}: {used[i['id']]['status']}"
+    IDEAS.write_text(json.dumps(ideas, indent=1, ensure_ascii=False) + "\n")
 
 
 def diagnose(ctx: str, n: int) -> dict:
@@ -410,12 +431,18 @@ def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str
     else:
         ctx = context(st, agent, before, hrctl.tool_reality())
     if question:
-        with ThreadPoolExecutor(max_workers=len(question["variants"])) as pool:
-            specs = list(pool.map(lambda var: write_variant(ctx, question, var), question["variants"]))
+        if question["target"] == "model":  # same agent, one lane per model: no Claude call
+            specs = [{"prompt": agent["prompt"], "tools": agent["tools"], "initial_message": agent["initial_message"],
+                      "model": var["value"], "change_summary": f"model {var['value']}, same prompt"} for var in question["variants"]]
+        else:
+            with ThreadPoolExecutor(max_workers=len(question["variants"])) as pool:
+                specs = list(pool.map(lambda var: write_variant(ctx, question, var), question["variants"]))
         diag = {"diagnosis": f"experiment {question['id']}: {question['question']}", "candidates": []}
         for i, (var, spec) in enumerate(zip(question["variants"], specs)):
             cand = {"prompt": (spec.get("prompt") or "").strip() + "\n", "tools": spec.get("tools") or {},
                     "initial_message": (spec.get("initial_message") or "").strip()}
+            if spec.get("model"):
+                cand["model"] = spec["model"]
             slug = re.sub(r"[^a-z0-9]+", "-", f"{question['id']}-{var['value']}".lower()).strip("-")[:32]
             c = {"id": f"{tag}{'abcdef'[i]}", "slug": slug, "variant": var, "target": None, "label": f"{tag}{'abcdef'[i]}-{slug}",
                  "status": "", "reason": "", "runs": 0, "agent": cand,
@@ -519,6 +546,8 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
             c["status"] = "rolled back"
     settled = close_question(question, cands, winner, dry_run) if question else None
     entries = changelog_entries(tag, diag, cands, winner, settled)
+    if not dry_run:
+        mark_ideas(cands, tag)
     save_round(tag, diag, agent, cands, entries)
     print("\n".join(entries))
     st["tried"] += [{"version": v, "change_summary": c["spec"].get("change_summary", ""), "outcome": c["status"],
@@ -628,7 +657,7 @@ def save_round(tag: str, diag: dict, agent: dict, cands: list[dict], entries: li
 def git_commit_push(message: str) -> None:
     """Commit what the coach writes (CHANGELOG, iterations, agent, known commits, questions, targets), then push."""
     subprocess.run(["git", "add", "-A", "CHANGELOG.md", "iterations", "agent", "coach/known_commits.json",
-                    "coach/questions.json", "coach/config.json"], cwd=ROOT, check=True)
+                    "coach/questions.json", "coach/config.json", "coach/ideas.json"], cwd=ROOT, check=True)
     subprocess.run(["git", "commit", "-q", "-m", message + "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"],
                    cwd=ROOT, check=False)
     for _ in range(3):

@@ -126,10 +126,27 @@
  },
  {
   "id": "q7",
-  "question": "Which model should play Pablo?",
+  "question": "Which model should play Pablo (same prompt; not slower to answer than now)?",
   "target": "model",
   "requires": "allow_model_change",
-  "variants": [],
+  "variants": [
+   {
+    "value": "gpt-4.1",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-4.1."
+   },
+   {
+    "value": "gpt-5.4-mini",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-5.4-mini."
+   },
+   {
+    "value": "claude-haiku-5-5",
+    "instruction": "Same prompt, tools and opening line; Pablo played by claude-haiku-5-5."
+   },
+   {
+    "value": "gemini-3.8-flash-low",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gemini-3.8-flash-low."
+   }
+  ],
   "status": "open",
   "answer": null,
   "evidence": null
