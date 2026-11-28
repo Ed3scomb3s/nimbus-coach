@@ -392,8 +392,8 @@ LETTERS = "abcdefghijkl"
 def question_lanes(question: dict, agent: dict, ctx: str | None, tag: str) -> list[dict]:
     """One lane per variant of the open question (model variants need no Claude call), plus its seeded lanes."""
     cap = RACE.get("max_question_lanes") or 99  # the rest of the question races in later rounds, `cap` lanes at a time
-    variants = [v for v in question["variants"] if not v.get("raced")][:cap]
-    seeds = [x for x in question.get("seeded") or [] if not x.get("raced")][:cap - len(variants)]
+    seeds = [x for x in question.get("seeded") or [] if not x.get("raced")][:cap]  # a measured candidate goes first
+    variants = [v for v in question["variants"] if not v.get("raced")][:cap - len(seeds)]
     if question["target"] == "model":  # same agent, one lane per model
         specs = [{"prompt": agent["prompt"], "tools": agent["tools"], "initial_message": agent["initial_message"],
                   "model": var["value"], "change_summary": f"model {var['value']}, same prompt"} for var in variants]

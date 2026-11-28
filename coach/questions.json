@@ -34,6 +34,38 @@
   }
  },
  {
+  "id": "q4",
+  "question": "When should Pablo give a discount?",
+  "target": "discount_style",
+  "variants": [
+   {
+    "value": "only if the budget requires it",
+    "instruction": "No discount unless the stated budget requires one; then the smallest step that fits."
+   },
+   {
+    "value": "small discount to close",
+    "instruction": "Offer a small discount (5 %) to help the customer decide, never above 15 %."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null,
+  "seeded": [
+   {
+    "value": "compare cheaper packages before any discount",
+    "branch_id": "01a221d3-b7c6-704a-a175-032c9f6a89dd",
+    "source": "a teammate's explorer (HappyRobot branch miguel/explore-1159-e2-compare-before-discount, commit 01a221d3-b7ca-7b1a-8037-a32a99336fc8)",
+    "evidence": "the explorer's own measurement, checked here by the race: 35 buyers x 3 beside the live agent, 10,236 -> 12,684 EUR per run"
+   },
+   {
+    "value": "full price upfront",
+    "branch_id": "01a221d3-c3b2-731e-bab8-c9b0854a059e",
+    "source": "a teammate's explorer (HappyRobot branch miguel/explore-1159-e3-full-price-upfront, commit 01a221d3-c3b6-7596-8c75-8fe32725b5a8)",
+    "evidence": "the explorer's own measurement: +14 % from one run, unconfirmed"
+   }
+  ]
+ },
+ {
   "id": "q8",
   "question": "Which other GPT model should play Pablo (live prompt unchanged; control = the live agent in the same batch)?",
   "target": "model",
@@ -148,24 +180,6 @@
    {
     "value": "best within budget",
     "instruction": "Pablo asks the budget and offers the best plan that fits the budget the customer states."
-   }
-  ],
-  "status": "open",
-  "answer": null,
-  "evidence": null
- },
- {
-  "id": "q4",
-  "question": "When should Pablo give a discount?",
-  "target": "discount_style",
-  "variants": [
-   {
-    "value": "only if the budget requires it",
-    "instruction": "No discount unless the stated budget requires one; then the smallest step that fits."
-   },
-   {
-    "value": "small discount to close",
-    "instruction": "Offer a small discount (5 %) to help the customer decide, never above 15 %."
    }
   ],
   "status": "open",
