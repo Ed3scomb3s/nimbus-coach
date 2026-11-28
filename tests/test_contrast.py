@@ -1,0 +1,133 @@
+"""The won-and-lost pairs the diagnosis gets: Practice buyers only, same offer, cut where Pablo's replies part, and never able to stop a round."""
+import json
+from pathlib import Path
+
+from coach import contrast, loop, measure, score
+
+PERSONA = json.loads((Path(__file__).parent / "fixtures" / "P-013_r1.json").read_text())["persona"]  # 600 Mb, 2 lines, TV
+OPENING = "Hi, this is Pablo from Nimbus Telecom. What do you need at home?"
+NEEDS = "We need 600 Mb fiber, two mobile lines and the TV pack."
+QUOTE = "Fiber 600 with two lines and the TV pack is 65 euros a month. Shall I place the order?"
+ASK_TERM = "Before I decide, is there a commitment period on that plan?"
+FACT = "No commitment on the base plan, and keeping your number is free. Shall I place the order at 65 euros?"
+DODGE = "I cannot confirm that detail right now, someone would have to call you back about it."
+
+
+def quote(plan="FIB_600_2", extras="TV_PACK", fee=65):
+    args = {"plan_id": plan, "extra_ids": extras, "discount_pct": "0", "setup_waived": "false"}
+    row = {"plan_id": plan, "final_monthly_fee": fee, "list_fee": fee, "discount_pct": 0, "setup_fee_due": 0}
+    return [{"role": "assistant", "content": "", "tool_calls": [{"name": "price_quote", "args": args}]},
+            {"role": "tool", "content": json.dumps({"steps": [{"output": {"rows": [row]}}]})}]
+
+
+def order(plan="FIB_600_2", extras="TV_PACK", fee=65):
+    args = {"plan_id": plan, "extra_ids": extras, "discount_pct": "0", "setup_waived": "false", "final_monthly_fee": str(fee)}
+    return [{"role": "assistant", "content": "", "tool_calls": [{"name": "create_order", "args": args}]}]
+
+
+def say(role, text):
+    return [{"role": role, "content": text}]
+
+
+def call(code, rep, won, label="live", fee=65, buyer_asks=ASK_TERM):
+    """A call that reaches the same quote; won: Pablo answers the terms question with a fact and gets the order."""
+    t = say("assistant", OPENING) + say("user", NEEDS) + quote(fee=fee) + say("assistant", QUOTE) + say("user", buyer_asks)
+    if won:
+        t += say("assistant", FACT) + say("user", "Yes, go ahead at that price.") + order(fee=fee) + say("assistant", "Order placed.")
+    else:
+        t += say("assistant", DODGE) + say("user", "Then I will not sign up today, goodbye.")
+    return {"test_code": code, "rep": rep, "label": label, "persona": PERSONA, "scenario_run_id": f"{code}-{rep}",
+            "meta": {"status": "completed", "result_state": "passed"}, "transcript": t}
+
+
+def test_a_pair_is_a_counted_sale_next_to_a_lost_call_at_the_same_offer():
+    won, lost = call("P-013", 1, True), call("P-013", 2, False)
+    assert score.score_run(won)["sale"] and score.score_run(lost)["reason"] == "no_order"
+    (p,) = contrast.pairs([won, lost])
+    assert (p["buyer"], p["eur"], p["at_stake"], p["lost_calls"]) == ("P-013", 780.0, 780.0, 1)
+    assert p["offer"] == ("FIB_600_2", ("TV_PACK",), 65.0, 0.0)
+
+
+def test_the_pair_is_shown_from_the_first_exchange_where_pablos_replies_differ():
+    (p,) = contrast.pairs([call("P-013", 1, True), call("P-013", 2, False)])
+    assert p["at"] == 2 and p["buyer_first"] is None  # opening and quote are the same; the terms answer is not
+    text = contrast.pairs_text([call("P-013", 1, True), call("P-013", 2, False)])
+    assert FACT in text and DODGE in text and "WON 780 EUR (live r1)" in text and "LOST, no_order (live r2)" in text
+    assert OPENING not in text and QUOTE not in text  # what both calls share is not repeated
+
+
+def test_a_buyer_who_changed_the_call_first_is_flagged():
+    lost = call("P-013", 2, False, buyer_asks="My partner just told me we are moving abroad next month, so forget it.")
+    (p,) = contrast.pairs([call("P-013", 1, True), lost])
+    assert p["buyer_first"] == 2
+    assert "buyer's turns already differed at exchange 2" in contrast.pairs_text([call("P-013", 1, True), lost])
+
+
+def test_no_pair_without_the_same_package_and_price():
+    cheaper = call("P-013", 2, False)
+    cheaper["transcript"][2:4] = quote(extras="", fee=55)  # the lost call quoted another package
+    assert contrast.pairs([call("P-013", 1, True), cheaper]) == []
+    assert contrast.pairs_text([call("P-013", 1, True), call("P-013", 3, True)]) == ""  # sold twice, never lost
+
+
+def test_only_practice_buyers_reach_the_diagnosis(monkeypatch):
+    """The overfitting guard: the same won and lost calls under a Check or an Exam buyer give nothing."""
+    monkeypatch.setitem(score.EXAM_BUYERS, "X-01", {"needs": score.parse_needs(PERSONA)})  # so X-01 would make a pair
+    hidden = [call(code, rep, rep == 1) for code in ("P-006", "H-01", "X-01") for rep in (1, 2)]
+    assert all(score.score_run(r)["sale"] == (r["rep"] == 1) for r in hidden)  # each would pair if it were let in
+    assert {score.group_of(r["test_code"]) for r in hidden} == {"check", "exam"}
+    assert contrast.only_practice(hidden) == [] and contrast.pairs(hidden) == [] and contrast.pairs_text(hidden) == ""
+    text = contrast.pairs_text(hidden + [call("P-013", 1, True), call("P-013", 2, False)])
+    assert "P-013" in text and not any(code in text for code in ("P-006", "H-01", "X-"))
+    assert {p["buyer"] for p in contrast.pairs(hidden + [call("P-013", 1, True), call("P-013", 2, False)])} == {"P-013"}
+
+
+def test_saved_calls_are_read_for_practice_buyers_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(measure, "RUNS", tmp_path)
+    (tmp_path / "live").mkdir()
+    for code in ("P-013", "P-006", "H-01", "X-01"):
+        for rep in (1, 2):
+            (tmp_path / "live" / f"{code}_r{rep}.json").write_text(json.dumps(call(code, rep, rep == 1)))
+    assert {r["test_code"] for r in contrast.practice_calls(["live", "no-such-label"])} == {"P-013"}
+    text = contrast.for_diagnosis(["live"])
+    assert "### P-013" in text and not any(code in text for code in ("P-006", "H-01", "X-01"))
+
+
+def test_at_most_four_pairs_most_eur_at_stake_first():
+    raws = []
+    for i, code in enumerate(score.SPLIT["practice"][:6]):
+        raws += [call(code, 1, True)] + [call(code, 2 + k, False) for k in range(i + 1)]  # buyer i lost i + 1 calls
+    found = contrast.pairs(raws)
+    assert len(found) == 4 and [p["lost_calls"] for p in found] == [6, 5, 4, 3]
+    assert found[0]["at_stake"] == 6 * 780.0
+
+
+def test_a_call_that_broke_is_not_a_lost_call():
+    broke = call("P-013", 2, False)
+    broke["meta"]["status"] = "error"
+    assert contrast.pairs([call("P-013", 1, True), broke]) == []
+
+
+def test_a_failing_input_never_stops_the_round(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(measure, "RUNS", tmp_path)
+    (tmp_path / "live").mkdir()
+    (tmp_path / "live" / "P-013_r1.json").write_text(json.dumps(call("P-013", 1, True)))
+    monkeypatch.setitem(contrast.SECTIONS, "won and lost pairs", lambda raws: 1 / 0)
+    assert contrast.for_diagnosis(["live"]) == ""
+    assert "diagnosis input 'won and lost pairs' left out: ZeroDivisionError" in capsys.readouterr().out
+    (tmp_path / "live" / "P-013_r2.json").write_text("{ half a file")
+    assert contrast.for_diagnosis(["live"]) == ""
+    assert "could not read the saved calls" in capsys.readouterr().out
+
+
+def test_the_diagnosis_context_carries_the_pairs_of_the_live_agent(tmp_path, monkeypatch):
+    monkeypatch.setattr(measure, "RUNS", tmp_path)
+    for label, rep, won in (("deployed", 1, True), ("v9-control", 1, False), ("old-agent", 1, False)):
+        (tmp_path / label).mkdir()
+        (tmp_path / label / f"P-013_r{rep}.json").write_text(json.dumps(call("P-013", rep, won, label)))
+    monkeypatch.setattr(loop, "evidence", lambda label: "(runs)")
+    st = {"deployed_label": "deployed", "control_labels": ["v9-control"], "tried": []}
+    agent = loop.hrctl.read_agent()
+    ctx = loop.context(st, agent, {"label": "deployed", "totals": {}}, "(tools)")
+    assert "WON 780 EUR (deployed r1)" in ctx and "LOST, no_order (v9-control r1)" in ctx and "old-agent" not in ctx
+    assert "seen in a won and a lost call of the same buyer" in loop.DIAG_PROMPT.read_text()

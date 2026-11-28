@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from coach import change as unit
-from coach import hr, hrctl, measure, rule, score, scorecard, spend
+from coach import contrast, hr, hrctl, measure, rule, score, scorecard, spend
 from coach.measure import log
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,6 +125,7 @@ def context(st: dict, agent: dict, deployed: dict, reality: str) -> str:
         "## Ideas backlog (untried ideas from research; name the id in idea_id if a candidate uses one)\n" + open_ideas(),
         "## Practice group now\n" + score_line(deployed, "practice") + "\nScorecard: " +
         ", ".join(f"{k} {v['rate']:.0%}" for k, v in sc.items() if v["rate"] is not None),
+        contrast.for_diagnosis([st["deployed_label"], *st.get("control_labels", [])]),  # the live agent's practice calls
         "## Practice runs\n" + evidence(deployed["label"]),
     ])
 

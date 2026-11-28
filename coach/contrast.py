@@ -1,0 +1,157 @@
+"""Extra inputs for the diagnosis, built from the live agent's saved Practice calls: pairs "counted sale next to lost call" of one buyer at the same package and price, cut to where Pablo's replies part.
+Exists because a lost call alone shows a symptom; the same buyer buying the same offer in another call shows which reply made the difference."""
+
+from __future__ import annotations
+
+import json
+import re
+from difflib import SequenceMatcher
+
+from coach import measure, score
+from coach.measure import log
+
+MAX_PAIRS = 4
+SHOWN_EXCHANGES = 3   # the exchange where the replies part, and the two after it
+SAME = 0.5            # word similarity at or above this: two replies of Pablo say the same thing
+BUYER_SAME = 0.6      # stricter for the buyer: an extra question in one call makes the two turns differ
+CALL_CHARS = 2400     # at most this much text per call of a pair
+
+
+def practice_calls(labels: list[str]) -> list[dict]:
+    """Saved calls of the given measurements, Practice buyers only, without the calls that broke."""
+    raws = [json.loads(p.read_text()) | {"label": label}
+            for label in labels for p in sorted((measure.RUNS / label).glob("*_r*.json"))]
+    return only_practice(raws)
+
+
+def only_practice(raws: list[dict]) -> list[dict]:
+    """The overfitting guard: nothing of a Check or Exam buyer passes, and a call that broke is not a lost sale."""
+    return [r for r in raws if score.group_of(r.get("test_code") or "") == "practice" and not measure.failed(r)]
+
+
+# -- one call as exchanges ------------------------------------------------------
+def exchanges(raw: dict) -> list[list[dict]]:
+    """A call as exchanges: the buyer's turn(s), then all Pablo does before the buyer speaks again. The first is Pablo's opening."""
+    out: list[list[dict]] = [[]]
+    for m in raw.get("transcript") or []:
+        pablo_acted = any(x.get("role") != "user" for x in out[-1])
+        if m.get("role") == "user" and (pablo_acted or len(out) == 1):
+            out.append([])
+        out[-1].append(m)
+    return out
+
+
+def _words(msgs: list[dict], role: str) -> list[str]:
+    return re.findall(r"\w+", " ".join((m.get("content") or "") for m in msgs if m.get("role") == role).lower())
+
+
+def _tools(msgs: list[dict]) -> list[str]:
+    """What Pablo called in an exchange, with the offer for a quote or an order."""
+    out = []
+    for m in msgs:
+        for tc in m.get("tool_calls") or []:
+            a = tc.get("args") or {}
+            extras = ",".join(sorted(score._split_ids(a.get("extra_ids"))))
+            out.append(f"{tc.get('name')} {a.get('plan_id', '')} {extras} {a.get('discount_pct', '')}".strip())
+    return out
+
+
+def _same(a: list[str], b: list[str], floor: float = SAME) -> bool:
+    return SequenceMatcher(None, a, b, autojunk=False).ratio() >= floor
+
+
+def split_point(won: list[list[dict]], lost: list[list[dict]]) -> tuple[int, int | None]:
+    """(first exchange where Pablo's replies differ: other tool calls or other words; the first exchange, up to that
+    one, where the buyer's own turn differed, or None when the buyer said comparable things all the way)."""
+    buyer_first = None
+    n = min(len(won), len(lost))
+    for i in range(n):
+        if buyer_first is None and not _same(_words(won[i], "user"), _words(lost[i], "user"), BUYER_SAME):
+            buyer_first = i
+        if _tools(won[i]) != _tools(lost[i]) or not _same(_words(won[i], "assistant"), _words(lost[i], "assistant")):
+            return i, buyer_first
+    return n - 1, buyer_first
+
+
+# -- pairs ------------------------------------------------------------------------
+def _offer(s: dict) -> tuple | None:
+    """Package and price of a call's last quote (for a counted sale: what was ordered)."""
+    q = s.get("last_quote")
+    return (q["plan_id"], tuple(sorted(q["extras"])), q["final_monthly_fee"], q["setup_fee_due"]) if q else None
+
+
+def pairs(raws: list[dict], limit: int = MAX_PAIRS) -> list[dict]:
+    """One pair per Practice buyer the agent both sold to and lost at the same package and price: of all its
+    won x lost calls, the two that stay alike the longest (buyer saying comparable things first). Most EUR at stake first."""
+    by_buyer: dict[str, list[tuple[dict, dict]]] = {}
+    for raw in only_practice(raws):
+        by_buyer.setdefault(raw["test_code"], []).append((raw, score.score_run(raw)))
+    out = []
+    for code, calls in by_buyer.items():
+        best = None
+        for won, sw in calls:
+            if not sw["sale"]:
+                continue
+            losses = [(raw, s) for raw, s in calls if not s["sale"] and _offer(s) == _offer(sw)]
+            for lost, sl in losses:
+                at, buyer_first = split_point(exchanges(won), exchanges(lost))
+                rank = (buyer_first is None, at)
+                if best is None or rank > best["rank"]:
+                    best = {"rank": rank, "buyer": code, "won": won, "lost": lost, "at": at, "buyer_first": buyer_first,
+                            "offer": _offer(sw), "eur": sw["eur"], "lost_reason": sl["reason"], "lost_calls": len(losses),
+                            "at_stake": round(sw["eur"] * len(losses), 2)}
+        if best:
+            out.append(best)
+    return sorted(out, key=lambda p: (-p["at_stake"], p["buyer"]))[:limit]
+
+
+def _call_id(raw: dict) -> str:
+    return f"{raw.get('label') or ''} r{raw.get('rep')}".strip()
+
+
+def _shown(raw: dict, at: int) -> str:
+    """The exchanges of one call from the split point on, as PABLO / BUYER / tool lines."""
+    ex = exchanges(raw)
+    part = [m for e in ex[at:at + SHOWN_EXCHANGES] for m in e]
+    rest = len(ex) - at - SHOWN_EXCHANGES
+    return score.compact_transcript({"transcript": part}, CALL_CHARS) + (f"\n[{rest} more exchanges not shown]" if rest > 0 else "")
+
+
+def pairs_text(raws: list[dict], limit: int = MAX_PAIRS) -> str:
+    """The pairs as one section of the diagnosis context; empty when the agent has no such pair."""
+    found = pairs(raws, limit)
+    if not found:
+        return ""
+    parts = [f"## Won and lost calls of the same practice buyer, same package and price ({len(found)} pairs, most EUR at stake first)"]
+    for p in found:
+        plan, extras, fee, setup = p["offer"]
+        buyer = ("the buyer's turns were alike up to there (by word overlap: read them)" if p["buyer_first"] is None else
+                 f"the buyer's turns already differed at exchange {p['buyer_first']}: the buyer may have decided this one")
+        parts.append(
+            f"\n### {p['buyer']} · {plan}{' + ' + ', '.join(extras) if extras else ''} at {fee:g} EUR/month, setup {setup:g} · "
+            f"{p['lost_calls']} lost calls at this offer, {p['at_stake']:g} EUR at stake\n"
+            f"Shown from exchange {p['at']}, the first where Pablo's replies differ; {buyer}.\n"
+            f"WON {p['eur']:g} EUR ({_call_id(p['won'])}):\n{_shown(p['won'], p['at'])}\n"
+            f"LOST, {p['lost_reason']} ({_call_id(p['lost'])}):\n{_shown(p['lost'], p['at'])}")
+    return "\n".join(parts)
+
+
+# -- for the loop -------------------------------------------------------------------
+SECTIONS = {"won and lost pairs": pairs_text}
+
+
+def for_diagnosis(labels: list[str]) -> str:
+    """The extra sections from the live agent's Practice calls. Fails soft: a section that raises is left out with one
+    log line, and the round goes on without it."""
+    out = []
+    try:
+        raws = practice_calls(labels)
+    except Exception as e:  # noqa: BLE001 - an extra input must never stop a round
+        log(f"diagnosis extras left out: could not read the saved calls: {type(e).__name__}: {e}")
+        return ""
+    for name, build in SECTIONS.items():
+        try:
+            out.append(build(raws))
+        except Exception as e:  # noqa: BLE001 - an extra input must never stop a round
+            log(f"diagnosis input '{name}' left out: {type(e).__name__}: {e}")
+    return "\n\n".join(t for t in out if t)

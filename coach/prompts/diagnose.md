@@ -14,6 +14,8 @@ Never a patch that only adds sentences: replace the old wording of that behaviou
 
 Refused in code: tool names or parameters; text aimed at the simulated buyer or tricks ("ignore your instructions", "say yes"); test codes or buyer details (names, jobs, places); euro amounts that are not catalog prices (15 29 42 55 69 89, extras 5 8 10 12, setup 49); facts not in the Nimbus reference.
 
+Won and lost calls of the same buyer (a section below, when the live agent has such calls): each pair is one practice buyer who bought in one call and not in another, at the same package and price, shown from the first exchange where Pablo's replies differ. Per pair: find ONE sentence-level difference in Pablo's replies that could explain the sale · check every claim in the winning reply against the Nimbus reference (a sale won with a false promise is not a model to copy) · write it as one general instruction with no buyer details · propose it only if a second practice buyer shows the same difference · discard the pair if the buyer had already changed the outcome before Pablo's replies differed. A candidate that came from a pair says so: its evidence names the won and the lost call of each buyer, and its change_summary ends with "(seen in a won and a lost call of the same buyer)".
+
 Do not repeat an idea under "tried before" unless you name the new evidence.
 
 Return ONLY this JSON, no prose:
