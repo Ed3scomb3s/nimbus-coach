@@ -1,0 +1,13 @@
+{
+ "id": "dry-v2c",
+ "target": "h_discount",
+ "status": "dry run: would merge",
+ "reason": "h_discount 65% -> 92% (84 answered); race EUR per rep 8974 -> 9438 (SE 1102); check EUR per rep 3757 -> 3886 (SE 1028)",
+ "runs": 3,
+ "branch": "coach/dry-v2c-smallest-discount-step",
+ "branch_id": "01a221b1-12e3-7bac-a806-2df6af498d44",
+ "pushed": [
+  "tool:price_quote"
+ ],
+ "deploy": null
+}

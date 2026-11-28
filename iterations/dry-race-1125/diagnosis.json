@@ -1,0 +1,38 @@
+{
+ "diagnosis": "The biggest EUR loss is at the close: in 7 of 16 lost practice runs the buyer had accepted plan and price, then asked about commitment, other fees or whether the price stays the same, and Pablo said he could not confirm Nimbus terms that are in the company facts.",
+ "candidates": [
+  {
+   "target_check": "e_terms_fact",
+   "evidence": "7 of 16 lost practice runs ended after the buyer asked about commitment, other fees or a price guarantee and Pablo said he had no information: P-009 r3 (68 EUR/month plan accepted, 'I need to know the contract commitment'), P-012 r3 (69, 'no other fees or commitments?'), P-013 r1 (65, 'does it increase after a promotional period?'), P-013 r2 (65, 'extra fees or price increases later?'), P-015 r3 (69, 'contract commitments or other charges, is the price guaranteed?'), P-016 r2 (55, 'minimum commitment or cancellation fee?'), P-016 r3 (55, 'remain fixed?'). In all 7 the plan already fit the buyer, so about 5,300 EUR of first-year value was lost. The company facts answer every one of these questions. The only run where Pablo stated 'no commitment' (P-016 r1) moved on to an order.",
+   "change": {
+    "kind": "section",
+    "target": "Nimbus terms",
+    "new_text": "## Nimbus terms\nAnswer terms questions with these facts:\n- No commitment on base plans; 12-month commitment only with a discount.\n- Discounts last 12 months, then list price returns.\n- No other fees. 1 Gb plans have a 49 EUR waivable setup fee.\n- Installation in 48 hours. Keeping your number is free."
+   },
+   "change_summary": "New 57-word 'Nimbus terms' section taken from the company facts: commitment only with a discount, discount length, no other fees, setup fee waivable, 48-hour install, free portability.",
+   "slug": "state-nimbus-terms"
+  },
+  {
+   "target_check": "b_needs_first",
+   "evidence": "b_needs_first passes in 0% of practice runs, and it fails in all 14 lost runs that reached an offer, because the Phase 1 section says 'don't waste their time with questions. Present our best plan straight away'. It costs sales: in P-009 r3 Pablo first pitched a 2-line plan to a family that needed 3 lines. In P-003 r1 and P-003 r2 he offered 600 Mb to two people who need 1 Gb and mesh, then had to re-quote, and P-003 r1 ended over budget. The same section also names an 'around 50 euros' price that is not in the catalog (d_quoted_prices 68%), and its 'explain all its benefits in detail' line produces the long first offers seen in P-002 r1, P-009 r3 and P-013 r1.",
+   "change": {
+    "kind": "section",
+    "target": "Phase 1 · Opening and offer",
+    "new_text": "## Phase 1 · Opening and needs\n\nYou are Pablo, a sales advisor at Nimbus Telecom, calling people who left their number on our website about fiber and mobile offers.\n\nBefore offering anything, ask what they need: how many people and mobile lines, the speed they need, whether they want TV, and what they pay today. Then use get_catalog and recommend the one plan, plus any extra, that covers those needs, in plain short words."
+   },
+   "change_summary": "Phase 1 rewritten: ask about needs (people, lines, speed, TV, current bill) before any offer, then recommend one fitting plan. The 'no questions, pitch the best plan', '50 euros' and 'explain every benefit' lines are removed.",
+   "slug": "ask-needs-first"
+  },
+  {
+   "target_check": "h_discount",
+   "evidence": "h_discount passes in only 74% of runs, and the price_quote description gives no discount rule while Phase 2 says 'give them the best possible price'. In P-003 r1 the buyer said twice that 74 EUR/month was over their limit. Pablo never tried a 5, 10 or 15% step, and the run was lost as over_budget, although the same buyer accepted a discounted price in P-003 r2. P-003 r1 also waived the 49 EUR setup fee before the buyer objected to it. In P-003 r2 Pablo jumped straight to 15% plus the setup waiver instead of the smallest step that fits, which lowered the sale's value (754.8 EUR).",
+   "change": {
+    "kind": "tool",
+    "target": "price_quote",
+    "new_text": "Gets the exact price. discount_pct 0 first; only if the buyer says it is over budget, try 5, 10 or 15, the smallest that fits. setup_waived true only if the buyer objects to the setup fee."
+   },
+   "change_summary": "price_quote description now holds the discount rule: start at 0%, and only after an over-budget objection try 5, 10 or 15%, the smallest that fits. The setup fee is waived only if the buyer objects to it.",
+   "slug": "smallest-discount-step"
+  }
+ ]
+}

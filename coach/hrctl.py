@@ -4,6 +4,7 @@ Exists to keep every live change on one checked path; tool names and parameters 
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -13,6 +14,8 @@ from coach.measure import log, remember_branch
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT / "agent"
+KNOWN = Path(__file__).parent / "known_commits.json"  # development-branch commits the coach accepts as its base
+ALERT = ROOT / "ALERT"
 DEV_ENV = "development"
 # Set to False (loop --dry-run) to make every call that changes the live agent raise.
 LIVE_CHANGES_ALLOWED = True
@@ -68,6 +71,65 @@ def node_values(branch_id: str, node_id: str) -> dict:
     return out.get("current_values", {})
 
 
+def _vars(value) -> str:
+    """A rich-text column value as text, variables as {{name}}."""
+    if isinstance(value, list):
+        return "".join(_vars(v) for v in value)
+    if isinstance(value, dict):
+        if value.get("type") == "variable":
+            return "{{" + str(value.get("variable_id")) + "}}"
+        return value.get("text", "") + _vars(value.get("children", []))
+    return ""
+
+
+def tool_reality(branch_id: str = hr.DEV_BRANCH) -> str:
+    """Each tool's parameters (with required flags) and the code of the action it runs, read from the workflow."""
+    out = []
+    for tool, node in hr.TOOL_NODES.items():
+        cur = node_values(branch_id, node)
+        params = ", ".join(f"{p['name']} ({'required' if p.get('required') else 'optional'}: {p.get('description') or ''})"
+                           for p in cur.get("parameters") or [])
+        conf = hr.call("get_node_schema", {"target": target(branch_id), "node_id": hr.ACTION_NODES[tool]}).get("current_configuration") or {}
+        if conf.get("sql"):
+            action = "SQL:\n```sql\n" + re.sub(r"\{\{\$var:[0-9a-f-]+\.(\w+)\}\}", r"{{\1}}", conf["sql"]) + "\n```"
+        else:
+            cols = ", ".join(f"{c['columnName']} = {_vars(c.get('value')) or 'default'}" for c in conf.get("columnValues") or [])
+            action = f"inserts into table {conf.get('tableName')}: {cols}"
+        out.append(f"### {tool}\nparameters: {params or 'none'}\naction: {action}")
+    return "\n\n".join(out)
+
+
+def branch_agent(branch_id: str) -> dict:
+    """Prompt, tool descriptions and model as they are on a branch (the initial message cannot be read back)."""
+    pv = node_values(branch_id, hr.PROMPT_NODE)
+    return {"prompt": (pv.get("prompt") or "").rstrip() + "\n", "model": pv.get("model"),
+            "tools": {t: (node_values(branch_id, n).get("description") or "").strip() for t, n in hr.TOOL_NODES.items()}}
+
+
+def seed_problems(branch_id: str) -> str | None:
+    """Why a branch someone else made cannot race as a seeded lane: it must start at the head of development-branch,
+    have no uncommitted edits, and change only the Prompt node (prompt and opening line) and tool descriptions."""
+    dev = hr.call("get_commit_history", {"use_case_id": hr.USE_CASE, "branch_id": hr.DEV_BRANCH, "limit": 1})["commits"][0]["id"]
+    hist = hr.call("get_commit_history", {"use_case_id": hr.USE_CASE, "branch_id": branch_id, "limit": 50})
+    if hist.get("uncommitted_changes"):
+        return f"{hist['uncommitted_changes']} uncommitted changes"
+    if dev not in {c["id"] for c in hist.get("commits") or []}:
+        return "does not start at the head of development-branch"
+    changes = hr.call("compare_commits", {"use_case_id": hr.USE_CASE, "branch_id": branch_id, "from_commit_id": dev}).get("changes") or []
+    allowed = {hr.PROMPT_NODE, *hr.TOOL_NODES.values()}
+    other = [f"{c.get('object_type')} {c.get('name')} {c.get('change')}" for c in changes if c.get("id") not in allowed]
+    if other:
+        return "changes more than prompt, opening line and tool descriptions: " + ", ".join(other)
+    tools = {t: node_values(branch_id, n) for t, n in hr.TOOL_NODES.items()}
+    base = {t: node_values(hr.DEV_BRANCH, n) for t, n in hr.TOOL_NODES.items()}
+    for t in tools:
+        if tools[t].get("name") != t or tools[t].get("parameters") != base[t].get("parameters"):
+            return f"tool {t}: name or parameters changed"
+    if node_values(branch_id, hr.PROMPT_NODE).get("model") != node_values(hr.DEV_BRANCH, hr.PROMPT_NODE).get("model"):
+        return "model changed"
+    return None
+
+
 # -- branch and push ----------------------------------------------------------
 def new_branch(name: str, from_branch: str = hr.DEV_BRANCH) -> str:
     """Fork a branch from development-branch and remember its id."""
@@ -109,6 +171,12 @@ def push_agent(branch_id: str, agent: dict, base: dict | None = None) -> list[st
         if after.get("name") != tool or [p["name"] for p in after.get("parameters") or []] != [p["name"] for p in params]:
             raise hr.HRError(f"update_tool changed {tool}'s name or parameters: refusing")
         changed.append(f"tool:{tool}")
+    if agent.get("model") and agent["model"] != node_values(branch_id, hr.PROMPT_NODE).get("model"):
+        hr.call("suggest_model", {"target": target(branch_id), "prompt_node_id": hr.PROMPT_NODE, "modelId": agent["model"],
+                                  "reasoning": "coach experiment: same prompt, another model"})
+        if node_values(branch_id, hr.PROMPT_NODE).get("model") != agent["model"]:
+            raise hr.HRError(f"model is not {agent['model']} after suggest_model")
+        changed.append("model")
     base_initial = (base or read_agent())["initial_message"]
     if agent["initial_message"].strip() != base_initial.strip():
         hr.call("set_initial_message", {"target": target(branch_id), "prompt_node_id": hr.PROMPT_NODE,
@@ -238,6 +306,36 @@ def verify_deployed() -> tuple[bool, dict]:
     return ok, info
 
 
+def known_commits() -> list[str]:
+    """Commit ids of development-branch the coach knows: those there at takeover plus its own merges."""
+    return json.loads(KNOWN.read_text())["commits"]
+
+
+def remember_commit(commit_id: str) -> None:
+    """Add a merge commit made by the coach to coach/known_commits.json."""
+    data = json.loads(KNOWN.read_text())
+    if commit_id and commit_id not in data["commits"]:
+        data["commits"].append(commit_id)
+        KNOWN.write_text(json.dumps(data, indent=1) + "\n")
+
+
+def watchdog() -> str | None:
+    """None if development-branch is safe to build on; else what was found (also written to ALERT)."""
+    hist = hr.call("get_commit_history", {"use_case_id": hr.USE_CASE, "branch_id": hr.DEV_BRANCH, "limit": 1})
+    head = (hist.get("commits") or [{}])[0]
+    problems = []
+    if head.get("id") not in known_commits():
+        problems.append(f"head of development-branch is {head.get('id')} ({head.get('message', '')[:80]!r}), "
+                        f"not a commit the coach made or started from")
+    if hist.get("uncommitted_changes"):
+        problems.append(f"development-branch has {hist['uncommitted_changes']} uncommitted change(s): someone edits it by hand")
+    if not problems:
+        return None
+    text = time.strftime("%H:%M ") + "coach stopped: " + "; ".join(problems) + "\n"
+    ALERT.write_text(text)
+    return text.strip()
+
+
 def ship(branch_id: str, title: str, description: str) -> dict:
     """PR -> approve -> merge -> deploy -> verify. Returns the verify info."""
     pr = open_pr(branch_id, title, description)
@@ -247,6 +345,7 @@ def ship(branch_id: str, title: str, description: str) -> dict:
         log(f"approve: {e}")  # may already be approved or not required
     merge(pr)
     info = deploy()
+    remember_commit(info.get("head_commit"))
     info["pull_request_id"] = pr
     return info
 

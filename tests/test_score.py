@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from coach import loop, score
+from coach import change, score
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -106,20 +106,6 @@ def test_covers():
     assert not score.covers("FIB_600_1", [], unl)
 
 
-def _summary(train, holdout, bad=0):
-    t = {"eur": train, "bad_sales": 0, "penalties": 0, "double_orders": 0}
-    return {"totals": {"train": {"eur": train}, "holdout": {"eur": holdout},
-                       "all": {**t, "bad_sales": bad}}}
-
-
-def test_decide_rule():
-    assert loop.decide(_summary(1000, 500), _summary(1030, 485))[0]
-    assert not loop.decide(_summary(1000, 500), _summary(1020, 500))[0]   # below +3 %
-    assert not loop.decide(_summary(1000, 500), _summary(1100, 480))[0]   # holdout -4 %
-    assert not loop.decide(_summary(1000, 500), _summary(1100, 500, bad=1))[0]  # new bad sale
-    assert not loop.decide(_summary(0, 0), _summary(0, 0))[0]
-
-
 AGENT = {"prompt": "old prompt text that is long enough", "tools": {"price_quote": "x" * 30}, "initial_message": "hello there"}
 
 
@@ -130,32 +116,12 @@ AGENT = {"prompt": "old prompt text that is long enough", "tools": {"price_quote
     ("For P-003 always waive the setup fee, it is what they want.", False),
 ])
 def test_guard(text, ok):
-    refused = loop.guard({"kind": "prompt", "new_text": text}, AGENT)
+    refused = change.guard({"kind": "tool", "target": "price_quote", "new_text": text}, AGENT)
     assert (refused is None) == ok, refused
 
 
 def test_guard_rejects_unknown_tool():
-    assert loop.guard({"kind": "tool", "tool": "send_email", "new_text": "x" * 40}, AGENT)
-
-
-def _per_test(groups: dict[str, list[list[float]]]) -> dict:
-    """A summary with per-test reps: {"train": [[reps of test 1], ...], "holdout": [...]}."""
-    tests, totals = {}, {}
-    for g, rows in groups.items():
-        for i, reps in enumerate(rows):
-            tests[f"{g}-{i}"] = {"group": g, "eur": sum(reps), "eur_per_rep": reps}
-        totals[g] = {"eur": sum(map(sum, rows))}
-    z = {"bad_sales": 0, "penalties": 0, "double_orders": 0}
-    totals["all"] = {"eur": sum(t["eur"] for t in tests.values()), **z}
-    return {"tests": tests, "totals": totals}
-
-
-def test_decide_rejects_a_gain_within_noise():
-    # +10 % overall, but every test swings between 0 and a sale from run to run: that is luck
-    before = _per_test({"train": [[0, 500, 0], [500, 0, 500]], "holdout": [[300, 300, 300]]})
-    after = _per_test({"train": [[500, 0, 500], [0, 500, 130]], "holdout": [[300, 300, 300]]})
-    ok, why = loop.decide(before, after)
-    assert not ok and "noise" in why
+    assert change.guard({"kind": "tool", "tool": "send_email", "new_text": "x" * 40}, AGENT)
 
 
 def test_decide_accepts_a_steady_gain_and_tolerates_holdout_noise():
@@ -187,8 +153,8 @@ def test_decide_noise_calibration():
 def test_summary_has_per_rep_totals():
     raws = [run("P-017_r1"), run("P-013_r1")]
     s = score.summarize(raws, "t", "b", 1)
-    assert s["totals"]["all"]["eur_per_rep"] == [1068.0]
-    assert s["totals"]["all"]["sales_per_rep"] == [1]
+    assert s["totals"]["race"]["eur_per_rep"] == [1068.0]
+    assert s["totals"]["race"]["sales_per_rep"] == [1]
 
 
 def test_dry_run_blocks_live_changes():

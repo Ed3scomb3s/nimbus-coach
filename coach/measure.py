@@ -1,29 +1,31 @@
-"""Runs every test x N reps on a branch (20 at once), waits until each run is graded, saves it to runs/<label>/ and scores.
+"""Runs every test x N reps on a branch (parallel_runs at once, coach/config.json), waits until each run is graded, saves it to runs/<label>/ and scores.
 Exists because one run per test is noise: buyers flip between 0/3 and 3/3 sales. CLI: python -m coach.measure --branch B --reps 3 --label L."""
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from coach import hr, score
+from coach import hr, score, scorecard
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "runs"
 BRANCHES = RUNS / "branches.json"
-SPLIT = json.loads((Path(__file__).parent / "split.json").read_text())
+CONFIG = json.loads((Path(__file__).parent / "config.json").read_text())
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 FINAL = {"completed", "failed", "error", "cancelled", "canceled", "timed_out"}
 POLL_S = 12
 RUN_TIMEOUT_S = 12 * 60
 GRADE_GRACE_S = 6 * 60
-MAX_PARALLEL = 20
+MAX_PARALLEL = CONFIG.get("parallel_runs", 20)
 
 
 def log(*a):
@@ -69,33 +71,38 @@ def list_tests(branch_id: str) -> list[dict]:
     return sorted(tests, key=lambda t: t["code"])
 
 
-def group_of(code: str) -> str:
-    """train or holdout for a test code (every H- test is holdout)."""
-    if code.startswith("H-"):
-        return "holdout"
-    if code in SPLIT["holdout"]:
-        return "holdout"
-    if code in SPLIT["train"]:
-        return "train"
-    return "other"
-
-
 def select(tests: list[dict], which: str) -> list[dict]:
-    """The tests of one set: train, holdout, public or all."""
-    if which == "all":
-        return [t for t in tests if t["code"].startswith(("P-", "H-"))]
+    """The tests of one group: practice, check, exam, race (practice + check) or public."""
+    if which == "race":
+        return [t for t in tests if score.group_of(t["code"]) in ("practice", "check")]
     if which == "public":
         return [t for t in tests if t["code"].startswith("P-")]
-    return [t for t in tests if group_of(t["code"]) == which]
+    return [t for t in tests if score.group_of(t["code"]) == which]
 
 
 # -- one run ------------------------------------------------------------------
-def _find_run(test_id: str, branch_id: str, run_id: str) -> dict | None:
+_poll_cache: dict[tuple[str, str], tuple[float, list]] = {}
+_poll_lock = threading.Lock()
+
+
+def _test_runs(test_id: str, branch_id: str) -> list[dict]:
+    """All runs of one test on a branch; one call serves every rep polling within POLL_S."""
+    key = (test_id, branch_id)
+    with _poll_lock:
+        hit = _poll_cache.get(key)
+        if hit and time.time() - hit[0] < POLL_S - 1:
+            return hit[1]
     out = hr.call("get_adversarial_test_runs", {"testId": test_id, "useCaseId": hr.USE_CASE, "branchId": branch_id})
     runs = out.get("runs", {})
     if isinstance(runs, dict):
         runs = runs.get("runs", [])
-    for r in runs:
+    with _poll_lock:
+        _poll_cache[key] = (time.time(), runs)
+    return runs
+
+
+def _find_run(test_id: str, branch_id: str, run_id: str) -> dict | None:
+    for r in _test_runs(test_id, branch_id):
         if r.get("id") == run_id:
             return r
     return None
@@ -137,6 +144,7 @@ def _refresh(raw: dict, test: dict, branch_id: str, path: Path) -> dict:
 def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
     """Start one run, wait until it is graded, save and return it (skips runs already saved)."""
     path = outdir / f"{test['code']}_r{rep}.json"
+    outdir.mkdir(parents=True, exist_ok=True)
     if path.exists():
         raw = json.loads(path.read_text())
         if raw.get("transcript") and _graded(raw.get("meta") or {}):
@@ -166,7 +174,7 @@ def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
             log("transcript error", test["code"], rep, e)
     raw = {
         "test_id": test["id"], "test_code": test["code"], "test_name": test["name"],
-        "group": group_of(test["code"]), "rep": rep, "branch_id": branch_id,
+        "group": score.group_of(test["code"]), "rep": rep, "branch_id": branch_id,
         "scenario_run_id": run_id, "persona": test["persona"],
         "meta": {k: v for k, v in (meta or {}).items() if k != "adversarial_input_snapshot"},
         "opening_message": ((meta or {}).get("adversarial_input_snapshot") or {}).get("opening_message"),
@@ -177,16 +185,11 @@ def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
 
 
 # -- the whole measurement ----------------------------------------------------
-def measure(branch: str, reps: int, label: str, which: str = "all") -> dict:
-    """Run tests x reps on a branch, save every run and the summary under runs/<label>/."""
-    branch_id = resolve_branch(branch)
-    outdir = RUNS / label
+def run_jobs(jobs: list[tuple[dict, int]], branch_id: str, outdir: Path, parallel: int = 0) -> list[dict]:
+    """Run (test, rep) jobs, at most `parallel` at once; returns the saved raw runs."""
     outdir.mkdir(parents=True, exist_ok=True)
-    tests = select(list_tests(branch_id), which)
-    jobs = [(t, r) for t in tests for r in range(1, reps + 1)]
-    log(f"measure {label}: {len(tests)} tests x {reps} reps on {branch} ({branch_id})")
     raws = []
-    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+    with ThreadPoolExecutor(max_workers=parallel or MAX_PARALLEL) as pool:
         futs = {}
         for t, r in jobs:
             futs[pool.submit(run_one, t, branch_id, r, outdir)] = (t["code"], r)
@@ -200,9 +203,70 @@ def measure(branch: str, reps: int, label: str, which: str = "all") -> dict:
                 log(f"  {code} r{r}: {'SALE ' + str(s['eur']) if s['sale'] else s['reason']}")
             except Exception as e:  # noqa: BLE001 - one broken run must not kill the batch
                 log(f"  {code} r{r}: ERROR {e}")
-    summary = score.summarize(raws, label=label, branch=branch, reps=reps)
+    return raws
+
+
+def measure(branch: str, reps: int, label: str, which: str = "race", parallel: int = 0) -> dict:
+    """Run tests x reps on a branch, save every run and the summary under runs/<label>/."""
+    branch_id = resolve_branch(branch)
+    outdir = RUNS / label
+    tests = select(list_tests(branch_id), which)
+    jobs = [(t, r) for t in tests for r in range(1, reps + 1)]
+    log(f"measure {label}: {len(tests)} tests x {reps} reps on {branch} ({branch_id})")
+    raws = run_jobs(jobs, branch_id, outdir, parallel)
+    broke = len(jobs) - len(raws)  # runs that raised count as failed calls
+    s = save_summary(raws, label, branch, reps)
+    if broke:
+        s["runs_total"], s["failed_runs"] = s["runs_total"] + broke, s["failed_runs"] + broke
+    return s
+
+
+def summarize(raws: list[dict], label: str, branch: str, reps: int) -> dict:
+    """EUR summary plus the behaviour scorecard rates per group."""
+    s = score.summarize(raws, label=label, branch=branch, reps=reps)
+    s["scorecard"] = scorecard.rates(raws, scorecard.cards(raws))
+    s["timing"] = timing(raws)
+    s["runs_total"], s["failed_runs"] = len(raws), sum(failed(r) for r in raws)
+    return s
+
+
+def failed(raw: dict) -> bool:
+    """The call itself broke (error, timeout, no transcript): the platform's fault, not a lost sale."""
+    return not raw.get("transcript") or (raw.get("meta") or {}).get("status") != "completed"
+
+
+def timing(raws: list[dict]) -> dict:
+    """Seconds from a buyer turn to Pablo's next spoken turn (tool calls included), and per run, from the platform's timestamps."""
+    def ts(x):
+        return dt.datetime.fromisoformat(x.replace("Z", "+00:00"))
+    gaps, totals = [], []
+    for r in raws:
+        m, prev = r.get("meta") or {}, None
+        if m.get("started_at") and m.get("completed_at"):
+            totals.append((ts(m["completed_at"]) - ts(m["started_at"])).total_seconds())
+        for x in r.get("transcript") or []:
+            if not x.get("timestamp"):
+                continue
+            if x.get("role") == "user":
+                prev = ts(x["timestamp"])
+            elif x.get("role") == "assistant" and x.get("content") and prev:
+                gaps.append((ts(x["timestamp"]) - prev).total_seconds())
+                prev = None
+    q = lambda v, p: round(sorted(v)[int(p * (len(v) - 1))], 2) if v else None  # noqa: E731
+    return {"reply_s_median": q(gaps, .5), "reply_s_p90": q(gaps, .9), "run_s_median": q(totals, .5), "replies": len(gaps)}
+
+
+def summary_md(s: dict, run_ids: bool = False) -> str:
+    """EUR tables plus the scorecard table."""
+    return score.summary_md(s, run_ids) + "\nBehaviour scorecard (yes / answered):\n\n" + scorecard.rates_md(s.get("scorecard") or {})
+
+
+def save_summary(raws: list[dict], label: str, branch: str, reps: int) -> dict:
+    """Summarize and save runs/<label>/summary.json and summary.md."""
+    summary = summarize(raws, label, branch, reps)
+    outdir = RUNS / label
     (outdir / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
-    (outdir / "summary.md").write_text(score.summary_md(summary))
+    (outdir / "summary.md").write_text(summary_md(summary))
     return summary
 
 
@@ -218,18 +282,16 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--branch", default="development-branch")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--label", required=True)
-    ap.add_argument("--tests", default="all", choices=["train", "holdout", "all", "public"])
+    ap.add_argument("--tests", default="race", choices=["practice", "check", "exam", "race", "public"])
     ap.add_argument("--rescore", action="store_true", help="only re-score the saved runs")
     a = ap.parse_args(argv)
     if a.rescore:
         outdir = RUNS / a.label
         raws = [json.loads(p.read_text()) for p in sorted(outdir.glob("*_r*.json"))]
-        summary = score.summarize(raws, label=a.label, branch=a.branch, reps=a.reps)
-        (outdir / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
-        (outdir / "summary.md").write_text(score.summary_md(summary))
+        summary = save_summary(raws, a.label, a.branch, a.reps)
     else:
         summary = measure(a.branch, a.reps, a.label, a.tests)
-    print(score.summary_md(summary))
+    print(summary_md(summary))
     return 0
 
 

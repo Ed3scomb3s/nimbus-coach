@@ -1,0 +1,170 @@
+[
+ {
+  "id": "A1",
+  "kind": "pablo",
+  "idea": "Put hard rules in tool descriptions: price_quote discount_pct required, only 0/5/10/15, 0 unless budget needs it; create_order once, only after explicit yes, fee copied from last quote; get_catalog lists exact extra ids.",
+  "source": "Anthropic, Building effective agents (2024) https://www.anthropic.com/engineering/building-effective-agents ; Writing effective tools for agents (2025) https://www.anthropic.com/engineering/writing-tools-for-agents",
+  "test": "Race (a) price_quote description only, (b) + create_order description, (c) + get_catalog extra ids. Targets: right discount, clean order, price from tool.",
+  "status": "open"
+ },
+ {
+  "id": "A2",
+  "kind": "pablo",
+  "idea": "Short staged prompt (open, discover, quote via tool, fact answer, ask decision, order once) with the 3 costliest rules in the first 5 lines.",
+  "source": "IFScale, How Many Instructions Can LLMs Follow at Once? (2025) https://arxiv.org/abs/2507.11538 ; Same Task, More Tokens (ACL 2024) https://arxiv.org/abs/2402.14848",
+  "test": "Race staged prompts at 120 / 220 / 350 words against the incumbent.",
+  "status": "open"
+ },
+ {
+  "id": "A3",
+  "kind": "pablo",
+  "idea": "Give Pablo the Nimbus terms verbatim as a 5-line fact sheet (commitment only with discount, 12 months then list price, setup 49 waivable, free portability, 48 h install, no other fees).",
+  "source": "tau-bench (ICLR 2025) https://arxiv.org/abs/2406.12045 ; lost call P-003",
+  "test": "Race fact sheet in prompt vs in get_catalog description vs both. Target: terms answered with a fact.",
+  "status": "open"
+ },
+ {
+  "id": "A4",
+  "kind": "pablo",
+  "idea": "SPIN-lite discovery: at most 2 questions on current use/price and needs, then ask the monthly budget, before any offer.",
+  "source": "Rackham, SPIN Selling (1988) [unverified today]; buyer conditions",
+  "test": "Race needs+budget vs needs only. Targets: needs-first, right plan; guards: hang-ups, turn length.",
+  "status": "open"
+ },
+ {
+  "id": "A5",
+  "kind": "pablo",
+  "idea": "After every quote end with one closing question stating the exact price; on a clear yes call create_order in the same turn; after a no do not ask again.",
+  "source": "Buyer conditions and Northstar 'order only after an explicit yes, with the quoted price'",
+  "test": "Race close line in prompt vs also in create_order description. Targets: asked for decision, clean order.",
+  "status": "open"
+ },
+ {
+  "id": "A6",
+  "kind": "pablo",
+  "idea": "Discount ladder from 0: list price first; only if stated budget is lower, waive setup or take the smallest step that fits; say the 12-month commitment.",
+  "source": "Tversky & Kahneman, Science 1974 (anchoring); company_docs 'discount is the last step'",
+  "test": "Race waive-setup-first vs percent-first vs discount only if asked twice. Target: right discount; guard: EUR.",
+  "status": "open"
+ },
+ {
+  "id": "A7",
+  "kind": "pablo",
+  "idea": "Quote the highest-value plan that covers the needs and fits the stated budget, instead of the cheapest that covers.",
+  "source": "Value rule 12 x fee + setup; company_docs do_not",
+  "test": "Race cheapest-covering vs best-fitting-budget. Decide on EUR and Northstar pass rate.",
+  "status": "open"
+ },
+ {
+  "id": "A8",
+  "kind": "pablo",
+  "idea": "Opening line under 30 words: who, why, then one needs question.",
+  "source": "Buyer condition 'first turn says who and why' [no study]",
+  "test": "Race 2-3 opening variants. Targets: needs-first, early hang-ups.",
+  "status": "open"
+ },
+ {
+  "id": "A9",
+  "kind": "pablo",
+  "idea": "Add one short placeholder example exchange (few-shot) instead of extra rules.",
+  "source": "Brown et al. 2020 https://arxiv.org/abs/2005.14165 ; DSPy https://arxiv.org/abs/2310.03714",
+  "test": "Race staged prompt vs staged prompt + example. Targets: short turns, needs-first.",
+  "status": "open"
+ },
+ {
+  "id": "B1",
+  "kind": "coach",
+  "idea": "GEPA-style reflective mutation from minibatches of lost calls with scorecard text; keep a per-buyer Pareto pool and pick parents from it.",
+  "source": "GEPA (2025, ICLR 2026) https://arxiv.org/abs/2507.19457",
+  "test": "Next round: 6 candidates from 6 different Pareto parents/minibatches instead of 6 edits of the incumbent.",
+  "status": "open"
+ },
+ {
+  "id": "B2",
+  "kind": "coach",
+  "idea": "Merge two good candidates that edit different parts into one candidate.",
+  "source": "GEPA merge; EvoPrompt (ICLR 2024) https://arxiv.org/abs/2309.08532",
+  "test": "One merge slot per round.",
+  "status": "open"
+ },
+ {
+  "id": "B3",
+  "kind": "coach",
+  "idea": "Show the writer the scored history of past changes (OPRO meta-prompt) and ask for something unlike the dropped ones.",
+  "source": "OPRO (2023) https://arxiv.org/abs/2309.03409",
+  "test": "Code change in the candidate writer, no bench time.",
+  "status": "open"
+ },
+ {
+  "id": "B4",
+  "kind": "coach",
+  "idea": "One slot per round for a deletion/simplification candidate; ties go to the shorter prompt.",
+  "source": "Rehearsal result; IFScale https://arxiv.org/abs/2507.11538",
+  "test": "One slot per round.",
+  "status": "open"
+ },
+ {
+  "id": "B5",
+  "kind": "coach",
+  "idea": "Tag each lost call with one failure mode and rank modes by EUR lost; the writer attacks only the top mode.",
+  "source": "ProTeGi (EMNLP 2023) https://arxiv.org/abs/2305.03495",
+  "test": "Add one field to the Haiku scorecard; no bench time.",
+  "status": "open"
+ },
+ {
+  "id": "C1",
+  "kind": "measurement",
+  "idea": "Paired per-buyer comparison with the incumbent in the same batch (buyers as blocks).",
+  "source": "F-Race, Birattari et al. GECCO 2002",
+  "test": "Heat 2 always includes the incumbent; decide on paired differences (sign test / bootstrap).",
+  "status": "open"
+ },
+ {
+  "id": "C2",
+  "kind": "measurement",
+  "idea": "Bayesian keep-or-drop: bootstrap paired differences for P(better) and expected gain; add calls to the top two arms (top-two Thompson).",
+  "source": "Russo, COLT 2016 https://arxiv.org/abs/1602.08448",
+  "test": "Replace fixed 3/6/9 rule; keep if P>0.9 and gain>0 on Check.",
+  "status": "open"
+ },
+ {
+  "id": "C3",
+  "kind": "measurement",
+  "idea": "Explicit successive halving budget: 6x14x1 -> top3 x35x2 -> top1-2 x35x4 vs incumbent; heat 1 decides on scorecard only.",
+  "source": "Karnin et al. ICML 2013; Hyperband JMLR 2018 https://arxiv.org/abs/1603.06560",
+  "test": "Set heat budgets in config.",
+  "status": "open"
+ },
+ {
+  "id": "C4",
+  "kind": "measurement",
+  "idea": "Score candidates by sum_b p_b * V_b (Beta posterior sale rate times right-plan value) instead of realized EUR.",
+  "source": "Variance decomposition in IDEAS.md; CUPED control variates (WSDM 2013)",
+  "test": "Recompute past rounds both ways; switch if rankings agree.",
+  "status": "open"
+ },
+ {
+  "id": "C5",
+  "kind": "measurement",
+  "idea": "CUPED: adjust per-buyer results by the starting Pablo's historical rate on that buyer.",
+  "source": "Deng et al. WSDM 2013 https://exp-platform.com/Documents/2013-02-CUPED-ImprovingSensitivityOfControlledExperiments.pdf",
+  "test": "Offline on existing calls; no bench time.",
+  "status": "open"
+ },
+ {
+  "id": "C6",
+  "kind": "measurement",
+  "idea": "Protect the Exam set: 2-3 looks only, rounded reports, accept a new best only by a margin (Ladder).",
+  "source": "Dwork et al. 2015 https://arxiv.org/abs/1506.02629 ; Blum & Hardt 2015 https://arxiv.org/abs/1502.04585",
+  "test": "Coach rule; no bench time.",
+  "status": "open"
+ },
+ {
+  "id": "C7",
+  "kind": "measurement",
+  "idea": "Regress counted sale on the 10 checks; weight checks by effect, drop non-predictive ones.",
+  "source": "Surrogate index, Athey et al. 2019 https://www.nber.org/papers/w26463",
+  "test": "Offline on existing calls, 10 min of code.",
+  "status": "open"
+ }
+]

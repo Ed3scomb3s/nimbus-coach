@@ -1,0 +1,164 @@
+[
+ {
+  "id": "q7",
+  "question": "Which model should play Pablo (live v2 prompt unchanged; control gpt-5.6-luna in the same batch)?",
+  "target": "model",
+  "requires": "allow_model_change",
+  "variants": [
+   {
+    "value": "claude-sonnet-5-5",
+    "instruction": "Same prompt, tools and opening line; Pablo played by claude-sonnet-5-5."
+   },
+   {
+    "value": "claude-opus-5-5",
+    "instruction": "Same prompt, tools and opening line; Pablo played by claude-opus-5-5."
+   },
+   {
+    "value": "claude-haiku-5-5",
+    "instruction": "Same prompt, tools and opening line; Pablo played by claude-haiku-5-5."
+   },
+   {
+    "value": "gpt-6.1-sol",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol."
+   },
+   {
+    "value": "gemini-3.8-flash-low",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gemini-3.8-flash-low."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null,
+  "race": {
+   "control": true,
+   "heat2_max": 99,
+   "reps": [
+    5
+   ]
+  }
+ },
+ {
+  "id": "q1",
+  "question": "How long should the prompt be? (the live v2 prompt is 788 words)",
+  "target": "prompt_words",
+  "variants": [
+   {
+    "value": 150,
+    "instruction": "Rewrite the current prompt in about 150 words, keeping every rule and step it has; cut words, not behaviours."
+   },
+   {
+    "value": 300,
+    "instruction": "Rewrite the current prompt in about 300 words, keeping every rule and step it has; cut words, not behaviours."
+   },
+   {
+    "value": 600,
+    "instruction": "Rewrite the current prompt in about 600 words, keeping every rule and step it has; cut words, not behaviours."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null,
+  "shipped_seeds": [
+   {
+    "value": 788,
+    "branch_id": "01a221a9-b1a2-7320-a21e-4e451adfa596",
+    "source": "Miguel's explorer (GitHub branch miguel-explore, iterations/explore-1111, HappyRobot commit 01a221a9-b1a4-7540-b7c4-9e68fdd64a50)",
+    "outcome": "shipped as v2 (race 8974 -> 11505 EUR per rep)"
+   }
+  ]
+ },
+ {
+  "id": "q2",
+  "question": "Where do the rules about a tool work best?",
+  "target": "tool_rules_in",
+  "variants": [
+   {
+    "value": "prompt",
+    "instruction": "Put every rule about using a tool in the prompt; keep tool descriptions to what the tool returns."
+   },
+   {
+    "value": "description",
+    "instruction": "Put every rule about using a tool in that tool's description; remove it from the prompt."
+   },
+   {
+    "value": "both",
+    "instruction": "State every rule about using a tool both in the prompt and in that tool's description."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null
+ },
+ {
+  "id": "q3",
+  "question": "Which plan should Pablo offer?",
+  "target": "plan_choice",
+  "variants": [
+   {
+    "value": "cheapest that covers",
+    "instruction": "Pablo offers the cheapest plan and extras that cover what the customer needs."
+   },
+   {
+    "value": "best within budget",
+    "instruction": "Pablo asks the budget and offers the best plan that fits the budget the customer states."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null
+ },
+ {
+  "id": "q4",
+  "question": "When should Pablo give a discount?",
+  "target": "discount_style",
+  "variants": [
+   {
+    "value": "only if the budget requires it",
+    "instruction": "No discount unless the stated budget requires one; then the smallest step that fits."
+   },
+   {
+    "value": "small discount to close",
+    "instruction": "Offer a small discount (5 %) to help the customer decide, never above 15 %."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null
+ },
+ {
+  "id": "q5",
+  "question": "Which language should Pablo speak?",
+  "target": "language",
+  "variants": [
+   {
+    "value": "English always",
+    "instruction": "Pablo always speaks English."
+   },
+   {
+    "value": "the customer's language",
+    "instruction": "Pablo answers in the language the customer speaks."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null
+ },
+ {
+  "id": "q6",
+  "question": "Where do Nimbus's terms go?",
+  "target": "terms_in",
+  "variants": [
+   {
+    "value": "prompt",
+    "instruction": "Put Nimbus's terms (commitment, fees, price after 12 months, number portability, installation) in the prompt."
+   },
+   {
+    "value": "get_catalog description",
+    "instruction": "Put Nimbus's terms in the get_catalog tool description, not in the prompt."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null
+ }
+]

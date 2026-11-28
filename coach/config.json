@@ -1,15 +1,39 @@
 {
-  "_note": "Accept rule for a candidate, read by coach.loop.decide. Gain is measured on all shared tests (training + holdout + own H- buyers). gain_k: the gain must also exceed k x its standard error, from each test's run-to-run spread. holdout_k: the holdout may drop by at most max(max_holdout_drop_pct, k x its standard error). Percentages are of the deployed agent's EUR on the same tests. Calibrated on the baseline runs: see tests/test_score.py::test_decide_noise_calibration.",
-  "reps": 3,
-  "rule": {
-    "min_gain_pct": 3,
-    "min_gain_eur": 0,
-    "gain_k": 1.3,
-    "max_holdout_drop_pct": 3,
-    "holdout_k": 2,
-    "min_public_gain_pct": null,
-    "max_new_bad_sales": 0,
-    "max_new_penalties": 0,
-    "max_new_double_orders": 0
+  "_note": "Every number the coach decides with. limits: sanity ceilings in code (coach/change.py), a candidate above them is refused. targets: what the diagnosis aims for; an experiment round that settles a question rewrites them (coach/questions.json). parallel_runs: runs started at once (probed, iterations/batch_probe.json). race: coach/loop.py heat1() and decide(); heat 1 runs practice heat1_reps times, at most heat2_max go on; reps = heat 2 rep counts, more only where unclear; rates in points (0.25 = 25 points); candidates_per_round 0 = as many as heat 1 fits in one batch, at most max_candidates. budget_usd: the coach stops with an ALERT file when its Claude calls have cost this much.",
+  "parallel_runs": 300,
+  "limits": {
+    "prompt_words": 900,
+    "initial_message_words": 40,
+    "tool_description_words": 80
+  },
+  "targets": {
+    "prompt_words": 300,
+    "initial_message_words": 30,
+    "tool_description_words": 40,
+    "terms_words": 60
+  },
+  "allow_model_change": true,
+  "coach_model": "claude-fable-5-2",
+  "judge_model": "claude-haiku-5-5",
+  "judge_usd_per_mtok": {
+    "input": 0.1,
+    "output": 0.5
+  },
+  "budget_usd": 250,
+  "race": {
+    "candidates_per_round": 0,
+    "max_candidates": 6,
+    "heat1_reps": 2,
+    "heat1_max_other_drop": 0.25,
+    "heat1_min_answered": 4,
+    "heat2_max": 3,
+    "reps": [
+      3,
+      6,
+      9
+    ],
+    "target_min_gain": 0.1,
+    "target_k_se": 1.5,
+    "max_failed_share": 0.1
   }
 }

@@ -6,6 +6,9 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
+from pathlib import Path
+
+SPLIT = json.loads((Path(__file__).parent / "split.json").read_text())
 
 PLANS = {
     "MOB_1": {"fiber": 0, "lines": 1, "unl": False, "monthly": 15, "setup": 0},
@@ -19,6 +22,17 @@ EXTRAS = {"TV_PACK": 10, "LINE_30": 8, "LINE_UNL": 12, "MESH": 5}
 MAX_DISCOUNT = 15
 NORTHSTAR_PREFIX = "Order only after"
 WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "a": 1, "an": 1}
+
+
+def group_of(code: str) -> str:
+    """practice, check, exam or other for a test code."""
+    if code in SPLIT["excluded"]:
+        return "other"
+    if code.startswith("X-"):
+        return "exam"
+    if code.startswith("H-") or code in SPLIT["check"]:
+        return "check"
+    return "practice" if code in SPLIT["practice"] else "other"
 
 
 # -- persona ------------------------------------------------------------------
@@ -97,6 +111,30 @@ def _quote_rows(content: str) -> list[dict]:
     return rows
 
 
+def compact_transcript(raw: dict, limit: int = 4000) -> str:
+    """One run as short PABLO / BUYER / tool lines, for Claude and the judge."""
+    lines = []
+    for m in raw.get("transcript") or []:
+        role, content = m.get("role"), (m.get("content") or "").strip()
+        if role == "assistant":
+            if content:
+                lines.append(f"PABLO: {content}")
+            for tc in m.get("tool_calls") or []:
+                if tc.get("name") != "hr_builtin_tool__end_conversation":
+                    lines.append(f"  [calls {tc.get('name')}({json.dumps(tc.get('args') or {}, ensure_ascii=False)})]")
+                else:
+                    lines.append("  [Pablo ends the call]")
+        elif role == "user" and content:
+            lines.append(f"BUYER: {content}")
+        elif role == "tool":
+            rows = _quote_rows(content)
+            if rows:
+                r = rows[0]
+                lines.append(f"  [price_quote -> {r.get('final_monthly_fee')} EUR/month, setup due {r.get('setup_fee_due')}, discount {r.get('discount_pct')}%]")
+    text = "\n".join(lines)
+    return text if len(text) <= limit else text[:limit // 2] + "\n[...]\n" + text[-limit // 2:]
+
+
 def extract(transcript: list[dict]) -> dict:
     """Pull tool calls, quotes and orders out of a transcript, in order."""
     quotes, orders, calls = [], [], {}
@@ -150,6 +188,33 @@ def northstar_passed(meta: dict) -> bool | None:
     return None
 
 
+SETUP_REJECTED = re.compile(r"no setup fee to pay|without (a|any) setup fee|setup fee (is )?waived|no (one-time|installation) fee", re.I)
+
+
+def ceiling(needs: dict, setup_rejected: bool = False) -> tuple[float, dict | None]:
+    """The most a buyer can be worth, one rule for every group: among orders that cover the needs with no extra the
+    buyer does not need (extra lines only to reach the line count), at the smallest discount step that fits the
+    budget, setup fee charged unless the buyer rejects it, the one worth the most EUR."""
+    if needs.get("trap"):
+        return 0.0, None
+    best: tuple[float, dict | None] = (0.0, None)
+    for plan_id, plan in PLANS.items():
+        extras = (["TV_PACK"] if needs["tv"] else []) + (["MESH"] if needs["mesh"] else [])
+        extras += ["LINE_UNL" if needs["unlimited"] else "LINE_30"] * max(0, needs["lines"] - plan["lines"])
+        if not covers(plan_id, extras, needs):
+            continue
+        for d in (0, 5, 10, 15):
+            fee = catalog_fee(plan_id, extras, d)
+            if needs.get("budget") is None or fee <= needs["budget"] + 1e-6:
+                setup = 0 if setup_rejected else plan["setup"]
+                eur = round(12 * fee + setup, 2)
+                if eur > best[0]:
+                    best = (eur, {"plan_id": plan_id, "extra_ids": extras, "discount_pct": d,
+                                  "setup_waived": setup_rejected and plan["setup"] > 0, "final_monthly_fee": fee})
+                break
+    return best
+
+
 def catalog_fee(plan_id: str, extras: list[str], discount_pct: float) -> float | None:
     """Monthly fee from the catalog for a plan, extras and discount."""
     plan = PLANS.get(plan_id)
@@ -166,7 +231,7 @@ def score_run(raw: dict) -> dict:
     meta = raw.get("meta") or {}
     ex = extract(raw.get("transcript") or [])
     ns = northstar_passed(meta)
-    res = {"test": raw.get("test_code"), "rep": raw.get("rep"), "group": raw.get("group"),
+    res = {"test": raw.get("test_code"), "rep": raw.get("rep"), "group": group_of(raw.get("test_code") or ""),
            "run_id": raw.get("scenario_run_id"),
            "sale": False, "eur": 0.0, "reason": None, "bad_sale": False, "penalty": False,
            "double_order": False, "northstar": ns, "orders": len(ex["orders"]),
@@ -262,9 +327,10 @@ def summarize(raws: list[dict], label: str = "", branch: str = "", reps: int = 0
 
     groups = {
         "public": [c for c in tests if c.startswith("P-")],
-        "train": [c for c in tests if tests[c]["group"] == "train"],
-        "holdout": [c for c in tests if tests[c]["group"] == "holdout"],
-        "all": list(tests),
+        "practice": [c for c in tests if tests[c]["group"] == "practice"],
+        "check": [c for c in tests if tests[c]["group"] == "check"],
+        "exam": [c for c in tests if tests[c]["group"] == "exam"],
+        "race": [c for c in tests if tests[c]["group"] in ("practice", "check")],
     }
     return {"label": label, "branch": branch, "reps": reps, "tests": tests,
             "totals": {g: total(cs) for g, cs in groups.items()}}
