@@ -157,3 +157,16 @@ def test_the_diagnosis_context_carries_the_pairs_of_the_live_agent(tmp_path, mon
     assert "WON 780 EUR (deployed r1)" in ctx and "LOST, no_order (v9-control r1)" in ctx and "old-agent" not in ctx
     assert "P-013 | 780 | 390 | 1/2 | 390 | no_order (1 of 1 lost)" in ctx  # 2 calls of the live agent, not the old one's
     assert "seen in a won and a lost call of the same buyer" in loop.DIAG_PROMPT.read_text()
+
+
+def test_the_idea_written_for_claude_is_offered_only_while_a_claude_model_plays_pablo(tmp_path, monkeypatch):
+    monkeypatch.setattr(loop, "IDEAS", tmp_path / "ideas.json")
+    (tmp_path / "ideas.json").write_text(json.dumps(
+        [{"id": i, "kind": "pablo", "idea": f"idea {i}", "status": "open"} for i in ("R6", "R1", "R2", "R3", "A1", "R7")]))
+    offered = lambda: [line.split()[1] for line in loop.open_ideas().splitlines()]  # noqa: E731
+    monkeypatch.setitem(loop.CONFIG, "targets", {k: v for k, v in loop.CONFIG["targets"].items() if k != "model"})
+    assert offered() == ["R6", "R1", "R2", "R3", "A1"]  # the starting model is not Claude
+    monkeypatch.setitem(loop.CONFIG["targets"], "model", "gpt-5.6-terra")
+    assert "R7" not in offered()
+    monkeypatch.setitem(loop.CONFIG["targets"], "model", "claude-sonnet-5-5")
+    assert offered() == ["R6", "R1", "R2", "R3", "A1", "R7"]  # the order of the file is kept: R6, R1, R2, R3 first

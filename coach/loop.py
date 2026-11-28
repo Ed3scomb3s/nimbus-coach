@@ -130,11 +130,16 @@ def context(st: dict, agent: dict, deployed: dict, reality: str) -> str:
     ])
 
 
+MODEL_ONLY = {"R7": "claude"}  # an idea written for one family of models is offered only while that family plays Pablo
+
+
 def open_ideas() -> str:
     """Untried ideas about Pablo from coach/ideas.json, one per line (coach and measurement ideas are for us)."""
     ideas = json.loads(IDEAS.read_text()) if IDEAS.exists() else []
+    live_model = CONFIG["targets"].get("model") or ""  # set when a model race is won; the starting model is not Claude
     return "\n".join(f"- {i['id']} ({i.get('kind', '')}): {i['idea']} · test: {i.get('test', '')}"
-                     for i in ideas if i.get("status", "open") == "open" and i.get("kind") == "pablo") or "- none"
+                     for i in ideas if i.get("status", "open") == "open" and i.get("kind") == "pablo"
+                     and live_model.startswith(MODEL_ONLY.get(i["id"], ""))) or "- none"
 
 
 def mark_ideas(cands: list[dict], tag: str) -> None:
