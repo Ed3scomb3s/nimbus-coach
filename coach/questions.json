@@ -34,6 +34,41 @@
   }
  },
  {
+  "id": "q8",
+  "question": "Which other GPT model should play Pablo (live prompt unchanged; control = the live agent in the same batch)?",
+  "target": "model",
+  "requires": "allow_model_change",
+  "variants": [
+   {
+    "value": "gpt-5.6-terra",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-5.6-terra."
+   },
+   {
+    "value": "gpt-6.1-sol-low",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-low."
+   },
+   {
+    "value": "gpt-6.1-sol-medium",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-medium."
+   },
+   {
+    "value": "gpt-6-astra",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-astra."
+   },
+   {
+    "value": "gpt-6-astra-medium",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-astra-medium."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null,
+  "race": {
+   "finalists": 99
+  },
+  "_note": "12:10 probe, one call each on P-001 and H-03: all five answer normally. gpt-6.1-sol without an effort suffix answered nothing in round v3; gpt-6.1-terra also answers but was not asked for."
+ },
+ {
   "id": "q1",
   "question": "How long should the prompt be? (the live v2 prompt is 788 words)",
   "target": "prompt_words",
