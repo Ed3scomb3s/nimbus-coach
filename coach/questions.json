@@ -44,20 +44,20 @@
     "instruction": "Same prompt, tools and opening line; Pablo played by gpt-5.6-terra."
    },
    {
-    "value": "gpt-6.1-sol-low",
-    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-low."
-   },
-   {
     "value": "gpt-6.1-sol-medium",
     "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-medium."
+   },
+   {
+    "value": "gpt-6-astra-medium",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-astra-medium."
    },
    {
     "value": "gpt-6-astra",
     "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-astra."
    },
    {
-    "value": "gpt-6-astra-medium",
-    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-astra-medium."
+    "value": "gpt-6.1-sol-low",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-low."
    }
   ],
   "status": "open",

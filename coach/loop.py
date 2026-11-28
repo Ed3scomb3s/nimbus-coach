@@ -313,14 +313,24 @@ def close_question(q: dict, cands: list[dict], winner: dict | None, dry_run: boo
     won = winner if winner in cands else None
     if not won and any(c["status"] == "not merged" for c in cands):  # a variant passed but another lane won
         return f"{q['id']} stays open: a variant passed but another lane was merged; raced again on the new agent ({evidence})"
+    raced = {c["variant"]["value"]: f"{c['id']}: {line}" for c, line in zip(cands, lines)}
+    left = [v["value"] for v in list(q["variants"]) + list(q.get("seeded") or [])
+            if not v.get("raced") and v["value"] not in raced]
     answer = f"{won['variant']['value']}" if won else "no variant beat the current agent"
     if dry_run:
-        return f"{q['id']} would be settled: {answer} ({evidence})"
+        return f"{q['id']} would be " + (f"settled: {answer}" if won or not left else f"continued (left: {', '.join(left)})") + f" ({evidence})"
     qs = json.loads(QUESTIONS.read_text())
     for x in qs:
         if x["id"] == q["id"]:
-            x.update(status="settled", answer=answer, evidence=evidence)
+            for v in list(x["variants"]) + list(x.get("seeded") or []):
+                if v["value"] in raced:
+                    v["raced"] = raced[v["value"]]
+            if won or not left:
+                x.update(status="settled", answer=answer,
+                         evidence="; ".join(v["raced"] for v in list(x["variants"]) + list(x.get("seeded") or []) if v.get("raced")))
     QUESTIONS.write_text(json.dumps(qs, indent=1, ensure_ascii=False) + "\n")
+    if not won and left:
+        return f"{q['id']} continues: none of these beat the current agent ({evidence}); left for later rounds: {', '.join(left)}"
     if won:
         cfg = json.loads(CONFIG_FILE.read_text())
         cfg["targets"][q["target"]] = won["variant"]["value"]
@@ -371,14 +381,19 @@ LETTERS = "abcdefghijkl"
 
 def question_lanes(question: dict, agent: dict, ctx: str | None, tag: str) -> list[dict]:
     """One lane per variant of the open question (model variants need no Claude call), plus its seeded lanes."""
+    cap = RACE.get("max_question_lanes") or 99  # the rest of the question races in later rounds, `cap` lanes at a time
+    variants = [v for v in question["variants"] if not v.get("raced")][:cap]
+    seeds = [x for x in question.get("seeded") or [] if not x.get("raced")][:cap - len(variants)]
     if question["target"] == "model":  # same agent, one lane per model
         specs = [{"prompt": agent["prompt"], "tools": agent["tools"], "initial_message": agent["initial_message"],
-                  "model": var["value"], "change_summary": f"model {var['value']}, same prompt"} for var in question["variants"]]
+                  "model": var["value"], "change_summary": f"model {var['value']}, same prompt"} for var in variants]
+    elif variants:
+        with ThreadPoolExecutor(max_workers=len(variants)) as pool:
+            specs = list(pool.map(lambda var: write_variant(ctx, question, var), variants))
     else:
-        with ThreadPoolExecutor(max_workers=len(question["variants"])) as pool:
-            specs = list(pool.map(lambda var: write_variant(ctx, question, var), question["variants"]))
+        specs = []
     out = []
-    for var, spec in zip(question["variants"], specs):
+    for var, spec in zip(variants, specs):
         cand = {"prompt": (spec.get("prompt") or "").strip() + "\n", "tools": spec.get("tools") or {},
                 "initial_message": (spec.get("initial_message") or "").strip()}
         if spec.get("model"):
@@ -393,7 +408,7 @@ def question_lanes(question: dict, agent: dict, ctx: str | None, tag: str) -> li
         if refused:
             c.update(status="refused", reason=f"refused in code: {refused}", agent=agent)
         out.append(c)
-    for seed in question.get("seeded") or []:
+    for seed in seeds:
         c = seeded_lane(seed, agent, f"{tag}{LETTERS[len(out)]}", question)
         c["question"] = True
         out.append(c)

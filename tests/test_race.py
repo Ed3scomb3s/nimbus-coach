@@ -38,8 +38,8 @@ def test_close_question_settles_and_sets_target(tmp_path, monkeypatch):
     monkeypatch.setattr(loop, "CONFIG", json.loads(json.dumps(cfg)))
     (tmp_path / "q.json").write_text(json.dumps(q))
     (tmp_path / "c.json").write_text(json.dumps(cfg))
-    win = {"variant": {"value": 150}, "status": "deployed", "after": summ([7000], [2000], 3)}
-    lose = {"variant": {"value": 600}, "status": "out in heat 1", "summary": summ([5000], [2000], 3)}
+    win = {"id": "v3a", "variant": {"value": 150}, "status": "deployed", "after": summ([7000], [2000], 3)}
+    lose = {"id": "v3b", "variant": {"value": 600}, "status": "out in heat 1", "summary": summ([5000], [2000], 3)}
     q1 = next(x for x in q if x["id"] == "q1")
     loop.close_question(q1, [win, lose], win, dry_run=False)
     assert next(x for x in json.loads((tmp_path / "q.json").read_text()) if x["id"] == "q1")["status"] == "settled"

@@ -1,5 +1,13 @@
 [
  {
+  "id": "R6",
+  "kind": "pablo",
+  "source": "team review of v2's lost calls on public buyers (28 Nov, 12:05)",
+  "idea": "Keep every feature the buyer said they need. Never offer to drop one to make the price fit or to end an objection. Give the relevant catalog fact first; if the buyer asks for a guarantee Nimbus does not document, say in one sentence what is unknown and ask once whether the quoted package works on the confirmed terms.",
+  "test": "One lane: replace the end of the questions step. Evidence in v2 calls: buyers who needed TV got a fitting quote and bought 0 of 6 calls (about 2,000 EUR per run of the public buyers); Pablo invited them to drop the TV pack or to treat a missing channel list as decisive.",
+  "status": "open"
+ },
+ {
   "id": "R1",
   "kind": "pablo",
   "source": "team review of v2's lost calls (28 Nov, 11:50)",
@@ -253,6 +261,22 @@
   "source": "team review of v2's lost calls (28 Nov, 11:50)",
   "idea": "When asked whether everything is included, give the monthly total, the setup fee and 'no other fees' together in one sentence.",
   "test": "One lane: one line in the facts step. Evidence in v2 calls: a buyer left after a partial answer to 'is that all included?'.",
+  "status": "open"
+ },
+ {
+  "id": "R7",
+  "kind": "pablo",
+  "source": "team review of v2's lost calls on public buyers (28 Nov, 12:05)",
+  "idea": "Stopping rules for a model that talks more: one or two short sentences, then yield after one question. Call tools without announcing them. After a clear yes to the latest offer, order once, confirm in one sentence and end. After a refusal or a request to verify, acknowledge it and end. Say a callback is booked only if a tool confirmed it.",
+  "test": "One lane, only when a Claude model plays Pablo: replace the style and closing lines. Evidence in the model race: Sonnet and Opus offered to remove a requested feature, promised a callback and then asked another question after the buyer had chosen the callback.",
+  "status": "open"
+ },
+ {
+  "id": "R8",
+  "kind": "coach",
+  "source": "team review of v2's lost calls on public buyers (28 Nov, 12:05)",
+  "idea": "Diagnose from matched pairs: a counted sale and a lost call of the same practice buyer at the same valid price. Find the first reply where Pablo diverged after comparable buyer input, check the winning reply against Nimbus facts, and require a second practice buyer showing the same difference before proposing the edit.",
+  "test": "Show the pairs to the diagnosis each round and see whether its candidates pass the keep rule more often than before.",
   "status": "open"
  }
 ]
