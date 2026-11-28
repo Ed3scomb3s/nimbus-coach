@@ -1,6 +1,6 @@
 {
   "_note": "Every number the coach decides with. limits: words, checked in code before a candidate is pushed (coach/change.py). parallel_runs: runs started at once (probed, iterations/batch_probe.json). race: coach/loop.py heat1() and decide(); reps = heat 2 rep counts, more only where the decision is unclear; target_min_gain in rate points.",
-  "parallel_runs": 20,
+  "parallel_runs": 100,
   "limits": {"prompt_words": 300, "initial_message_words": 30, "tool_description_words": 40, "terms_words": 60},
   "allow_model_change": false,
   "judge_model": "claude-haiku-5-5",

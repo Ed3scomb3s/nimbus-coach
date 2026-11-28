@@ -1,0 +1,29 @@
+[
+ {
+  "size": 40,
+  "seconds": 96,
+  "runs_back": 40,
+  "errors": 1,
+  "ungraded": 0,
+  "label": "probe-40-1113",
+  "at": "11:15"
+ },
+ {
+  "size": 60,
+  "seconds": 458,
+  "runs_back": 60,
+  "errors": 0,
+  "ungraded": 6,
+  "label": "probe-60-1115",
+  "at": "11:22"
+ },
+ {
+  "size": 100,
+  "seconds": 103,
+  "runs_back": 100,
+  "errors": 0,
+  "ungraded": 0,
+  "label": "probe-100-1122",
+  "at": "11:24"
+ }
+]
