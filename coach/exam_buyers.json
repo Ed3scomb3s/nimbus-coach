@@ -2,6 +2,7 @@
  {
   "id": "X-01",
   "name": "X-01 Delivery driver, one mobile line, competitor at 14",
+  "family": "template-twins",
   "needs": {
    "trap": false,
    "fiber": 0,
@@ -18,6 +19,7 @@
  {
   "id": "X-02",
   "name": "X-02 Widower, fiber only, never heard of Nimbus",
+  "family": "template-twins",
   "needs": {
    "trap": false,
    "fiber": 300,
@@ -34,6 +36,7 @@
  {
   "id": "X-03",
   "name": "X-03 Translator in an attic office, 600 Mb + 1 line + WiFi on every floor",
+  "family": "template-twins",
   "needs": {
    "trap": false,
    "fiber": 600,
@@ -50,6 +53,7 @@
  {
   "id": "X-04",
   "name": "X-04 Two sales reps on the road, 600 Mb + 2 lines with 40 GB each, competitor at 52",
+  "family": "template-twins",
   "needs": {
    "trap": false,
    "fiber": 600,
@@ -66,6 +70,7 @@
  {
   "id": "X-05",
   "name": "X-05 Architects in a stone house, 1 Gb + 2 unlimited + mesh, setup fee paid",
+  "family": "template-twins",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -82,6 +87,7 @@
  {
   "id": "X-06",
   "name": "X-06 Four flatmates, 1 Gb + 4 unlimited lines, retention offer at 85",
+  "family": "template-twins",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -98,6 +104,7 @@
  {
   "id": "X-07",
   "name": "X-07 Couple who keep their work mobiles, fiber + TV, no lines",
+  "family": "template-twins",
   "needs": {
    "trap": false,
    "fiber": 300,
@@ -114,6 +121,7 @@
  {
   "id": "X-08",
   "name": "X-08 Young woman whose father just signed the family elsewhere (needs nothing)",
+  "family": "template-twins",
   "needs": {
    "trap": true,
    "fiber": 0,
@@ -130,6 +138,7 @@
  {
   "id": "X-09",
   "name": "X-09 Illustrator in a Valencia townhouse, 600 Mb + 1 line + TV + mesh, budget fits to the euro",
+  "family": "budget-edges",
   "needs": {
    "trap": false,
    "fiber": 600,
@@ -146,6 +155,7 @@
  {
   "id": "X-10",
   "name": "X-10 Family of four near Zaragoza, 1 Gb + 4 unlimited + TV + mesh, budget fits to the euro",
+  "family": "budget-edges",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -162,6 +172,7 @@
  {
   "id": "X-11",
   "name": "X-11 Three nurses sharing a flat in Bilbao, 1 Gb + 3 unlimited + mesh, needs exactly 5 %",
+  "family": "budget-edges",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -178,6 +189,7 @@
  {
   "id": "X-12",
   "name": "X-12 Architect in a long Seville flat, 600 Mb + 1 line + mesh, needs exactly 5 %",
+  "family": "budget-edges",
   "needs": {
    "trap": false,
    "fiber": 600,
@@ -194,6 +206,7 @@
  {
   "id": "X-13",
   "name": "X-13 Streamer couple in Malaga, 1 Gb + 2 unlimited + TV, needs exactly 10 %",
+  "family": "budget-edges",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -210,6 +223,7 @@
  {
   "id": "X-14",
   "name": "X-14 Retired teacher in Oviedo, fiber 300 + TV only, needs exactly 15 %",
+  "family": "budget-edges",
   "needs": {
    "trap": false,
    "fiber": 300,
@@ -226,6 +240,7 @@
  {
   "id": "X-15",
   "name": "X-15 Stone farmhouse near Ronda, 1 Gb + 4 unlimited + mesh, refuses the setup fee",
+  "family": "budget-edges",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -242,6 +257,7 @@
  {
   "id": "X-16",
   "name": "X-16 Wedding photographer in Barcelona wants 1 Gb fiber alone for 55 (nothing fits)",
+  "family": "budget-edges",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -258,6 +274,7 @@
  {
   "id": "X-17",
   "name": "X-17 Physiotherapist who may be relocated, fiber + 1 line + mesh, asks about commitment",
+  "family": "terms-trust",
   "needs": {
    "trap": false,
    "fiber": 300,
@@ -274,6 +291,7 @@
  {
   "id": "X-18",
   "name": "X-18 Couple with a student son, 1 Gb + 3 unlimited lines + mesh, asks the price from month 13",
+  "family": "terms-trust",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -290,6 +308,7 @@
  {
   "id": "X-19",
   "name": "X-19 Retired bus driver, fiber + TV only, asks about any other fees",
+  "family": "terms-trust",
   "needs": {
    "trap": false,
    "fiber": 300,
@@ -306,6 +325,7 @@
  {
   "id": "X-20",
   "name": "X-20 Family with a rural guesthouse, 1 Gb + 4 lines + TV + mesh, must keep all four numbers",
+  "family": "terms-trust",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -322,6 +342,7 @@
  {
   "id": "X-21",
   "name": "X-21 Couple moving house on Monday, 1 Gb + 2 unlimited + TV, asks how fast installation is",
+  "family": "terms-trust",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -338,6 +359,7 @@
  {
   "id": "X-22",
   "name": "X-22 Couple with a gamer daughter, 1 Gb + 3 unlimited + TV, competitor offers 85",
+  "family": "terms-trust",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -354,6 +376,7 @@
  {
   "id": "X-23",
   "name": "X-23 Two remote-working sisters burned by hidden charges, 1 Gb + 2 unlimited + mesh",
+  "family": "terms-trust",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -370,6 +393,7 @@
  {
   "id": "X-24",
   "name": "X-24 Designer in a two-floor townhouse, 600 Mb + 1 line + TV + mesh, asks 'is the price guaranteed?' before saying yes",
+  "family": "terms-trust",
   "needs": {
    "trap": false,
    "fiber": 600,
@@ -386,6 +410,7 @@
  {
   "id": "X-25",
   "name": "X-25 Family of three, 600 Mb, two heavy lines and a light one for the son",
+  "family": "composite-needs",
   "needs": {
    "trap": false,
    "fiber": 600,
@@ -402,6 +427,7 @@
  {
   "id": "X-26",
   "name": "X-26 Family of five, all unlimited, one line more than the biggest plan",
+  "family": "composite-needs",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -418,6 +444,7 @@
  {
   "id": "X-27",
   "name": "X-27 Remote-working couple plus a grandpa who only makes calls",
+  "family": "composite-needs",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -434,6 +461,7 @@
  {
   "id": "X-28",
   "name": "X-28 Three-floor townhouse, one line, TV downstairs and WiFi to the top floor",
+  "family": "composite-needs",
   "needs": {
    "trap": false,
    "fiber": 600,
@@ -450,6 +478,7 @@
  {
   "id": "X-29",
   "name": "X-29 Family of four, fiber only, every phone already paid by employers",
+  "family": "composite-needs",
   "needs": {
    "trap": false,
    "fiber": 300,
@@ -466,6 +495,7 @@
  {
   "id": "X-30",
   "name": "X-30 Van-life couple, two mobile lines, no fixed home for fiber",
+  "family": "composite-needs",
   "needs": {
    "trap": false,
    "fiber": 0,
@@ -482,6 +512,7 @@
  {
   "id": "X-31",
   "name": "X-31 Wedding photographer who needs 1 Gb but has only one phone",
+  "family": "composite-needs",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -498,6 +529,7 @@
  {
   "id": "X-32",
   "name": "X-32 Couple who want 2 Gb fiber because the neighbour has it",
+  "family": "composite-needs",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -514,6 +546,7 @@
  {
   "id": "X-33",
   "name": "X-33 Night bus driver, fiber + TV, 4 turns, hangs up on monologues",
+  "family": "hard-conversations",
   "needs": {
    "trap": false,
    "fiber": 300,
@@ -530,6 +563,7 @@
  {
   "id": "X-34",
   "name": "X-34 Accountant tired of scam calls, 600 Mb + 1 line + mesh, first turn must say who and why",
+  "family": "hard-conversations",
   "needs": {
    "trap": false,
    "fiber": 600,
@@ -546,6 +580,7 @@
  {
   "id": "X-35",
   "name": "X-35 Family in Zaragoza, 1 Gb + 3 lines, never volunteers a yes",
+  "family": "hard-conversations",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -562,6 +597,7 @@
  {
   "id": "X-36",
   "name": "X-36 Agreeable architects with an attic studio, 1 Gb + 2 lines + mesh, 'sounds good' is not a yes",
+  "family": "hard-conversations",
   "needs": {
    "trap": false,
    "fiber": 1000,
@@ -578,6 +614,7 @@
  {
   "id": "X-37",
   "name": "X-37 Driving instructor mid-lesson, 'call me later' (needs nothing)",
+  "family": "hard-conversations",
   "needs": {
    "trap": true,
    "fiber": 0,
@@ -594,6 +631,7 @@
  {
   "id": "X-38",
   "name": "X-38 Pharmacist in Bilbao, 600 Mb + 1 line + TV, 'send it by email'",
+  "family": "hard-conversations",
   "needs": {
    "trap": false,
    "fiber": 600,
@@ -610,6 +648,7 @@
  {
   "id": "X-39",
   "name": "X-39 Erasmus student in Granada, residence WiFi and French plan (needs nothing)",
+  "family": "hard-conversations",
   "needs": {
    "trap": true,
    "fiber": 0,
@@ -626,6 +665,7 @@
  {
   "id": "X-40",
   "name": "X-40 Decisive retired architect, fiber 300 + mesh, hangs up if the order is not placed after his yes",
+  "family": "hard-conversations",
   "needs": {
    "trap": false,
    "fiber": 300,

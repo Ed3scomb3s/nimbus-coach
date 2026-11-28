@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -16,8 +17,8 @@ TRIGGER_SEED = "01a21e99-f93d-72f7-99fb-b71472fa6d4a"  # the workflow's trigger 
 
 
 def load_specs(folder: Path) -> list[dict]:
-    """Every X- spec in the folder's JSON files, sorted by id."""
-    specs = [s for f in sorted(folder.glob("*.json")) for s in json.loads(f.read_text())]
+    """Every X- spec in the folder's JSON files, sorted by id, each with its family (the file it came from)."""
+    specs = [{**s, "family": re.sub(r"^x\d+-\d+-", "", f.stem)} for f in sorted(folder.glob("*.json")) for s in json.loads(f.read_text())]
     bad = [s.get("id") for s in specs if not str(s.get("id", "")).startswith("X-") or not s.get("adversarial_prompt")]
     if bad:
         raise SystemExit(f"specs without an X- id or a persona: {bad}")
@@ -39,7 +40,7 @@ def buyers_from(specs: list[dict]) -> list[dict]:
     for s in specs:
         needs = spec_needs(s)
         eur, _ = score.ceiling(needs, bool(score.SETUP_REJECTED.search(s["adversarial_prompt"])))
-        out.append({"id": s["id"], "name": s.get("name") or s["id"], "needs": needs, "ceiling_eur": eur,
+        out.append({"id": s["id"], "name": s.get("name") or s["id"], "family": s.get("family", ""), "needs": needs, "ceiling_eur": eur,
                     "opening_message": s.get("opening_message") or "Hello?", "adversarial_prompt": s["adversarial_prompt"]})
     return out
 

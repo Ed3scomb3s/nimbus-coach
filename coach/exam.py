@@ -1,10 +1,11 @@
-"""Runs the Exam buyers (X-) 3 times on a side branch that carries them and saves EUR, counted sales, orders that do not count, penalties and scorecard rates to iterations/exams/<label>.json.
-Exists as our honest estimate of the hidden-buyer score: buyers the loop never ran or read, one label compared with another. CLI: python -m coach.exam --label L [--branch B] [--compare L2]."""
+"""Runs the Exam buyers (X-) 3 times on a side branch that carries them and saves EUR, counted sales, orders that do not count, penalties and scorecard rates to iterations/exams/<label>.json; compares two labels by buyer family, without the best buyer and with a bootstrap interval.
+Exists as our honest estimate of the hidden-buyer score: buyers the loop never ran or read, and a gain that one lucky buyer cannot fake. CLI: python -m coach.exam --label L [--branch B] [--compare L2]."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import random
 import sys
 import time
 from collections import Counter
@@ -14,6 +15,8 @@ from coach import import_tests, measure, score, scorecard
 
 EXAMS = measure.ROOT / "iterations" / "exams"
 REPS = 3
+DRAWS = 2000  # bootstrap draws for the interval of a gain
+SEED = 28     # fixed, so the same two exams always give the same interval
 
 
 def result(raws: list[dict], label: str, branch: str, branch_id: str, reps: int) -> dict:
@@ -97,8 +100,57 @@ def table(a: dict, b: dict | None = None) -> str:
     return "\n".join(lines) + "\n"
 
 
+# -- does the gain resist luck? ---------------------------------------------------
+def _eur_per_call(t: dict) -> float:
+    """A buyer's EUR per call; calls that errored are left out, never counted as lost sales."""
+    return t["eur"] / max(1, t["runs"] - t.get("errors", 0))
+
+
+def compare(a: dict, b: dict, draws: int = DRAWS, seed: int = SEED) -> dict:
+    """The EUR gain per rep from exam a to exam b on the buyers both ran: in total, per buyer family, without the buyer
+    who gains most, and a 95 % interval from resampling buyers within their family (a buyer's calls stay together)."""
+    gain = {c: _eur_per_call(b["tests"][c]) - _eur_per_call(a["tests"][c]) for c in sorted(set(a["tests"]) & set(b["tests"]))}
+    families: dict[str, list[str]] = {}
+    for c in gain:
+        families.setdefault((score.EXAM_BUYERS.get(c) or {}).get("family") or "no family", []).append(c)
+    by_family = {f: {"buyers": len(cs), "from": round(sum(_eur_per_call(a["tests"][c]) for c in cs), 2),
+                     "to": round(sum(_eur_per_call(b["tests"][c]) for c in cs), 2),
+                     "gain": round(sum(gain[c] for c in cs), 2)} for f, cs in families.items()}
+    total = sum(gain.values())
+    best = max(gain, key=gain.get) if gain else None
+    without_best = total - (gain[best] if best else 0.0)
+    rng = random.Random(seed)
+    sums = sorted(sum(sum(rng.choices([gain[c] for c in cs], k=len(cs))) for cs in families.values()) for _ in range(draws))
+    low, high = (sums[int(0.025 * (draws - 1))], sums[int(0.975 * (draws - 1))]) if sums else (0.0, 0.0)
+    up = sum(f["gain"] > 0 for f in by_family.values())
+    if total <= 0:
+        verdict = f"No gain: {b['label']} sells {total:+.0f} EUR per rep against {a['label']}."
+    else:
+        verdict = (f"The gain {'holds' if without_best > 0 else 'does not hold'} without the best buyer "
+                   f"and in {up} of {len(by_family)} families.")
+    return {"from": a["label"], "to": b["label"], "buyers": len(gain), "gain_eur_per_rep": round(total, 2),
+            "by_family": by_family, "best_buyer": best, "best_buyer_gain": round(gain[best], 2) if best else 0.0,
+            "gain_without_best_buyer": round(without_best, 2), "interval_95": [round(low, 2), round(high, 2)],
+            "draws": draws, "seed": seed, "draws_above_zero": round(sum(s > 0 for s in sums) / max(1, len(sums)), 4),
+            "families_up": up, "verdict": verdict}
+
+
+def compare_md(c: dict) -> str:
+    """A comparison as text: the gain by family, without the best buyer, its interval, and the verdict in one sentence."""
+    lines = [f"EUR gain per rep, {c['from']} -> {c['to']}, on {c['buyers']} buyers: {c['gain_eur_per_rep']:+.0f}", "",
+             "| family | buyers | " + c["from"] + " | " + c["to"] + " | gain |", "|---|---|---|---|---|"]
+    lines += [f"| {f} | {v['buyers']} | {v['from']:.0f} | {v['to']:.0f} | {v['gain']:+.0f} |" for f, v in c["by_family"].items()]
+    lines += ["", f"Without {c['best_buyer']}, the buyer who gains most ({c['best_buyer_gain']:+.0f}): {c['gain_without_best_buyer']:+.0f} EUR per rep.",
+              f"95 % interval of the gain: {c['interval_95'][0]:+.0f} to {c['interval_95'][1]:+.0f} EUR per rep "
+              f"({c['draws']} draws of buyers within their family, seed {c['seed']}; {c['draws_above_zero']:.0%} of the draws above zero): "
+              + ("it includes zero, so the gain could still be luck." if c["interval_95"][0] <= 0 <= c["interval_95"][1] else "it excludes zero."),
+              c["verdict"]]
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str]) -> int:
-    """CLI: run the exam under a label (a saved label is not run again unless --resume), print it, compare."""
+    """CLI: run the exam under a label (a saved label is not run again unless --resume), print it; with --compare,
+    print and save the comparison (iterations/exams/<L2>-vs-<L>.json)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", required=True)
     ap.add_argument("--branch", default=import_tests.BRANCH,
@@ -112,6 +164,10 @@ def main(argv: list[str]) -> int:
     if a.compare and not other:
         raise SystemExit(f"no saved exam {a.compare!r} in {EXAMS}")
     print(table(other, res) if other else table(res))
+    if other:
+        cmp = compare(other, res)
+        (EXAMS / f"{other['label']}-vs-{res['label']}.json").write_text(json.dumps(cmp, indent=1, ensure_ascii=False) + "\n")
+        print(compare_md(cmp))
     return 0
 
 

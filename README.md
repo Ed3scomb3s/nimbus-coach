@@ -28,7 +28,7 @@ uv run python -m coach.loop --dry-run      # one full round, never merges or dep
 uv run python -m coach.loop --until 15:50  # unattended until the freeze
 ```
 
-Exam (buyers the loop never sees): `uv run python -m coach.import_tests` (creates the `X-` buyers on side branch `tests/exam`, once), `uv run python -m coach.exam --label L [--compare L2]` (runs them 3 times, saves `iterations/exams/L.json`), `uv run python -m coach.leaderboard` (reads the organizers' scorer branches into `iterations/leaderboard.json`, read-only).
+Exam (buyers the loop never sees): `uv run python -m coach.import_tests` (creates the `X-` buyers on side branch `tests/exam`, once), `uv run python -m coach.exam --label L [--compare L2]` (runs them 3 times, saves `iterations/exams/L.json`; with `--compare`: the EUR gain by buyer family, without the best buyer, and a seeded bootstrap interval, saved as `L2-vs-L.json`), `uv run python -m coach.leaderboard` (reads the organizers' scorer branches into `iterations/leaderboard.json`, read-only).
 
 Also: `uv run pytest` (scorer, scorecard, guard rails and decisions on real saved runs); `--mode experiment` races the open question alone, `--mode normal` leaves questions out; `uv run python -m coach.measure --branch development-branch --reps 3 --label L` (measure only); `uv run python -m coach.hrctl verify` (is `development` running the head of `development-branch`?); `uv run python -m coach.probe 40 60 100` (how many runs at once). A `STOP` file ends the loop after the current round; an `ALERT` file means the loop stopped itself and says why.
 
@@ -48,6 +48,7 @@ Also: `uv run pytest` (scorer, scorecard, guard rails and decisions on real save
 | `coach/spend.py` | Adds up Claude costs, stops the loop at `budget_usd` |
 | `coach/config.json` | Every threshold, ceiling, target, model and the batch size |
 | `coach/questions.json` | Open and settled experiment questions (q7 models first), seeded branches, their numbers |
+| `coach/contrast.py` | What the diagnosis also gets from the live agent's practice calls: EUR left on the table per buyer, and won next to lost calls of the same buyer at the same offer |
 | `coach/ideas.json` | Research backlog; the diagnosis draws on the untried `pablo` ideas and marks them tried |
 | `coach/exam.py`, `coach/import_tests.py`, `coach/leaderboard.py` | Exam buyers and the organizers' scorer branches (see Run it) |
 | `coach/split.json` | Buyer groups: practice, check (exam = every `X-` test) |
