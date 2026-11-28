@@ -38,8 +38,8 @@
   "question": "After the market update: which rewrite of Pablo's answers sells more than the live agent?",
   "target": "objection_answer",
   "variants": [],
-  "status": "open",
-  "answer": null,
+  "status": "settled",
+  "answer": "stopped at 90 of 420 calls without a decision when the 14:03 hand deploy replaced the live agent; the lanes' ideas (language, concrete argument) are part of that deploy",
   "evidence": null,
   "seeded": [
    {
