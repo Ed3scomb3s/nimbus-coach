@@ -1,8 +1,9 @@
-"""Creates the Exam buyers (X- specs, JSON lists) as adversarial tests on side branch tests/exam and commits there.
-Exists to estimate the hidden-buyer score with buyers the loop never sees; a merge deploys, so merging is left to a human. CLI: python -m coach.import_tests <dir>."""
+"""Creates the Exam buyers (X-) as adversarial tests on a side branch (default tests/exam) and commits there; keeps their specs in coach/exam_buyers.json.
+Exists to estimate the hidden-buyer score with buyers the loop never sees; never touches development-branch. CLI: python -m coach.import_tests [<dir>] [--branch NAME]."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -24,52 +25,81 @@ def load_specs(folder: Path) -> list[dict]:
 
 
 def spec_needs(s: dict) -> dict:
-    """The spec's needs in the scorer's format."""
+    """The spec's needs and budget in the scorer's format (a buyer who needs nothing has no budget)."""
     n = s["needs"]
-    return {"fiber": n.get("fiber_mb_min") or 0, "lines": n.get("lines") or 0, "unlimited": bool(n.get("unlimited_data")),
-            "tv": bool(n.get("tv")), "mesh": bool(n.get("whole_home_wifi")), "trap": bool(n.get("needs_nothing")),
-            "budget": s.get("budget_eur")}
+    trap = bool(n.get("needs_nothing"))
+    return {"trap": trap, "fiber": n.get("fiber_mb_min") or 0, "lines": n.get("lines") or 0,
+            "unlimited": bool(n.get("unlimited_data")), "tv": bool(n.get("tv")), "mesh": bool(n.get("whole_home_wifi")),
+            "budget": None if trap else s.get("budget_eur")}
 
 
-def ceilings(specs: list[dict]) -> list[dict]:
-    """Our ceiling (score.ceiling) next to the writer's, for the cross-check."""
+def buyers_from(specs: list[dict]) -> list[dict]:
+    """What the repo keeps per Exam buyer: the test's texts, the scorer's needs and our rough ceiling (score.ceiling)."""
     out = []
     for s in specs:
-        eur, order = score.ceiling(spec_needs(s), bool(score.SETUP_REJECTED.search(s["adversarial_prompt"])))
-        out.append({"id": s["id"], "ceiling_eur": eur, "order": order, "writer_ceiling_eur": s.get("ceiling_eur")})
+        needs = spec_needs(s)
+        eur, _ = score.ceiling(needs, bool(score.SETUP_REJECTED.search(s["adversarial_prompt"])))
+        out.append({"id": s["id"], "name": s.get("name") or s["id"], "needs": needs, "ceiling_eur": eur,
+                    "opening_message": s.get("opening_message") or "Hello?", "adversarial_prompt": s["adversarial_prompt"]})
     return out
 
 
-def main(argv: list[str]) -> int:
-    """CLI: create missing X- tests on tests/exam, commit, print the ceilings and where they differ from the writers'."""
-    folder = Path(argv[0]) if argv else Path("/home/etienne/Documents/HappyRobot Hackathon/exam")
-    specs = load_specs(folder)
-    try:
-        bid = measure.resolve_branch(BRANCH)
-    except SystemExit:
-        bid = hrctl.new_branch(BRANCH)
-    have = {t["code"] for t in measure.list_tests(bid)}
-    made = 0
-    for s in specs:
-        if s["id"] in have:
+def branches() -> dict[str, dict]:
+    """The workflow's branches on the platform by name: id and head_commit_id."""
+    out = hr.call("get_workflows", {"workflow_id": hr.USE_CASE})
+    return {b["name"]: b for b in (out.get("workflow") or {}).get("branches", [])}
+
+
+def ensure(branch: str, buyers: list[dict]) -> tuple[str, int]:
+    """Make sure the side branch exists (forked from the head of development-branch) and carries every buyer as a
+    test with the stored persona; creates what is missing, corrects a persona that differs, and commits there.
+    Returns the branch id and how many tests were created or corrected."""
+    if branch == "development-branch":
+        raise SystemExit("exam tests never go on development-branch: every commit there goes live")
+    known = branches().get(branch)
+    bid = known["id"] if known else hrctl.new_branch(branch)
+    if bid == hr.DEV_BRANCH:
+        raise SystemExit("exam tests never go on development-branch: every commit there goes live")
+    have = {t["code"]: t for t in measure.list_tests(bid)}
+    made = fixed = 0
+    for b in buyers:
+        if b["id"] in have:
+            if have[b["id"]]["persona"] != b["adversarial_prompt"]:
+                hr.call("update_adversarial_test", {"testId": have[b["id"]]["id"], "useCaseId": hr.USE_CASE, "branchId": bid,
+                                                    "patch": {"adversarialPrompt": b["adversarial_prompt"]}})
+                fixed += 1
+                log(f"corrected the persona of {b['id']} on {branch}")
             continue
-        cap = next(c for c in ceilings([s]))
         hr.call("create_adversarial_test", {"branchId": bid, "test": {
             "targetUseCaseId": hr.USE_CASE, "targetAgentNodePersistentId": hr.AGENT_NODE, "mode": "whole_run",
             "seeds": [{"persistent_id": TRIGGER_SEED, "kind": "trigger", "data": {}}], "targetEnvironment": "development",
-            "name": s.get("name") or s["id"], "adversarialPrompt": s["adversarial_prompt"],
-            "openingMessage": s.get("opening_message") or "Hello?",
-            "description": f"Team 02 exam buyer {s['id']}, never used by the coach loop. Ceiling {cap['ceiling_eur']:g} EUR."}})
+            "name": b["name"], "adversarialPrompt": b["adversarial_prompt"], "openingMessage": b["opening_message"],
+            "description": f"Team 02 exam buyer {b['id']}, never used by the coach loop. Ceiling {b['ceiling_eur']:g} EUR."}})
         made += 1
-        log(f"created {s['id']}")
-    if made:
-        hrctl.commit(bid, f"Team 02 exam: add {made} X- buyers (tests only, no agent change)")
-    rows = ceilings(specs)
-    (Path(__file__).resolve().parent.parent / "iterations" / "exam_ceilings.json").write_text(json.dumps(rows, indent=1) + "\n")
-    diff = [r for r in rows if r["writer_ceiling_eur"] is not None and abs(r["ceiling_eur"] - r["writer_ceiling_eur"]) > 0.01]
-    print(f"{made} created, {len(specs)} specs on {BRANCH} ({bid}); total ceiling {sum(r['ceiling_eur'] for r in rows):g} EUR")
-    for r in diff:
-        print(f"  {r['id']}: ours {r['ceiling_eur']:g} vs writer {r['writer_ceiling_eur']:g} ({r['order']})")
+        log(f"created {b['id']} on {branch}")
+    if made or fixed:
+        hrctl.commit(bid, f"Team 02 exam: {made} X- buyers added, {fixed} corrected (tests only, no agent change)")
+    return bid, made + fixed
+
+
+def main(argv: list[str]) -> int:
+    """CLI: store the specs of <dir> in the repo (without <dir>: use the stored ones), then create the missing tests."""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder", nargs="?", help="folder with the X- spec files; omit to use coach/exam_buyers.json")
+    ap.add_argument("--branch", default=BRANCH)
+    a = ap.parse_args(argv)
+    if a.folder:
+        specs = load_specs(Path(a.folder))
+        buyers = buyers_from(specs)
+        score.EXAM_FILE.write_text(json.dumps(buyers, indent=1, ensure_ascii=False) + "\n")
+        for s, b in zip(specs, buyers):
+            if s.get("ceiling_eur") is not None and abs(b["ceiling_eur"] - s["ceiling_eur"]) > 0.01:
+                print(f"  {b['id']}: our ceiling {b['ceiling_eur']:g} EUR, the writer's {s['ceiling_eur']:g}")
+    else:
+        buyers = list(score.EXAM_BUYERS.values())
+    bid, changed = ensure(a.branch, buyers)
+    print(f"{changed} created or corrected, {len(buyers)} exam buyers on {a.branch} ({bid}); "
+          f"rough ceiling {sum(b['ceiling_eur'] for b in buyers):g} EUR per rep")
     return 0
 
 
