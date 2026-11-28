@@ -18,12 +18,12 @@ A coach that makes Pablo, the Nimbus Telecom sales agent on HappyRobot, sell mor
 ## Run it
 
 ```bash
-uv sync                                    # Python 3.12, httpx; sign in to the happyrobot MCP in Claude Code once
+uv sync                                    # Python 3.12, httpx; sign in to the happyrobot MCP in Claude Code once; set ANTHROPIC_API_KEY
 uv run python -m coach.loop --dry-run      # one iteration up to the decision, never merges or deploys
 uv run python -m coach.loop --until 15:50  # unattended until the freeze
 ```
 
-Also: `uv run pytest` (scorer and decision rule on real saved runs), `uv run python -m coach.measure --branch development-branch --reps 3 --label baseline` (measure only), `uv run python -m coach.hrctl verify` (is `development` running the head of `development-branch`?). `--reps N` sets runs per test; a `STOP` file in the repo root ends the loop after the current iteration.
+Also: `uv run pytest` (scorer and decision rule on real saved runs), `uv run python -m coach.measure --branch development-branch --reps 3 --label baseline` (measure only), `uv run python -m coach.hrctl verify` (is `development` running the head of `development-branch`?). `--reps N` sets runs per test; `COACH_MODEL` picks the diagnosis model (default `opus`); each iteration logs the Claude cost in `iterations/vN/claude_usage.json`; a `STOP` file in the repo root ends the loop after the current iteration.
 
 ## Layout
 

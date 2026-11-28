@@ -154,7 +154,11 @@ def ask_claude(prompt: str) -> dict:
             m = re.search(r"\{.*\}", text, re.S)
             if out.get("is_error") or not m:
                 raise ValueError(f"no JSON in answer: {text[:300]}")
-            return json.loads(m.group(0))
+            diag = json.loads(m.group(0))
+            diag["_claude_usage"] = {"model": MODEL, "cost_usd": out.get("total_cost_usd"), "usage": out.get("usage"),
+                                     "duration_ms": out.get("duration_ms"),
+                                     "billed_to": "ANTHROPIC_API_KEY" if os.environ.get("ANTHROPIC_API_KEY") else "claude login"}
+            return diag
         except (json.JSONDecodeError, ValueError) as e:
             log(f"claude attempt {attempt + 1} failed: {e} {proc.stderr[:300]}")
             time.sleep(5)
@@ -292,7 +296,11 @@ def save_iteration(tag: str, diag: dict, agent: dict, cand: dict, before: dict, 
     """Write diagnosis, diff, candidate agent, both summaries and the decision to iterations/<tag>/."""
     d = ITER / tag
     d.mkdir(parents=True, exist_ok=True)
+    diag = dict(diag)
+    usage = diag.pop("_claude_usage", None)
     (d / "diagnosis.json").write_text(json.dumps(diag, indent=1, ensure_ascii=False))
+    if usage:
+        (d / "claude_usage.json").write_text(json.dumps(usage, indent=1))
     diff = []
     for name, old, new in (("prompt.md", agent["prompt"], cand["prompt"]),
                            ("tools.json", json.dumps(agent["tools"], indent=2), json.dumps(cand["tools"], indent=2)),
