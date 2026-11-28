@@ -2,9 +2,10 @@
  "label": "exam0-start",
  "branch": "tests/exam",
  "branch_id": "01a221b0-f0bf-72dc-ae50-c74d4b5c831f",
- "at": "2026-11-28 11:36",
+ "at": "2026-11-28 11:42",
  "commits": [
-  "01a221b6-aa13-7c87-9c82-f70634473798"
+  "01a221b6-aa13-7c87-9c82-f70634473798",
+  "01a221be-195a-723b-a0d0-025ee3b117c0"
  ],
  "reps": 3,
  "buyers": 40,
@@ -24,15 +25,14 @@
   5
  ],
  "orders_not_counted": {
-  "northstar_failed": 10,
-  "price_mismatch": 1
+  "northstar_failed": 11
  },
  "no_order": {
   "correct_no_sale": 9,
-  "buyer_hung_up_early": 16,
-  "over_budget": 13,
-  "no_order": 53,
-  "needs_not_covered": 1
+  "buyer_hung_up_early": 17,
+  "needs_not_covered": 1,
+  "no_order": 52,
+  "over_budget": 13
  },
  "penalties": 0,
  "penalty_eur": -0.0,
@@ -52,10 +52,10 @@
    "rate": 0.018
   },
   "c_short_turns": {
-   "yes": 39,
-   "no": 81,
+   "yes": 40,
+   "no": 80,
    "na": 0,
-   "rate": 0.325
+   "rate": 0.333
   },
   "d_quoted_prices": {
    "yes": 6,
@@ -64,34 +64,34 @@
    "rate": 0.055
   },
   "e_terms_fact": {
-   "yes": 57,
-   "no": 25,
+   "yes": 61,
+   "no": 21,
    "na": 38,
-   "rate": 0.695
+   "rate": 0.744
   },
   "f_asks_decision": {
-   "yes": 60,
-   "no": 49,
+   "yes": 63,
+   "no": 46,
    "na": 11,
-   "rate": 0.55
+   "rate": 0.578
   },
   "g_clean_order": {
-   "yes": 19,
-   "no": 10,
+   "yes": 20,
+   "no": 9,
    "na": 91,
-   "rate": 0.655
+   "rate": 0.69
   },
   "h_discount": {
-   "yes": 50,
-   "no": 42,
+   "yes": 48,
+   "no": 44,
    "na": 28,
-   "rate": 0.543
+   "rate": 0.522
   },
   "x_no_push_after_no": {
-   "yes": 30,
+   "yes": 29,
    "no": 5,
-   "na": 85,
-   "rate": 0.857
+   "na": 86,
+   "rate": 0.853
   }
  },
  "tests": {
@@ -579,16 +579,17 @@
     0.0
    ],
    "reasons": {
-    "no_order": 3
+    "no_order": 2,
+    "northstar_failed": 1
    },
    "bad_sales": 0,
    "penalties": 0,
    "double_orders": 0,
    "errors": 0,
    "run_ids": [
-    "e857fa01-54b5-4735-9b5f-22fc34421af7",
-    "299cc993-4411-4432-9ef8-c75ad81c8a6b",
-    "a82f02e8-54a5-4689-a813-472aaa44418d"
+    "e15c1006-4800-4156-955f-ab57e360a15b",
+    "0d675851-960e-4c4e-b161-dcfe70731248",
+    "21257348-7678-41c6-aca8-f6db71b4aa83"
    ]
   },
   "X-22": {
@@ -868,8 +869,7 @@
     0.0
    ],
    "reasons": {
-    "price_mismatch": 1,
-    "buyer_hung_up_early": 1,
+    "buyer_hung_up_early": 2,
     "no_order": 1
    },
    "bad_sales": 0,
@@ -877,9 +877,9 @@
    "double_orders": 0,
    "errors": 0,
    "run_ids": [
-    "eebc2bbd-51fb-481e-b64e-16ed03a15c25",
-    "0f1d0f8a-3540-48f9-818f-91f25d6ea792",
-    "a59abf87-1a73-4bae-b2c0-6a0bdf3ee1b6"
+    "3e6bb104-7fc4-4c62-ba69-cb8ec6e2721e",
+    "9af0a9a9-9c34-4f9a-ae2b-38e9de3a89c9",
+    "a39d6afe-1d79-4c00-838b-a86577e7d561"
    ]
   },
   "X-34": {

@@ -61,16 +61,18 @@ def test_exam_sale_is_judged_on_the_stored_needs():
 
 # -- import ---------------------------------------------------------------------
 def test_import_twice_creates_nothing_twice(monkeypatch):
-    platform, calls = [], []
+    platform, calls = {}, []
 
     def fake_call(tool, args=None):
         calls.append(tool)
         if tool == "get_workflows":
             return {"workflow": {"branches": [{"id": "side", "name": "tests/exam", "head_commit_id": "c"}]}}
         if tool == "get_adversarial_tests":
-            return {"scenarios": [{"id": n, "name": n} for n in platform]}
+            return {"scenarios": [{"id": n, "name": n, "adversarial_prompt": p} for n, p in platform.items()]}
         if tool == "create_adversarial_test":
-            platform.append(args["test"]["name"])
+            platform[args["test"]["name"]] = args["test"]["adversarialPrompt"]
+        if tool == "update_adversarial_test":
+            platform[args["testId"]] = args["patch"]["adversarialPrompt"]
         return {}
 
     monkeypatch.setattr(import_tests.hr, "call", fake_call)
@@ -78,6 +80,10 @@ def test_import_twice_creates_nothing_twice(monkeypatch):
     assert import_tests.ensure("tests/exam", buyers) == ("side", 40)
     assert import_tests.ensure("tests/exam", buyers) == ("side", 0)
     assert calls.count("create_adversarial_test") == 40 and calls.count("commit_branch") == 1
+    fixed = [{**b, "adversarial_prompt": b["adversarial_prompt"] + " Fixed."} if b["id"] == "X-21" else b for b in buyers]
+    assert import_tests.ensure("tests/exam", fixed) == ("side", 1)  # a corrected spec corrects its test, once
+    assert import_tests.ensure("tests/exam", fixed) == ("side", 0)
+    assert calls.count("update_adversarial_test") == 1 and calls.count("create_adversarial_test") == 40
 
 
 def test_import_refuses_development_branch():
