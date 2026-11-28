@@ -1,0 +1,13 @@
+{
+ "id": "v4c",
+ "target": "e_terms_fact",
+ "status": "dropped",
+ "reason": "nominated at z +1.98 (70 vs 140 calls) · fresh: z -0.39 (gain -391 EUR per rep, SE 1013; 136 calls vs 139 control calls; fresh calls only, control from the same batches): below 0.8, closed",
+ "runs": 6,
+ "branch": "coach/v4c-fact-then-ask-decision",
+ "branch_id": "01a221e4-7acf-7a20-874c-66662e1c14ae",
+ "pushed": [
+  "prompt"
+ ],
+ "deploy": null
+}

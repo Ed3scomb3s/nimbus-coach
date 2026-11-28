@@ -1,0 +1,9 @@
+--- a/tools.json
++++ b/tools.json
+@@ -1,5 +1,5 @@
+ {
+   "get_catalog": "Returns the Nimbus plans.",
+-  "price_quote": "Gets the final price for a plan, applying the available discount.",
++  "price_quote": "Prices one exact package; call it before saying any price. Count the lines the plan includes and add extra lines only for those missing, so the package covers every stated need. Always pass discount_pct: 0, 5, 10 or 15.",
+   "create_order": "Registers a new customer."
+ }

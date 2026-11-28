@@ -37,7 +37,7 @@
   "source": "team review of v2's lost calls (28 Nov, 11:50)",
   "idea": "Package arithmetic next to the price tool: count the lines and data the base plan already includes, add only missing lines and requested extras, and check the finished package covers every stated need before quoting.",
   "test": "One lane: the rule in the price_quote description. Evidence in v2 calls: a paid line added to a plan that already included it; three lines sold as four.",
-  "status": "open"
+  "status": "tried v4: dropped"
  },
  {
   "id": "R2",
@@ -45,7 +45,7 @@
   "source": "team review of v2's lost calls (28 Nov, 11:50)",
   "idea": "Replace the spoken discount ladder by an affordable first offer: when price matters ask what monthly total would work, check cheaper packages that meet every need, then quote the smallest of 5, 10 or 15 % that reaches it, and say the 12-month term and the month-13 list price in the same breath.",
   "test": "One lane: rewrite the price-objection step. Evidence in v2 calls: Pablo stopped at a 10 % price when the buyer asked for better and 15 % would have fitted the stated cap.",
-  "status": "open"
+  "status": "tried v4: out in heat 1"
  },
  {
   "id": "R3",
@@ -53,7 +53,7 @@
   "source": "team review of v2's lost calls (28 Nov, 11:50)",
   "idea": "Answer the objection before offering an exit: lead with the relevant fact and what it means for this buyer, state any unknown in one sentence, then ask whether the quoted plan works on those terms. Offer a callback only when the buyer asks for one.",
   "test": "One lane: rewrite the last paragraph of the questions step. Evidence in v2 calls: a sale lost on Pablo's own offer of a callback; the winning call explained what the feature does and asked for the order.",
-  "status": "open"
+  "status": "tried v4: dropped"
  },
  {
   "id": "A1",
@@ -69,7 +69,7 @@
   "idea": "Short staged prompt (open, discover, quote via tool, fact answer, ask decision, order once) with the 3 costliest rules in the first 5 lines.",
   "source": "IFScale, How Many Instructions Can LLMs Follow at Once? (2025) https://arxiv.org/abs/2507.11538 ; Same Task, More Tokens (ACL 2024) https://arxiv.org/abs/2402.14848",
   "test": "Race staged prompts at 120 / 220 / 350 words against the incumbent.",
-  "status": "open"
+  "status": "tried v4: out in heat 1"
  },
  {
   "id": "A3",

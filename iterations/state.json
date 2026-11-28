@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "deployed_label": "seed-miguel-full-sales-process",
   "tried": [
     {
@@ -37,11 +37,48 @@
       "change_summary": "q7 = gemini-3.8-flash-low: model gemini-3.8-flash-low, same prompt",
       "outcome": "dropped: calls failed",
       "result": "56 of 70 calls errored or timed out; not counted as lost sales"
+    },
+    {
+      "version": 4,
+      "change_summary": "q8 = gpt-5.6-terra: model gpt-5.6-terra, same prompt",
+      "outcome": "dropped",
+      "result": "nominated at z +1.22 (70 vs 140 calls) · fresh: z -0.03 (gain -30 EUR per rep, SE 954; 138 calls vs 139 control calls; fresh calls only, control from the same batches): below 0.8, closed"
+    },
+    {
+      "version": 4,
+      "change_summary": "q8 = gpt-6.1-sol-medium: model gpt-6.1-sol-medium, same prompt",
+      "outcome": "out in heat 1",
+      "result": "z -0.67 (gain -845 EUR per rep, SE 1256; 70 calls vs 140 control calls; control: 140 fresh calls (bench moved, z -2.32 against 350 saved)): z below 0"
+    },
+    {
+      "version": 4,
+      "change_summary": "Step 3: replaced 'ask whether it decides things, then offer the plan without the extra or a callback' with fact first, the unknown in one sentence, one ask for the decision on the confirmed terms, and a callback only on the buyer's request; the fact list is shortened (seen in a won and a lost call of the same buyer)",
+      "outcome": "dropped",
+      "result": "nominated at z +1.98 (70 vs 140 calls) · fresh: z -0.39 (gain -391 EUR per rep, SE 1013; 136 calls vs 139 control calls; fresh calls only, control from the same batches): below 0.8, closed"
+    },
+    {
+      "version": 4,
+      "change_summary": "Step 4: replaced the 5-then-10 spoken ladder with the smallest step that reaches the buyer's stated total, with the 12-month fee and month-13 list price in one sentence, and a rule never to fall back to a price above the buyer's cap; section shortened",
+      "outcome": "out in heat 1",
+      "result": "z +0.80 (gain +1046 EUR per rep, SE 1303; 70 calls vs 140 control calls; control: 140 fresh calls (bench moved, z -2.32 against 350 saved)): not in the best 2"
+    },
+    {
+      "version": 4,
+      "change_summary": "price_quote description: replaced 'applying the available discount' with package arithmetic (count included lines, add only the missing ones, cover every need), quote before any spoken price, and an explicit discount of 0/5/10/15",
+      "outcome": "dropped",
+      "result": "nominated at z +0.93 (70 vs 140 calls) · fresh: z -0.79 (gain -798 EUR per rep, SE 1006; 135 calls vs 139 control calls; fresh calls only, control from the same batches): below 0.8, closed"
+    },
+    {
+      "version": 4,
+      "change_summary": "Whole prompt rewritten to roughly half its length, same five steps and same behaviours, nothing added",
+      "outcome": "out in heat 1",
+      "result": "z -0.57 (gain -726 EUR per rep, SE 1270; 70 calls vs 140 control calls; control: 140 fresh calls (bench moved, z -2.32 against 350 saved)): z below 0"
     }
   ],
   "control_labels": [
-    "v3-control"
+    "v3-control",
+    "v4-control"
   ],
   "runner_ups": [],
-  "rounds": 1
+  "rounds": 2
 }

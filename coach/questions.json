@@ -73,11 +73,13 @@
   "variants": [
    {
     "value": "gpt-5.6-terra",
-    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-5.6-terra."
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-5.6-terra.",
+    "raced": "v4a: gpt-5.6-terra: dropped, race: 112/197 sales, 12056 EUR per rep (11921.4 / 11914.2 / 14839.8 / 10271.6 / 12838.2 / 10551.2), answer median 3.32 s (p90 6.2 s)"
    },
    {
     "value": "gpt-6.1-sol-medium",
-    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-medium."
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-medium.",
+    "raced": "v4b: gpt-6.1-sol-medium: out in heat 1, practice: 18/32 sales, 5482 EUR per rep (6460 / 4503.6), answer median 5.14 s (p90 8.83 s)"
    },
    {
     "value": "gpt-6.1-terra-medium",
