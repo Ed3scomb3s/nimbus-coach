@@ -1,5 +1,7 @@
 # Demo script · three minutes
 
+> Note for readers after 16:00: this script was written around v2, the one change the coach kept and deployed (11:47). Since 14:03 the live agent comes from hand deploys logged in `CHANGELOG.md` (final: 15:48); it was not measured on the race bench.
+
 The organizers ask for three things: the loop working, a live call with Pablo, and what the coach learned. One minute each. Numbers are from `CHANGELOG.md`, `iterations/` and `runs/loop.log`; the table at the end is rewritten by `uv run python docs/progress.py`.
 
 ## 1. The loop working (0:00 to 1:00)
@@ -25,7 +27,7 @@ Then show `docs/progress.svg`: one mark per round, the blue mark is the one kept
 
 Call Pablo on the `development` deployment. Say these three things. Each one shows a behaviour that changed in v2, the one change the coach merged (`CHANGELOG.md`, v2 · 11:47).
 
-| Say | Starting agent (v1) | Now (v2) | Measured |
+| Say | Starting agent (v1) | v2, the coach's kept change | Measured |
 |---|---|---|---|
 | Nothing: let him open. | Opening line: "We're a young operator with 100% fiber and installation in 48 hours. I'm calling because you left your number...". The prompt told him to present the best plan straight away, without questions. | Opening line ends with a question: "What do you need at home: fiber, mobile lines, or both?" He asks about needs before he offers a plan. | Needs asked first: 4 % -> 100 % of calls |
 | "Is there a commitment? Any other fees?" | No Nimbus terms in his prompt. Of 21 lost practice calls, 9 ended on commitment, fee or price-guarantee questions. | Answers from the facts in Step 3: no commitment on base plans; 12 months only with a discount; no other fees; the setup fee is only on the 1 Gb plans and can be waived. | Terms stated as fact: 68 % -> 90 % |
@@ -62,7 +64,7 @@ Every measurement of the live agent in the repo (a rep = every buyer called once
 | v3: 5 tried, 0 kept | 12:11 | 10 | 35 of 35 | 12,192.5 | 20 of 20 | 6,916.18 | `iterations/v3/v3b/before.md` |
 | v4: 6 tried, 0 kept | 12:54 | 8 | 33 of 35 | 11,331.8 | 18 of 20 | 6,428.65 | `iterations/v4/v4a/before.md` |
 
-| | Starting agent | Now: lowest full measurement of the live agent |
+| | Starting agent | v2 (the coach's kept change): lowest full measurement |
 |---|---|---|
 | EUR per rep, 35 race buyers | 8,973.6 (10:43, 3 reps) | 11,504.7 (v2 kept, 11:47, 3 reps, range 11,504.7 to 12,192.5 over 2 full measurements) |
 | EUR per rep, 20 public buyers | 6,089.87 (10:43, 3 reps) | 6,916.18 (v3, 12:11, 10 reps, range 6,916.18 to 7,420 over 2 full measurements) |
