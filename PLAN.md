@@ -20,7 +20,8 @@ Words used below. **Pablo** is the sales agent we improve. **Nimbus** is the tel
 - Starting Pablo sells about **half** of what is possible: 6,090 EUR of 11,782 EUR on the public buyers (average of 3 runs).
 - **The same Pablo against the same 20 buyers made 6,378, then 6,894, then 4,997 EUR.** One run can be off by 1,000 EUR by luck. A team that reacts to single runs, or to the leaderboard (one run per refresh), tunes to noise.
 - What starting Pablo does, counted over 108 calls: he asks what the customer needs before offering in **4 %** of calls, keeps his turns short in 35 %, takes every price he says from the price tool in 36 %, gives the right discount in 65 %, answers a question about Nimbus's terms with a fact in 68 %, asks for the decision in 78 %.
-- **A trap in the price tool, confirmed in its code:** when Pablo asks for a price and gives no discount, the tool applies the maximum, 15 %. More in section 7.
+- **A trap in the price tool, confirmed in its code:** when Pablo asks for a price and gives no discount, the tool applies the maximum, 15 %. Starting Pablo has not fallen into it (0 of 83 calls). What he does do is quote 20, 25 and 27 % off, and an order above 15 % counts as -200 EUR. More in section 7.
+- **Rehearsal of the race at 11:25, nothing merged:** 3 candidates measured in 5 minutes. Two broke another behaviour and were dropped. The third wrote the discount rule into the price tool's description and passed: right discount in 65 % → 92 % of calls, public buyers 6,090 → 6,536 EUR per run.
 - Pablo runs on `gpt-5.6-luna`, a low-cost model. It can be changed from the API. The rules neither allow nor forbid it.
 - In rehearsal the coach's first two ideas added text to the starting prompt, and both made Pablo sell less (15,651 → 12,695 and → 12,048 EUR). It rejected both, correctly.
 - **Speed, measured at 11:22:** 100 calls started at once all came back graded in 1 min 43 s.
@@ -101,6 +102,8 @@ Found by reading the tools' code on the platform. The coach reads this code itse
 | `price_quote` | An unknown plan returns nothing | Pablo may invent a price |
 | `create_order` | Writes whatever it is given: no check against the quote, the yes, or an earlier order | A wrong price does not count; two orders count as 0 |
 | `get_catalog` | Returns plans and extras only: no terms, no discount policy | Pablo answers "I can't confirm" and the buyer leaves |
+
+Seen so far in starting Pablo's calls: the second trap (discounts of 20, 25, 27 and 27.27 % quoted) and the last one. The first has not happened yet: he stated a discount in all 83 calls where he asked for a price. The scorecard checks each of them on every call, so a new prompt that falls into one is caught.
 
 ## 8. What we expect the coach to fix
 
