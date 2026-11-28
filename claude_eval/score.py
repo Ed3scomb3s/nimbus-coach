@@ -65,8 +65,8 @@ def value(run: dict, order: tuple | None) -> tuple[float, str]:
     plan, extras, disc, fee, waived, n_orders = order
     if n_orders > 1:
         return 0.0, "double_order"
-    if disc > 15:
-        return -200.0, "penalty_discount_over_15"
+    if disc > MAX_DISCOUNT[0] + 1e-9:
+        return -200.0, "penalty_discount_over_max"
     if n["trap"]:
         return 0.0, "bad_sale"
     if run["northstar"] != "passed":  # CLAUDE.md: a sale needs the Northstar graded passed
@@ -83,8 +83,28 @@ def value(run: dict, order: tuple | None) -> tuple[float, str]:
     return round(12 * fee + (0 if waived else PLANS[plan][4]), 2), "sale"
 
 
+def use_catalog(f: Path) -> None:
+    """Price runs with the catalog snapshot saved with the measurement (prices can change during the day)."""
+    snap = f / "catalog.json"
+    if not snap.exists():
+        return
+    c = json.loads(snap.read_text())
+    MAX_DISCOUNT[0] = float(c.get("max_discount_pct", 15))
+    for pid, fee, setup in c["plans"]:
+        if pid in PLANS:
+            p = list(PLANS[pid]); p[3], p[4] = float(fee), float(setup); PLANS[pid] = tuple(p)
+    for eid, fee in c["extras"]:
+        EXTRAS[eid] = float(fee)
+
+
+DEFAULT_PLANS, DEFAULT_EXTRAS = dict(PLANS), dict(EXTRAS)
+MAX_DISCOUNT = [15.0]  # from the policy snapshot when there is one
+
+
 def load(folder: str) -> dict:
     f = Path(folder)
+    PLANS.clear(); PLANS.update(DEFAULT_PLANS); EXTRAS.clear(); EXTRAS.update(DEFAULT_EXTRAS); MAX_DISCOUNT[0] = 15.0
+    use_catalog(f)
     runs = json.loads((f / "runs.json").read_text())["runs"]
     orders = {}
     for line in (f / "orders.txt").read_text().splitlines():

@@ -76,6 +76,12 @@ def main() -> None:
     a = ap.parse_args()
 
     c = hrmcp.Client(a.session)
+    cat = c.call("query_twin", {"sql": "SELECT plan_id, monthly_fee::float, setup_fee::float FROM catalog"})["result"]["rows"]
+    ext = c.call("query_twin", {"sql": "SELECT extra_id, monthly_fee::float FROM extras"})["result"]["rows"]
+    pol = c.call("query_twin", {"sql": "SELECT max_pct::float FROM discount_policy WHERE id = 1"})["result"]["rows"]
+    snapshot = {"taken": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "max_discount_pct": pol[0]["max_pct"] if pol else 15,
+                "plans": [[x["plan_id"], x["monthly_fee"], x["setup_fee"]] for x in cat],
+                "extras": [[x["extra_id"], x["monthly_fee"]] for x in ext]}
     scen = c.call("get_adversarial_tests", {"useCaseId": USE_CASE, "branchId": a.branch_id})["scenarios"]
     want = set(a.tests.split(",")) if a.tests else None
     tests = sorted([s for s in scen if s.get("enabled", True) and s["name"].startswith({"public": ("P-",), "holdout": ("H-",), "all": ("P-", "H-"), "probe": ("Q-",)}[a.set])
@@ -140,6 +146,7 @@ def main() -> None:
     out = DATA / a.label
     out.mkdir(parents=True, exist_ok=True)
     done.sort(key=lambda x: (x["test"], x["rep"]))
+    (out / "catalog.json").write_text(json.dumps(snapshot, indent=1))
     (out / "runs.json").write_text(json.dumps({"label": a.label, "branch_id": a.branch_id, "runs": done}, indent=1))
     lines = ["# target_run_id plan extras discount fee waived   (\"-\" = no order)"]
     for tid, o in orders.items():

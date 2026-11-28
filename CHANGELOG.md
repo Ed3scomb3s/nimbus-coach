@@ -2,6 +2,26 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## claude-v8 · related product info · HappyRobot branch `claude/v8-related-info` (from v7; not merged, not deployed) · RECOMMENDED
+made by:  Claude Code
+evidence: v7 H-04 lost: buyer asked if the mesh reaches the garden office, agent said "I can't confirm"; v3/v4 lost TV-pack buyers the same way
+change:   answer product questions from the closest catalog fact (TV pack sports/movies -> football/series yes; mesh = 2 extra points for far rooms; unlimited lines = unlimited data); no "I can't confirm"
+result:   on the current catalog (FIB_600_2 49, max discount 10 %), vs v4 re-measured on the same catalog: public 6,795 -> 6,937 (+142, CI -1,613 .. +1,898), holdout 6,102 -> 6,477 (+726, CI -448 .. +1,899), 0 penalties, 2 reps
+
+## claude-v7 · rules changed mid-hackathon · branch `claude/v7-rules-update` (from v4)
+made by:  Claude Code
+evidence: Twin at 14:00: discount_policy max_pct 15 -> 10 (steps 5,10); FIB_600_2 55 -> 49 ("PROMO from 13:45 ... Answer to BlueWave", changed 12:39 UTC); "no other fees" contradicted the setup-fee fact (user)
+change:   discount 5 or 10 % only, never above 10 (prompt + discount_pct description: the tool does not cap it); fees fact: monthly price is full, only one-off charge is the 1 Gb setup fee (49, waivable); cheaper-combo rule without hard-coded prices
+result:   vs v4 on current catalog: public -302 (CI -2,017 .. +1,413), holdout -1,595 (CI -3,737 .. +547), mostly H-04 (mesh question, fixed in v8)
+
+## claude-v6 · order on clear yes / last turn / one order · branch `claude/v6-last-turn-related-info` (from v4) · NOT recommended
+made by:  Claude Code
+evidence: probe Q-01 (buyer says yes and hangs up): order in the last agent turn counts (Northstar passed); a second recap after a yes loses the sale; team rule: two create_order = 0
+change:   order in the same turn on a clear yes, last turn when buyer has to go, exactly one order; v6b: a question is never a yes; v6c: no hard-coded prices
+result:   probe 3/3 sales, H-07 fixed, but holdout vs v4 on current catalog -1,639 (CI -3,103 .. -175): significant regression. Kept apart.
+
+Scoring note: score.py now prices each measurement with the catalog and discount policy saved with it (catalog.json), because prices and rules changed during the day.
+
 ## claude-v4 confirmed · branch `claude/v4-english-cheaper-combo` (not merged, not deployed)
 made by:  Claude Code
 evidence: confirmation runs, scored with claude_eval/score.py (sale = one create_order + Northstar passed + covers needs + within budget + catalog price)

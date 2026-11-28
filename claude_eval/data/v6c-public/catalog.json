@@ -1,0 +1,54 @@
+{
+ "taken": "2026-11-28T13:45 (written by hand from query_twin; FIB_600_2 changed 55 -> 49 at 12:39 UTC)",
+ "plans": [
+  [
+   "MOB_1",
+   15,
+   0
+  ],
+  [
+   "FIB_300",
+   29,
+   0
+  ],
+  [
+   "FIB_600_1",
+   42,
+   0
+  ],
+  [
+   "FIB_600_2",
+   49,
+   0
+  ],
+  [
+   "FIB_1G_2",
+   69,
+   49
+  ],
+  [
+   "FIB_1G_4",
+   89,
+   49
+  ]
+ ],
+ "extras": [
+  [
+   "TV_PACK",
+   10
+  ],
+  [
+   "LINE_30",
+   8
+  ],
+  [
+   "LINE_UNL",
+   12
+  ],
+  [
+   "MESH",
+   5
+  ]
+ ],
+ "max_discount_pct": 15
+}

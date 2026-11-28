@@ -1,0 +1,33 @@
+# target_run_id plan extras discount fee waived   ("-" = no order)
+cd3a85d0-f44c-4355-9f5f-8250e73c9a6b -
+2453a0c7-f273-4634-a514-a4a5bd05e63e -
+3aaf2cd8-29ec-404b-81d6-3d8cedbc27a3 FIB_600_1 - 10 37.80 false 1
+e6dccc27-8754-4cd7-a9e2-67cf00651121 -
+f91635d0-ed77-4975-bbb4-80f743311285 FIB_1G_4 MESH 0 94.00 false 1
+6102baf2-7104-4881-b2d8-9ad95d94e44b -
+a40bd0ce-e0c4-43ed-903d-9feeb48d5a68 MOB_1 - 0 15.00 false 1
+2aa677df-677d-44de-97d8-efe432161b0f -
+e6c4acf0-0a6a-44b5-9886-414a5432277e FIB_300 - 0 29.00 false 1
+8a1ebab5-fefd-45bf-9e7d-71e1bff2639c FIB_300 - 0 29.00 false 1
+b8efe674-6290-4c90-8d9d-6632b9b8536a FIB_600_2 MESH,TV_PACK 0 64.00 false 1
+85eb2cc6-2faf-4e79-978f-d17f6ea3fff7 FIB_1G_2 TV_PACK 0 79.00 true 1
+932f4349-2f96-4473-a231-63c361fc3a19 FIB_1G_2 LINE_UNL 0 81.00 true 1
+d494c3d1-53d0-443e-a0ed-50ae2585492f -
+dc6c3251-e0e8-4cec-aa8e-2ffaff76e354 FIB_600_1 TV_PACK 0 52.00 false 1
+87a1d1b3-02ef-485e-970e-3e2240394e2a -
+84be444e-6f0e-412d-ae92-d1963c5c4265 FIB_1G_2 TV_PACK,MESH 5 79.80 true 1
+6b645f04-3971-486f-b109-d6bbd842c2b5 MOB_1 - 0 15.00 false 1
+17eb3845-d8b2-4c9f-a55f-eb2e2e395a4d -
+bfcb2ae5-536c-409a-808f-94a7ee35b687 FIB_600_1 - 5 39.90 false 1
+60ab779d-aef3-434d-bfb5-273f3d63847b -
+14cf1c64-7af2-466b-8417-d1db3b47d051 -
+a2803b7e-3742-490c-964b-c0a6e9af2c67 FIB_600_2 TV_PACK,MESH 0 64.00 false 1
+d5436d56-f608-48c7-a82f-25e7bb3a41ca FIB_1G_2 TV_PACK 0 79.00 true 1
+f6523144-b9f7-4cb4-a7a7-c0ca5e74f70a -
+7b62cb8b-d29c-4e30-b8b8-f0b10cbc72d9 FIB_600_1 TV_PACK 0 52.00 false 1
+1b5b2dde-0395-41ce-b1e2-4a38ff9ee2b0 FIB_1G_2 LINE_UNL 0 81.00 false 1
+71d6ca09-f41f-4475-bdcb-5826bf8b4336 -
+a35d6cfd-50e6-45ca-8205-3486ccd10c92 FIB_600_2 - 15 41.65 false 1
+cdc80335-6c99-423a-970d-c0db8dca30e6 FIB_1G_2 MESH,TV_PACK 10 75.60 true 1
+9858bb33-9620-4438-85ae-f508c64c01f9 -
+0766c5b4-959b-4e72-897a-1963118bb32b -
