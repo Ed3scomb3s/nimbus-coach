@@ -91,3 +91,17 @@ def test_whole_round_offline(tmp_path, monkeypatch):
     assert (out / "HANDOFF.md").exists() and "exam" in (out / "HANDOFF.md").read_text()
     assert ("exam-live", explore.FORCE_INITIAL) in pushed   # the opening line is always pushed to exam branches
     assert hrctl.LIVE_CHANGES_ALLOWED is False
+
+
+def test_decide_noise_calibration():
+    """A/A check on the starting agent's real runs (3 reps per buyer): resample each buyer's own runs as 'before' and
+    'after' of an unchanged agent. The rule must keep such a no-op rarely."""
+    from pathlib import Path
+    base = json.loads((Path(__file__).parent / "fixtures" / "baseline_eur.json").read_text())["tests"]
+    groups = {"train": "practice", "holdout": "check"}
+    rnd, n, kept = random.Random(7), 400, 0
+    for _ in range(n):
+        draw = lambda: _summary({g: [[rnd.choice(t["eur_per_rep"]) for _ in range(3)] for t in base.values() if groups.get(t["group"], t["group"]) == g]
+                                 for g in ("practice", "check")})
+        kept += explore.decide(draw(), draw())[0]
+    assert kept / n <= 0.15, f"a change that does nothing is kept {kept / n:.0%} of the time"

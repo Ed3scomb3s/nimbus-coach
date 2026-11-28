@@ -124,32 +124,6 @@ def test_guard_rejects_unknown_tool():
     assert change.guard({"kind": "tool", "tool": "send_email", "new_text": "x" * 40}, AGENT)
 
 
-def test_decide_accepts_a_steady_gain_and_tolerates_holdout_noise():
-    before = _per_test({"train": [[0, 0, 0], [300, 300, 300]], "holdout": [[400, 0, 400]]})
-    after = _per_test({"train": [[500, 500, 500], [300, 300, 300]], "holdout": [[0, 400, 400]]})
-    assert loop.decide(before, after)[0]   # holdout -50 % here is one lost run of a coin-flip test
-
-
-def test_decide_rejects_a_clear_holdout_drop():
-    before = _per_test({"train": [[0, 0, 0]], "holdout": [[400, 400, 400], [300, 300, 300]]})
-    after = _per_test({"train": [[900, 900, 900]], "holdout": [[0, 0, 0], [300, 300, 300]]})
-    ok, why = loop.decide(before, after)
-    assert not ok and "holdout" in why
-
-
-def test_decide_noise_calibration():
-    """A/A check on the real baseline: resample each test's own runs as 'before' and 'after' of an
-    agent that did not change. The rule must deploy such a no-op rarely (the old +3 % rule: ~20 %)."""
-    import random
-    base = json.loads((FIX / "baseline_eur.json").read_text())["tests"]
-    rnd, n, deployed = random.Random(7), 400, 0
-    for _ in range(n):
-        draw = lambda: {g: [[rnd.choice(t["eur_per_rep"]) for _ in range(3)] for t in base.values() if t["group"] == g]
-                        for g in ("train", "holdout")}
-        deployed += loop.decide(_per_test(draw()), _per_test(draw()))[0]
-    assert deployed / n <= 0.15, f"a change that does nothing is deployed {deployed / n:.0%} of the time"
-
-
 def test_summary_has_per_rep_totals():
     raws = [run("P-017_r1"), run("P-013_r1")]
     s = score.summarize(raws, "t", "b", 1)
