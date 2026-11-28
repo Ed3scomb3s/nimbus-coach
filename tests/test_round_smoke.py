@@ -27,7 +27,7 @@ def stubbed(tmp_path, monkeypatch):
     (tmp_path / "ideas.json").write_text("[]")
     monkeypatch.setattr(loop.hrctl, "read_agent", lambda *a: dict(agent))
     monkeypatch.setattr(loop.hrctl, "tool_reality", lambda *a: "price_quote: SQL ...")
-    monkeypatch.setattr(loop.hrctl, "new_branch", lambda name: f"id-{name}")
+    monkeypatch.setattr(loop.hrctl, "fresh_branch", lambda name: (name, f"id-{name}"))
     monkeypatch.setattr(loop.hrctl, "push_agent", lambda b, a, base=None: calls["pushed"].append(b) or ["prompt"])
     monkeypatch.setattr(loop.hrctl, "commit", lambda b, m: None)
     monkeypatch.setattr(loop.hrctl, "ship", lambda *a: calls["shipped"].append(a) or {})

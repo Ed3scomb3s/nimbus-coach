@@ -434,7 +434,7 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     live = [c for c in cands if not c["status"]]
     for c in [c for c in live if not c.get("seeded")]:
         c["branch"] = f"coach/{c['label']}"
-        c["branch_id"] = hrctl.new_branch(c["branch"])
+        c["branch"], c["branch_id"] = hrctl.fresh_branch(c["branch"])
         c["pushed"] = hrctl.push_agent(c["branch_id"], c["agent"], base=agent)
         hrctl.commit(c["branch_id"], f"coach {c['id']}: {c['spec'].get('change_summary', '')}"[:200])
 

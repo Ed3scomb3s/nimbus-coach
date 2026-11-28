@@ -131,15 +131,34 @@ def seed_problems(branch_id: str) -> str | None:
 
 
 # -- branch and push ----------------------------------------------------------
+def fresh_branch(name: str, from_branch: str = hr.DEV_BRANCH) -> tuple[str, str]:
+    """Fork a new branch and remember it: (name, id). If the name is taken (a round that died left its branches),
+    take a fresh name with the time appended; an old branch is never reused or reset."""
+    tried = name
+    for suffix in ("", time.strftime("-%H%M"), time.strftime("-%H%M%S"), f"-{time.time_ns() % 10**9}"):
+        tried = name + suffix
+        try:
+            out = hr.call("create_branch", {"use_case_id": hr.USE_CASE, "branch_id": from_branch, "name": tried})
+        except hr.HRError as e:
+            if "already exists" in str(e):
+                log(f"branch name {tried} is taken, trying a fresh one")
+                continue
+            raise
+        if isinstance(out, dict) and out.get("success") is False and "already exists" in str(out.get("error", "")):
+            log(f"branch name {tried} is taken, trying a fresh one")
+            continue
+        bid = _find_id(out, "branch_id", "id")
+        if not bid:
+            raise hr.HRError(f"create_branch returned no id: {str(out)[:300]}")
+        remember_branch(tried, bid)
+        log(f"branch {tried} = {bid}")
+        return tried, bid
+    raise hr.HRError(f"no free branch name for {name} (last tried {tried})")
+
+
 def new_branch(name: str, from_branch: str = hr.DEV_BRANCH) -> str:
-    """Fork a branch from development-branch and remember its id."""
-    out = hr.call("create_branch", {"use_case_id": hr.USE_CASE, "branch_id": from_branch, "name": name})
-    bid = _find_id(out, "branch_id", "id")
-    if not bid:
-        raise hr.HRError(f"create_branch returned no id: {str(out)[:300]}")
-    remember_branch(name, bid)
-    log(f"branch {name} = {bid}")
-    return bid
+    """Fork a branch from development-branch and remember its id (a fresh name if `name` is taken)."""
+    return fresh_branch(name, from_branch)[1]
 
 
 def push_agent(branch_id: str, agent: dict, base: dict | None = None) -> list[str]:

@@ -1,7 +1,7 @@
 """Round pieces: questions, seeded lanes, failed lanes, timing, ideas, history, spend guard (the statistic: test_rule.py)."""
-import pytest
-
 import json
+
+import pytest
 
 from coach import loop, scorecard
 
@@ -118,3 +118,42 @@ def test_a_lane_whose_calls_fail_is_dropped_not_scored():
 def test_h05_h06_are_practice_now():
     assert loop.score.group_of("H-05") == "practice" and loop.score.group_of("H-06") == "practice"
     assert loop.score.group_of("H-07") == "check" and loop.score.group_of("P-006") == "check"
+
+
+def test_a_taken_branch_name_gets_a_fresh_one(monkeypatch):
+    """Round v3 was killed and left coach/v3a-...; the next round asked for the same name and crashed."""
+    asked, remembered = [], {}
+
+    def call(tool, args):
+        assert tool == "create_branch"
+        asked.append(args["name"])
+        if len(asked) == 1:
+            return {"success": False, "status": "error", "error": "A branch with this name already exists"}
+        return {"branch_id": "new-id"}
+    monkeypatch.setattr(loop.hrctl.hr, "call", call)
+    monkeypatch.setattr(loop.hrctl, "remember_branch", lambda n, b: remembered.update({n: b}))
+    monkeypatch.setattr(loop.hrctl, "log", lambda m: None)
+    name, bid = loop.hrctl.fresh_branch("coach/v3a-q7-claude-sonnet-5-5")
+    assert bid == "new-id" and name != asked[0] and name.startswith(asked[0] + "-") and remembered == {name: "new-id"}
+
+
+def test_a_taken_branch_name_raised_as_error_also_gets_a_fresh_one(monkeypatch):
+    asked = []
+
+    def call(tool, args):
+        asked.append(args["name"])
+        if len(asked) == 1:
+            raise loop.hrctl.hr.HRError('create_branch: {"success": false, "error": "A branch with this name already exists"}')
+        return {"branch_id": "new-id"}
+    monkeypatch.setattr(loop.hrctl.hr, "call", call)
+    monkeypatch.setattr(loop.hrctl, "remember_branch", lambda n, b: None)
+    monkeypatch.setattr(loop.hrctl, "log", lambda m: None)
+    assert loop.hrctl.new_branch("coach/v3a-x") == "new-id" and len(asked) == 2
+
+
+def test_other_branch_errors_still_raise(monkeypatch):
+    def call(tool, args):
+        raise loop.hrctl.hr.HRError("forbidden")
+    monkeypatch.setattr(loop.hrctl.hr, "call", call)
+    with pytest.raises(loop.hrctl.hr.HRError):
+        loop.hrctl.fresh_branch("coach/v3a-x")
