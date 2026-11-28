@@ -1,12 +1,13 @@
 {
-  "_note": "Accept rule for a candidate, read by coach.loop.decide. Percentages are of the deployed agent's total counted EUR on the same tests. spread_k: the training gain must also exceed k x the standard error of the difference, computed from per-rep training totals (0 = off).",
+  "_note": "Accept rule for a candidate, read by coach.loop.decide. Gain is measured on all shared tests (training + holdout + own H- buyers). gain_k: the gain must also exceed k x its standard error, from each test's run-to-run spread. holdout_k: the holdout may drop by at most max(max_holdout_drop_pct, k x its standard error). Percentages are of the deployed agent's EUR on the same tests. Calibrated on the baseline runs: see tests/test_score.py::test_decide_noise_calibration.",
   "reps": 3,
   "rule": {
-    "min_train_gain_pct": 3,
-    "min_train_gain_eur": 0,
+    "min_gain_pct": 3,
+    "min_gain_eur": 0,
+    "gain_k": 1.3,
     "max_holdout_drop_pct": 3,
+    "holdout_k": 2,
     "min_public_gain_pct": null,
-    "spread_k": 0,
     "max_new_bad_sales": 0,
     "max_new_penalties": 0,
     "max_new_double_orders": 0

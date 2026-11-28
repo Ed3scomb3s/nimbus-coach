@@ -8,6 +8,8 @@ import pytest
 
 from coach import loop, score
 
+ROOT = Path(__file__).resolve().parent.parent
+
 FIX = Path(__file__).parent / "fixtures"
 
 
@@ -136,14 +138,50 @@ def test_guard_rejects_unknown_tool():
     assert loop.guard({"kind": "tool", "tool": "send_email", "new_text": "x" * 40}, AGENT)
 
 
-def test_decide_spread_rule_rejects_noise():
-    before = _summary(1000, 500)
-    after = _summary(1100, 500)
-    before["totals"]["train"]["eur_per_rep"] = [200, 500, 300]
-    after["totals"]["train"]["eur_per_rep"] = [600, 200, 300]
-    assert loop.decide(before, after)[0]  # default rule: +10 % passes
-    ok, why = loop.decide(before, after, {"spread_k": 1})
+def _per_test(groups: dict[str, list[list[float]]]) -> dict:
+    """A summary with per-test reps: {"train": [[reps of test 1], ...], "holdout": [...]}."""
+    tests, totals = {}, {}
+    for g, rows in groups.items():
+        for i, reps in enumerate(rows):
+            tests[f"{g}-{i}"] = {"group": g, "eur": sum(reps), "eur_per_rep": reps}
+        totals[g] = {"eur": sum(map(sum, rows))}
+    z = {"bad_sales": 0, "penalties": 0, "double_orders": 0}
+    totals["all"] = {"eur": sum(t["eur"] for t in tests.values()), **z}
+    return {"tests": tests, "totals": totals}
+
+
+def test_decide_rejects_a_gain_within_noise():
+    # +10 % overall, but every test swings between 0 and a sale from run to run: that is luck
+    before = _per_test({"train": [[0, 500, 0], [500, 0, 500]], "holdout": [[300, 300, 300]]})
+    after = _per_test({"train": [[500, 0, 500], [0, 500, 130]], "holdout": [[300, 300, 300]]})
+    ok, why = loop.decide(before, after)
     assert not ok and "noise" in why
+
+
+def test_decide_accepts_a_steady_gain_and_tolerates_holdout_noise():
+    before = _per_test({"train": [[0, 0, 0], [300, 300, 300]], "holdout": [[400, 0, 400]]})
+    after = _per_test({"train": [[500, 500, 500], [300, 300, 300]], "holdout": [[0, 400, 400]]})
+    assert loop.decide(before, after)[0]   # holdout -50 % here is one lost run of a coin-flip test
+
+
+def test_decide_rejects_a_clear_holdout_drop():
+    before = _per_test({"train": [[0, 0, 0]], "holdout": [[400, 400, 400], [300, 300, 300]]})
+    after = _per_test({"train": [[900, 900, 900]], "holdout": [[0, 0, 0], [300, 300, 300]]})
+    ok, why = loop.decide(before, after)
+    assert not ok and "holdout" in why
+
+
+def test_decide_noise_calibration():
+    """A/A check on the real baseline: resample each test's own runs as 'before' and 'after' of an
+    agent that did not change. The rule must deploy such a no-op rarely (the old +3 % rule: ~20 %)."""
+    import random
+    base = json.loads((FIX / "baseline_eur.json").read_text())["tests"]
+    rnd, n, deployed = random.Random(7), 400, 0
+    for _ in range(n):
+        draw = lambda: {g: [[rnd.choice(t["eur_per_rep"]) for _ in range(3)] for t in base.values() if t["group"] == g]
+                        for g in ("train", "holdout")}
+        deployed += loop.decide(_per_test(draw()), _per_test(draw()))[0]
+    assert deployed / n <= 0.15, f"a change that does nothing is deployed {deployed / n:.0%} of the time"
 
 
 def test_summary_has_per_rep_totals():

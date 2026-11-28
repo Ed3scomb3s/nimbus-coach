@@ -1,0 +1,165 @@
+{
+ "_note": "Per-test EUR of the starting agent, 3 reps (runs/baseline, 10:43). Used by test_decide_noise_calibration.",
+ "tests": {
+  "P-001": {
+   "group": "train",
+   "eur_per_rep": [
+    0.0,
+    348.0,
+    0.0
+   ]
+  },
+  "P-002": {
+   "group": "train",
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P-003": {
+   "group": "train",
+   "eur_per_rep": [
+    0.0,
+    754.8,
+    799.2
+   ]
+  },
+  "P-004": {
+   "group": "train",
+   "eur_per_rep": [
+    0.0,
+    180.0,
+    180.0
+   ]
+  },
+  "P-005": {
+   "group": "train",
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P-006": {
+   "group": "holdout",
+   "eur_per_rep": [
+    348.0,
+    313.2,
+    348.0
+   ]
+  },
+  "P-007": {
+   "group": "train",
+   "eur_per_rep": [
+    660.0,
+    660.0,
+    594.0
+   ]
+  },
+  "P-008": {
+   "group": "holdout",
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    877.0
+   ]
+  },
+  "P-009": {
+   "group": "train",
+   "eur_per_rep": [
+    816.0,
+    816.0,
+    0.0
+   ]
+  },
+  "P-010": {
+   "group": "train",
+   "eur_per_rep": [
+    504.0,
+    504.0,
+    504.0
+   ]
+  },
+  "P-011": {
+   "group": "holdout",
+   "eur_per_rep": [
+    428.4,
+    0.0,
+    0.0
+   ]
+  },
+  "P-012": {
+   "group": "train",
+   "eur_per_rep": [
+    828.0,
+    828.0,
+    0.0
+   ]
+  },
+  "P-013": {
+   "group": "train",
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P-014": {
+   "group": "holdout",
+   "eur_per_rep": [
+    -200.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P-015": {
+   "group": "train",
+   "eur_per_rep": [
+    828.0,
+    828.0,
+    0.0
+   ]
+  },
+  "P-016": {
+   "group": "train",
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P-017": {
+   "group": "train",
+   "eur_per_rep": [
+    1068.0,
+    1068.0,
+    1068.0
+   ]
+  },
+  "P-018": {
+   "group": "holdout",
+   "eur_per_rep": [
+    504.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P-019": {
+   "group": "holdout",
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P-020": {
+   "group": "train",
+   "eur_per_rep": [
+    594.0,
+    594.0,
+    627.0
+   ]
+  }
+ }
+}
