@@ -174,3 +174,79 @@ def test_leftovers_of_a_dead_round_are_moved_aside_not_reused(tmp_path, monkeypa
     assert left == ["baseline", "v2a-old", "v30-control"] and not (it / "v3").exists()
     assert len(list((runs / ".stale").iterdir())) == 4  # kept, not deleted
     assert loop.clear_leftovers("v3") == []
+
+
+def _repo_pair(tmp_path, monkeypatch):
+    import subprocess
+    for k, v in {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "t",
+                 "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(loop, "log", lambda m: None)
+    run = lambda cwd, *a: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True)  # noqa: E731
+    remote, a, b = tmp_path / "remote.git", tmp_path / "a", tmp_path / "b"
+    run(tmp_path, "init", "-q", "--bare", "-b", "main", str(remote))
+    run(tmp_path, "clone", "-q", str(remote), str(a))
+    (a / "coach").mkdir()
+    q = [{"id": "q7", "status": "open", "answer": None, "evidence": None, "race": {"finalists": 99}},
+         {"id": "q1", "status": "open", "answer": None, "evidence": None}]
+    (a / "coach" / "questions.json").write_text(json.dumps(q, indent=1) + "\n")
+    (a / "coach" / "config.json").write_text(json.dumps({"_note": "n", "targets": {"model": "luna"}}, indent=2) + "\n")
+    (a / "CHANGELOG.md").write_text("# Changelog\n\n## v2\nfirst\n")
+    for f in ("agent/prompt.md", "iterations/state.json", "coach/known_commits.json", "coach/ideas.json"):
+        (a / f).parent.mkdir(exist_ok=True)
+        (a / f).write_text("[]\n")
+    run(a, "add", "-A")
+    run(a, "commit", "-q", "-m", "start")
+    run(a, "push", "-q", "-u", "origin", "main")
+    run(tmp_path, "clone", "-q", str(remote), str(b))
+    return run, remote, a, b
+
+
+def test_a_round_commit_survives_a_moved_remote(tmp_path, monkeypatch):
+    """Round v3 started at b1297fb; meanwhile coach-loop got two pushes (q8 inserted right after q7, an exam file)."""
+    run, remote, a, b = _repo_pair(tmp_path, monkeypatch)
+    qs = json.loads((b / "coach" / "questions.json").read_text())
+    qs.insert(1, {"id": "q8", "status": "open", "answer": None, "evidence": None, "race": {"finalists": 99}})
+    (b / "coach" / "questions.json").write_text(json.dumps(qs, indent=1) + "\n")
+    cfg = json.loads((b / "coach" / "config.json").read_text())
+    cfg["_note"] = "changed by the builder"
+    (b / "coach" / "config.json").write_text(json.dumps(cfg, indent=2) + "\n")
+    (b / "exam.json").write_text("{}")
+    run(b, "add", "-A")
+    run(b, "commit", "-q", "-m", "q8 and an exam")
+    run(b, "push", "-q")
+    # the round settles q7, sets the model target, writes its log
+    qs = json.loads((a / "coach" / "questions.json").read_text())
+    qs[0].update(status="settled", answer="claude-sonnet-5-5", evidence="z +2.4")
+    (a / "coach" / "questions.json").write_text(json.dumps(qs, indent=1) + "\n")
+    cfg = json.loads((a / "coach" / "config.json").read_text())
+    cfg["_note"] = "the round's old note"
+    cfg["targets"]["model"] = "claude-sonnet-5-5"
+    (a / "coach" / "config.json").write_text(json.dumps(cfg, indent=2) + "\n")
+    (a / "CHANGELOG.md").write_text("# Changelog\n\n## v3\nkept\n\n## v2\nfirst\n")
+    (a / "iterations" / "v3").mkdir(parents=True)
+    (a / "iterations" / "v3" / "changelog.md").write_text("kept")
+    seen, real = [], loop.merge_conflict
+    monkeypatch.setattr(loop, "merge_conflict", lambda f, up, me: seen.append(f) or real(f, up, me))
+    loop.git_commit_push("Coach v3: deployed v3a", root=a)
+    assert "coach/config.json" in seen  # a real conflict was met and resolved
+    run(b, "pull", "-q", "--rebase")
+    qs = json.loads((b / "coach" / "questions.json").read_text())
+    assert [q["id"] for q in qs] == ["q7", "q8", "q1"] and qs[0]["status"] == "settled" and qs[1]["status"] == "open"
+    cfg = json.loads((b / "coach" / "config.json").read_text())
+    assert cfg["targets"]["model"] == "claude-sonnet-5-5" and cfg["_note"] == "changed by the builder"
+    assert "## v3" in (b / "CHANGELOG.md").read_text() and (b / "iterations" / "v3" / "changelog.md").exists()
+    assert (b / "exam.json").exists()
+
+
+def test_a_push_that_cannot_rebase_keeps_the_commit_locally(tmp_path, monkeypatch):
+    run, remote, a, b = _repo_pair(tmp_path, monkeypatch)
+    monkeypatch.setattr(loop, "rebase_on_remote", lambda root: False)
+    (b / "x").write_text("1")
+    run(b, "add", "-A")
+    run(b, "commit", "-q", "-m", "moved")
+    run(b, "push", "-q")
+    (a / "CHANGELOG.md").write_text("# Changelog\n\n## v3\nkept\n")
+    loop.git_commit_push("Coach v3", root=a)
+    import subprocess
+    assert "Coach v3" in subprocess.run(["git", "log", "-1", "--format=%s"], cwd=a, capture_output=True, text=True).stdout

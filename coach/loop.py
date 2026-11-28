@@ -666,16 +666,75 @@ def save_round(tag: str, diag: dict, agent: dict, cands: list[dict], entries: li
                                                      indent=1, ensure_ascii=False))
 
 
-def git_commit_push(message: str) -> None:
-    """Commit what the coach writes (CHANGELOG, iterations, agent, known commits, questions, targets), then push."""
+def _git(root: Path, *args: str, **kw) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, **kw)
+
+
+def merge_conflict(path: str, upstream: str, mine: str) -> str:
+    """One file the round wrote that conflicts with the moved remote: keep both sides where they mean different things.
+    questions.json: the remote list (new questions kept) with this round's status/answer/evidence; config.json: the
+    remote file with this round's targets; ideas.json: the remote ideas with this round's statuses; else this round's."""
+    try:
+        up, me = json.loads(upstream), json.loads(mine)
+    except ValueError:
+        return mine
+    if path.endswith("questions.json"):
+        mq = {q["id"]: q for q in me}
+        for q in up:
+            if q["id"] in mq and mq[q["id"]].get("status") != "open":
+                q.update({k: mq[q["id"]].get(k) for k in ("status", "answer", "evidence")})
+        up += [q for q in me if q["id"] not in {x["id"] for x in up}]
+        return json.dumps(up, indent=1, ensure_ascii=False) + "\n"
+    if path.endswith("config.json"):
+        up["targets"] = {**up.get("targets", {}), **me.get("targets", {})}
+        return json.dumps(up, indent=2, ensure_ascii=False) + "\n"
+    if path.endswith("ideas.json"):
+        st = {i["id"]: i.get("status") for i in me}
+        for i in up:
+            if st.get(i["id"]) not in (None, "open"):
+                i["status"] = st[i["id"]]
+        return json.dumps(up, indent=1, ensure_ascii=False) + "\n"
+    return mine
+
+
+def rebase_on_remote(root: Path) -> bool:
+    """Fetch and replay the round's commit on the moved remote; conflicts in the coach's files resolved by merge_conflict.
+    False (and the rebase undone, the commit kept locally) if it cannot."""
+    if _git(root, "fetch", "-q").returncode:
+        return False
+    if _git(root, "rebase", "-q", "@{u}").returncode == 0:
+        return True
+    for _ in range(20):  # one round is one commit; a few steps at most
+        conflicted = [f for f in _git(root, "diff", "--name-only", "--diff-filter=U").stdout.split() if f]
+        for f in conflicted:
+            up = _git(root, "show", f":2:{f}").stdout  # during a rebase, stage 2 is the remote, stage 3 this round
+            me = _git(root, "show", f":3:{f}").stdout
+            (root / f).write_text(merge_conflict(f, up, me))
+            _git(root, "add", f)
+        done = _git(root, "-c", "core.editor=true", "rebase", "--continue")
+        if done.returncode == 0:
+            return True
+        if not _git(root, "diff", "--name-only", "--diff-filter=U").stdout.strip():
+            break
+    _git(root, "rebase", "--abort")
+    return False
+
+
+def git_commit_push(message: str, root: Path | None = None) -> None:
+    """Commit what the coach writes (CHANGELOG, iterations, agent, known commits, questions, targets), then push;
+    if the remote moved meanwhile (another builder, the runner), fetch, rebase and push again: the round's record is kept."""
+    root = root or ROOT
     subprocess.run(["git", "add", "-A", "CHANGELOG.md", "iterations", "agent", "coach/known_commits.json",
-                    "coach/questions.json", "coach/config.json", "coach/ideas.json"], cwd=ROOT, check=True)
+                    "coach/questions.json", "coach/config.json", "coach/ideas.json"], cwd=root, check=True)
     subprocess.run(["git", "commit", "-q", "-m", message + "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"],
-                   cwd=ROOT, check=False)
-    for _ in range(3):
-        if subprocess.run(["git", "push", "-q"], cwd=ROOT).returncode == 0:
+                   cwd=root, check=False)
+    for attempt in range(4):
+        if _git(root, "push", "-q").returncode == 0:
             return
-        time.sleep(10)
+        if not rebase_on_remote(root):
+            log("git rebase on the moved remote failed: the round's commit stays local, retried next round")
+            return
+        log("remote moved: rebased the round's commit on it, pushing again")
     log("git push failed: will retry next round")
 
 
