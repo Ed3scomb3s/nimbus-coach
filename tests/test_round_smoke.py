@@ -12,7 +12,14 @@ def stubbed(tmp_path, monkeypatch):
     agent = loop.hrctl.read_agent()
     short = "You are Pablo from Nimbus Telecom. Ask what the buyer needs first. Quote with price_quote. Ask for the decision.\n"
     calls = {"pushed": [], "shipped": []}
-    questions = loop.QUESTIONS.read_text()
+    qs = json.loads(loop.QUESTIONS.read_text())  # the tests race q7 as it was before round v3 settled it
+    for q in qs:
+        if q["id"] == "q7":
+            q.update(status="open", answer=None, evidence=None)
+            for v in q["variants"]:
+                v.pop("raced", None)
+    qs.sort(key=lambda q: q["id"] != "q7")
+    questions = json.dumps(qs)
     monkeypatch.setattr(loop, "ITER", tmp_path / "iterations")
     monkeypatch.setattr(loop.measure, "RUNS", tmp_path / "runs")  # clear_leftovers must never touch real runs
     monkeypatch.setattr(loop, "STATE", tmp_path / "state.json")

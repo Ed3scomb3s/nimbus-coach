@@ -44,7 +44,7 @@ def test_close_question_settles_and_sets_target(tmp_path, monkeypatch):
     loop.close_question(q1, [win, lose], win, dry_run=False)
     assert next(x for x in json.loads((tmp_path / "q.json").read_text()) if x["id"] == "q1")["status"] == "settled"
     assert json.loads((tmp_path / "c.json").read_text())["targets"]["prompt_words"] == 150
-    assert loop.open_question()["id"] == "q7"  # the model race goes first
+    assert loop.open_question()["id"] == "q8"  # the second model question goes next
 
 
 def test_spend_guard(tmp_path, monkeypatch):
