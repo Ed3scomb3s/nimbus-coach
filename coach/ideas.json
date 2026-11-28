@@ -1,5 +1,21 @@
 [
  {
+  "id": "S1",
+  "kind": "pablo",
+  "source": "the organizers' own scoring runs on our account, checked against the published totals (28 Nov, 12:25)",
+  "status": "open",
+  "idea": "Sell the best package the stated budget allows, not the cheapest that covers the needs. After the needs, ask the monthly budget; recommend the plan that fits under it and at most one extra that answers something the buyer said (mesh for coverage worries, an unlimited line for heavy data, the TV pack for someone who watches TV), with one sentence on what it adds. If the buyer declines the extra, drop it at once and quote the plan alone. Never add an extra the buyer refused.",
+  "test": "One lane: rewrite the recommendation step. Evidence: a sale is valued at 12 x the monthly fee, and the organizers' scorer counted sales at full price with an extra the buyer had not asked for (three scoring runs reproduced to the cent). 5 EUR more per month is 60 EUR per sale."
+ },
+ {
+  "id": "S2",
+  "kind": "pablo",
+  "source": "the organizers' own scoring runs on our account, checked against the published totals (28 Nov, 12:25)",
+  "status": "open",
+  "idea": "Keep the setup fee. Never offer to waive it first; waive it only when the buyer objects to the fee itself or it is the one thing that stops the sale.",
+  "test": "One lane: one sentence in the price step. Evidence: a waived setup fee simply takes 49 EUR off the sale (no penalty, no bonus), and three of the eight counted sales in one scoring run had it waived."
+ },
+ {
   "id": "R6",
   "kind": "pablo",
   "source": "team review of v2's lost calls on public buyers (28 Nov, 12:05)",
