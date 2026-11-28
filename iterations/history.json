@@ -1,0 +1,59 @@
+[
+ {
+  "version": "v1 (starting agent)",
+  "time": "10:43",
+  "label": "baseline",
+  "eur_per_rep": {
+   "public": 6089.87,
+   "practice": 5217.0,
+   "check": 3756.6,
+   "race": 8973.6
+  },
+  "scorecard": {
+   "check": {
+    "a_intro": 1.0,
+    "b_needs_first": 0.074,
+    "c_short_turns": 0.302,
+    "d_quoted_prices": 0.13,
+    "e_terms_fact": 0.653,
+    "f_asks_decision": 0.796,
+    "g_clean_order": 0.774,
+    "h_discount": 0.58,
+    "x_no_push_after_no": 0.931
+   },
+   "race": {
+    "a_intro": 1.0,
+    "b_needs_first": 0.043,
+    "c_short_turns": 0.352,
+    "d_quoted_prices": 0.362,
+    "e_terms_fact": 0.675,
+    "f_asks_decision": 0.783,
+    "g_clean_order": 0.873,
+    "h_discount": 0.647,
+    "x_no_push_after_no": 0.953
+   },
+   "other": {
+    "a_intro": 1.0,
+    "b_needs_first": 0.0,
+    "c_short_turns": 0.0,
+    "d_quoted_prices": 0.0,
+    "e_terms_fact": 0.0,
+    "f_asks_decision": 0.0,
+    "g_clean_order": null,
+    "h_discount": 1.0,
+    "x_no_push_after_no": 1.0
+   },
+   "practice": {
+    "a_intro": 1.0,
+    "b_needs_first": 0.0,
+    "c_short_turns": 0.429,
+    "d_quoted_prices": 0.675,
+    "e_terms_fact": 0.71,
+    "f_asks_decision": 0.763,
+    "g_clean_order": 1.0,
+    "h_discount": 0.743,
+    "x_no_push_after_no": 1.0
+   }
+  }
+ }
+]

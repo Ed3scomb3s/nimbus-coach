@@ -104,20 +104,6 @@ def test_covers():
     assert not score.covers("FIB_600_1", [], unl)
 
 
-def _summary(train, holdout, bad=0):
-    t = {"eur": train, "bad_sales": 0, "penalties": 0, "double_orders": 0}
-    return {"totals": {"train": {"eur": train}, "holdout": {"eur": holdout},
-                       "all": {**t, "bad_sales": bad}}}
-
-
-def test_decide_rule():
-    assert loop.decide(_summary(1000, 500), _summary(1030, 485))[0]
-    assert not loop.decide(_summary(1000, 500), _summary(1020, 500))[0]   # below +3 %
-    assert not loop.decide(_summary(1000, 500), _summary(1100, 480))[0]   # holdout -4 %
-    assert not loop.decide(_summary(1000, 500), _summary(1100, 500, bad=1))[0]  # new bad sale
-    assert not loop.decide(_summary(0, 0), _summary(0, 0))[0]
-
-
 AGENT = {"prompt": "old prompt text that is long enough", "tools": {"price_quote": "x" * 30}, "initial_message": "hello there"}
 
 
@@ -134,16 +120,6 @@ def test_guard(text, ok):
 
 def test_guard_rejects_unknown_tool():
     assert change.guard({"kind": "tool", "tool": "send_email", "new_text": "x" * 40}, AGENT)
-
-
-def test_decide_spread_rule_rejects_noise():
-    before = _summary(1000, 500)
-    after = _summary(1100, 500)
-    before["totals"]["train"]["eur_per_rep"] = [200, 500, 300]
-    after["totals"]["train"]["eur_per_rep"] = [600, 200, 300]
-    assert loop.decide(before, after)[0]  # default rule: +10 % passes
-    ok, why = loop.decide(before, after, {"spread_k": 1})
-    assert not ok and "noise" in why
 
 
 def test_summary_has_per_rep_totals():

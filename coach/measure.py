@@ -204,14 +204,14 @@ def run_jobs(jobs: list[tuple[dict, int]], branch_id: str, outdir: Path, paralle
     return raws
 
 
-def measure(branch: str, reps: int, label: str, which: str = "race") -> dict:
+def measure(branch: str, reps: int, label: str, which: str = "race", parallel: int = 0) -> dict:
     """Run tests x reps on a branch, save every run and the summary under runs/<label>/."""
     branch_id = resolve_branch(branch)
     outdir = RUNS / label
     tests = select(list_tests(branch_id), which)
     jobs = [(t, r) for t in tests for r in range(1, reps + 1)]
     log(f"measure {label}: {len(tests)} tests x {reps} reps on {branch} ({branch_id})")
-    raws = run_jobs(jobs, branch_id, outdir)
+    raws = run_jobs(jobs, branch_id, outdir, parallel)
     return save_summary(raws, label, branch, reps)
 
 
