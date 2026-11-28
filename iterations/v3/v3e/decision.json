@@ -1,0 +1,13 @@
+{
+ "id": "v3e",
+ "target": null,
+ "status": "dropped: calls failed",
+ "reason": "56 of 70 calls errored or timed out; not counted as lost sales",
+ "runs": 0,
+ "branch": "coach/v3e-q7-gemini-3-8-flash-low-1200",
+ "branch_id": "01a221d0-6c49-7d84-a9f7-139317761f31",
+ "pushed": [
+  "model"
+ ],
+ "deploy": null
+}

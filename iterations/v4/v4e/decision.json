@@ -1,0 +1,13 @@
+{
+ "id": "v4e",
+ "target": "d_quoted_prices",
+ "status": "dropped",
+ "reason": "nominated at z +0.93 (70 vs 140 calls) · fresh: z -0.79 (gain -798 EUR per rep, SE 1006; 135 calls vs 139 control calls; fresh calls only, control from the same batches): below 0.8, closed",
+ "runs": 6,
+ "branch": "coach/v4e-package-arithmetic-quote",
+ "branch_id": "01a221e4-8c3c-717c-abae-837de9bc910b",
+ "pushed": [
+  "tool:price_quote"
+ ],
+ "deploy": null
+}

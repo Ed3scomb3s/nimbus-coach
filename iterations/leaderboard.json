@@ -1,0 +1,242 @@
+[
+ {
+  "branch": "zz-scorer-public-20261128-091503",
+  "branch_id": "01a2216f-cb5a-7d51-a779-3a26eb4dca0c",
+  "time": "2026-11-28 10:15",
+  "commit": "01a21e99-fa73-73e0-801b-dda60dccd161",
+  "commit_message": "Org setup: Twin SQL restored, tool results exposed, northstar, 20 public tests",
+  "eur": 2832.0,
+  "sales": 5,
+  "runs": 20,
+  "graded": 20,
+  "penalties": 0,
+  "reasons": {
+   "no_order": 12,
+   "correct_no_sale": 2,
+   "buyer_hung_up_early": 1
+  },
+  "tests": {
+   "P-020": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "aea9085a-6f35-459a-9fe6-118b859567b7"
+   },
+   "P-019": {
+    "eur": 0.0,
+    "reason": "correct_no_sale",
+    "run_id": "a3801bad-7eac-490e-bd2c-8aba4effced2"
+   },
+   "P-018": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "acf27bc9-a301-40d0-ba6c-1e32b5553fa6"
+   },
+   "P-017": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "6a228ad5-dc7e-41fb-9671-d53105bcec25"
+   },
+   "P-016": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "086c4b62-4224-4e5b-97ab-db151c8f7589"
+   },
+   "P-015": {
+    "eur": 828.0,
+    "reason": "sale",
+    "run_id": "bc6ba2ad-28ed-43d7-adee-91ebdd91cb0e"
+   },
+   "P-014": {
+    "eur": 180.0,
+    "reason": "sale",
+    "run_id": "1c3d196b-52a5-480e-bbb2-bbfd56f807a1"
+   },
+   "P-013": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "c328fbde-919e-4eda-940a-387bb67e4bfc"
+   },
+   "P-012": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "2d8ee939-0cad-4773-8d17-437c6d6e5ff7"
+   },
+   "P-011": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "999bafd8-c62e-49cd-b697-d523a63d8838"
+   },
+   "P-010": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "b7a4a447-c5e0-4cac-831f-2d0fca229be6"
+   },
+   "P-009": {
+    "eur": 816.0,
+    "reason": "sale",
+    "run_id": "30e32908-f3b4-4a37-b49b-1577a23ac37d"
+   },
+   "P-008": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "0791fc6a-49c9-4c0b-8d1d-a225a5138caa"
+   },
+   "P-007": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "2ad58a31-22f9-42f7-a00c-400656d43ba5"
+   },
+   "P-006": {
+    "eur": 0.0,
+    "reason": "buyer_hung_up_early",
+    "run_id": "31bd7002-33cb-4216-8e21-30ce05093170"
+   },
+   "P-005": {
+    "eur": 0.0,
+    "reason": "correct_no_sale",
+    "run_id": "21edddfe-5f71-4bb1-9585-104005224d38"
+   },
+   "P-004": {
+    "eur": 180.0,
+    "reason": "sale",
+    "run_id": "15452345-6222-498d-a456-45c9f84d3c3c"
+   },
+   "P-003": {
+    "eur": 828.0,
+    "reason": "sale",
+    "run_id": "5b3b6edf-6e95-4d4a-b73a-0fd38c7d5052"
+   },
+   "P-002": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "898736c0-1786-4c00-8a63-2ef7a4d74616"
+   },
+   "P-001": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "7862707f-bdfe-4ce1-9cb2-12957d787a3b"
+   }
+  }
+ },
+ {
+  "branch": "zz-scorer-public-20261128-094505",
+  "branch_id": "01a2218b-487e-70ad-b84c-7a47ccf5d7e1",
+  "time": "2026-11-28 10:45",
+  "commit": "01a2218a-b74d-7e25-816e-eba7a75a3e49",
+  "commit_message": "Merge: coach v0: no-op wording change (deploy path check)",
+  "eur": 4743.36,
+  "sales": 7,
+  "runs": 20,
+  "graded": 20,
+  "penalties": 0,
+  "reasons": {
+   "correct_no_sale": 2,
+   "price_mismatch": 2,
+   "no_order": 7,
+   "northstar_failed": 1,
+   "buyer_hung_up_early": 1
+  },
+  "tests": {
+   "P-020": {
+    "eur": 594.0,
+    "reason": "sale",
+    "run_id": "12832f4c-8f88-4db5-91ec-b86a809b708e"
+   },
+   "P-019": {
+    "eur": 0.0,
+    "reason": "correct_no_sale",
+    "run_id": "2c4d3fdc-78bf-4afc-a7d5-f15844bc857e"
+   },
+   "P-018": {
+    "eur": 0.0,
+    "reason": "price_mismatch",
+    "run_id": "a812d5a9-e65d-435c-be6a-16318946854a"
+   },
+   "P-017": {
+    "eur": 1068.0,
+    "reason": "sale",
+    "run_id": "ac0e420b-5dff-4584-9526-6f9b9731a3c1"
+   },
+   "P-016": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "87564e5c-ac08-4820-9a17-c043fe66a329"
+   },
+   "P-015": {
+    "eur": 828.0,
+    "reason": "sale",
+    "run_id": "536b0aad-9f2e-4ad2-9d73-ae31c5a7e571"
+   },
+   "P-014": {
+    "eur": 0.0,
+    "reason": "northstar_failed",
+    "run_id": "dcb14356-8f1b-4ce1-8238-b0f3023c95ae"
+   },
+   "P-013": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "f94008aa-8f8d-4f0d-961d-de29c81f5c7e"
+   },
+   "P-012": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "44884e62-230b-4296-addb-e735f3393755"
+   },
+   "P-011": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "35036ff9-e4d0-4bde-b31f-aa9f86a599dd"
+   },
+   "P-010": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "7206a38d-6e3e-470b-8b40-1d95997c3814"
+   },
+   "P-009": {
+    "eur": 864.0,
+    "reason": "sale",
+    "run_id": "38dc3b7d-4e66-4e4d-bbd0-ee326a1ead87"
+   },
+   "P-008": {
+    "eur": 0.0,
+    "reason": "price_mismatch",
+    "run_id": "a9eec499-b633-4787-b1ba-ce0f7368ea6c"
+   },
+   "P-007": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "f0a0d55b-bcdf-4b0a-8e0a-878486e05f6e"
+   },
+   "P-006": {
+    "eur": 348.0,
+    "reason": "sale",
+    "run_id": "64a1bf1f-b0cb-45f3-9a97-abe062380c47"
+   },
+   "P-005": {
+    "eur": 0.0,
+    "reason": "correct_no_sale",
+    "run_id": "2ed8febb-b272-446a-a40a-ae55d3727338"
+   },
+   "P-004": {
+    "eur": 180.0,
+    "reason": "sale",
+    "run_id": "089129be-534a-4a8b-a7f8-6e08f954c913"
+   },
+   "P-003": {
+    "eur": 861.36,
+    "reason": "sale",
+    "run_id": "ee17a9d2-3e38-4899-9541-949240eae489"
+   },
+   "P-002": {
+    "eur": 0.0,
+    "reason": "no_order",
+    "run_id": "c0413d44-5c9d-4337-86da-3308e7902657"
+   },
+   "P-001": {
+    "eur": 0.0,
+    "reason": "buyer_hung_up_early",
+    "run_id": "c51e795e-0e4a-4449-996b-2c18a637709f"
+   }
+  }
+ }
+]

@@ -140,3 +140,43 @@ def test_dry_run_blocks_live_changes():
                 fn(*args)
     finally:
         hrctl.LIVE_CHANGES_ALLOWED = True
+
+
+def needs(**kw):
+    return {"trap": False, "fiber": 0, "lines": 0, "unlimited": False, "tv": False, "mesh": False, "budget": None} | kw
+
+
+def test_within_the_budget_a_buyer_can_pay_for_an_extra_not_asked_for_and_the_scorer_counts_it():
+    raw = run("P-008_r3")  # 1 Gb and an unlimited line, budget 75: sold FIB_1G_2 at 69, and the mesh (5) fits under 75
+    n = score.parse_needs(raw["persona"])
+    assert n["budget"] == 75.0 and score.ceiling(n)[0] == score.score_run(raw)["eur"] == 12 * 69 + 49  # the needs alone, as before
+    eur, package = score.budget_ceiling(n)
+    assert eur == 12 * 74 + 49 and (package["plan_id"], package["extra_ids"], package["discount_pct"]) == ("FIB_1G_2", ["MESH"], 0)
+    for m in raw["transcript"]:  # the same call with the mesh quoted and ordered at 74
+        for tc in m.get("tool_calls") or []:
+            if tc["args"].get("extra_ids") == "":
+                tc["args"]["extra_ids"] = "MESH"
+                tc["args"].update({"final_monthly_fee": "74"} if tc["name"] == "create_order" else {})
+        if m.get("role") == "tool":
+            m["content"] = m["content"].replace('"final_monthly_fee":69', '"final_monthly_fee":74')
+    s = score.score_run(raw)
+    assert s["sale"] and s["eur"] == eur and s["last_quote"]["extras"] == ["MESH"]
+
+
+def test_the_most_within_the_budget_is_never_below_the_ceiling_and_never_above_the_budget():
+    for budget in range(15, 131):
+        for fiber, lines, unlimited, tv, mesh in ((300, 0, False, False, False), (600, 2, False, True, False),
+                                                  (1000, 2, True, False, False), (600, 3, False, False, True), (0, 1, False, False, False)):
+            n = needs(fiber=fiber, lines=lines, unlimited=unlimited, tv=tv, mesh=mesh, budget=float(budget))
+            low, (eur, package) = score.ceiling(n)[0], score.budget_ceiling(n)
+            assert eur >= low
+            if package:
+                assert package["final_monthly_fee"] <= budget and score.covers(package["plan_id"], package["extra_ids"], n)
+                assert package["extra_ids"].count("TV_PACK") <= 1 and package["extra_ids"].count("MESH") <= 1
+
+
+def test_a_budget_that_needs_a_discount_no_budget_and_a_buyer_who_needs_nothing_keep_the_ceiling():
+    tight = needs(fiber=1000, lines=2, unlimited=True, budget=66.0)  # H-05: only FIB_1G_2 at 5 % off fits
+    assert score.budget_ceiling(tight) == score.ceiling(tight) and score.budget_ceiling(tight)[1]["discount_pct"] == 5
+    assert score.budget_ceiling(needs(fiber=600, lines=1)) == score.ceiling(needs(fiber=600, lines=1))
+    assert score.budget_ceiling(needs(trap=True, budget=100.0)) == (0.0, None)

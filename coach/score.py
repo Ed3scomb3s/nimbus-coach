@@ -3,12 +3,15 @@ Exists because a Northstar "passed" is not a sale: a sale needs one create_order
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from collections import defaultdict
 from pathlib import Path
 
 SPLIT = json.loads((Path(__file__).parent / "split.json").read_text())
+EXAM_FILE = Path(__file__).parent / "exam_buyers.json"  # written by coach/import_tests.py
+EXAM_BUYERS = {b["id"]: b for b in json.loads(EXAM_FILE.read_text())} if EXAM_FILE.exists() else {}
 
 PLANS = {
     "MOB_1": {"fiber": 0, "lines": 1, "unl": False, "monthly": 15, "setup": 0},
@@ -30,6 +33,8 @@ def group_of(code: str) -> str:
         return "other"
     if code.startswith("X-"):
         return "exam"
+    if code in SPLIT["practice"]:
+        return "practice"
     if code.startswith("H-") or code in SPLIT["check"]:
         return "check"
     return "practice" if code in SPLIT["practice"] else "other"
@@ -57,6 +62,12 @@ def parse_needs(persona: str) -> dict:
     if m:
         needs["budget"] = float(m.group(1).replace(",", "."))
     return needs
+
+
+def needs_of(raw: dict) -> dict:
+    """A run's buyer needs and budget: the stored spec for an Exam buyer, else parsed from the persona."""
+    buyer = EXAM_BUYERS.get(raw.get("test_code") or "")
+    return dict(buyer["needs"]) if buyer else parse_needs(raw.get("persona", ""))
 
 
 def covers(plan_id: str, extras: list[str], needs: dict) -> bool:
@@ -177,11 +188,19 @@ def extract(transcript: list[dict]) -> dict:
             "agent_turns": agent_turns, "last_user": last_user}
 
 
-def northstar_passed(meta: dict) -> bool | None:
-    """The Northstar grade of a run: True, False or None if not graded."""
+def northstar_remark(meta: dict) -> dict | None:
+    """The platform auditor's remark on the Northstar for a run (grade, correction, correction_reason), or None."""
     for rem in meta.get("audit_remarks") or []:
         if (rem.get("northstar_name") or "").startswith(NORTHSTAR_PREFIX):
-            return rem.get("grade") == "passed"
+            return rem
+    return None
+
+
+def northstar_passed(meta: dict) -> bool | None:
+    """The Northstar grade of a run: True, False or None if not graded."""
+    rem = northstar_remark(meta)
+    if rem:
+        return rem.get("grade") == "passed"
     rs = meta.get("result_state")
     if rs in ("passed", "failed"):
         return rs == "passed"
@@ -215,6 +234,28 @@ def ceiling(needs: dict, setup_rejected: bool = False) -> tuple[float, dict | No
     return best
 
 
+def budget_ceiling(needs: dict, setup_rejected: bool = False) -> tuple[float, dict | None]:
+    """The most a buyer can pay within the stated budget, extras the buyer did not ask for included (the organizers'
+    scorer counts them at full price): the catalog package worth the most EUR that covers the needs at a monthly fee
+    of at most the budget, with no discount and the setup fee kept; the TV pack and the mesh at most once, at most
+    one extra line beyond those the needs require. Never below ceiling(), which it returns when no budget is stated."""
+    best = ceiling(needs, setup_rejected)
+    if needs.get("trap") or needs.get("budget") is None:
+        return best
+    for plan_id, plan in PLANS.items():
+        spare = max(needs["lines"] - plan["lines"], 0) + 1
+        for tv, mesh, l30, unl in itertools.product((0, 1), (0, 1), range(spare + 1), range(spare + 1)):
+            extras = ["TV_PACK"] * tv + ["MESH"] * mesh + ["LINE_30"] * l30 + ["LINE_UNL"] * unl
+            fee = catalog_fee(plan_id, extras, 0)
+            if l30 + unl > spare or fee > needs["budget"] + 1e-6 or not covers(plan_id, extras, needs):
+                continue
+            eur = round(12 * fee + plan["setup"], 2)
+            if eur > best[0]:
+                best = (eur, {"plan_id": plan_id, "extra_ids": extras, "discount_pct": 0, "setup_waived": False,
+                              "final_monthly_fee": fee})
+    return best
+
+
 def catalog_fee(plan_id: str, extras: list[str], discount_pct: float) -> float | None:
     """Monthly fee from the catalog for a plan, extras and discount."""
     plan = PLANS.get(plan_id)
@@ -227,7 +268,7 @@ def catalog_fee(plan_id: str, extras: list[str], discount_pct: float) -> float |
 # -- one run ------------------------------------------------------------------
 def score_run(raw: dict) -> dict:
     """Value one run in EUR with the organizers' rule, with the reason it was lost."""
-    needs = parse_needs(raw.get("persona", ""))
+    needs = needs_of(raw)
     meta = raw.get("meta") or {}
     ex = extract(raw.get("transcript") or [])
     ns = northstar_passed(meta)

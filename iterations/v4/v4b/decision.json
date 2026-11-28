@@ -1,0 +1,13 @@
+{
+ "id": "v4b",
+ "target": null,
+ "status": "out in heat 1",
+ "reason": "z -0.67 (gain -845 EUR per rep, SE 1256; 70 calls vs 140 control calls; control: 140 fresh calls (bench moved, z -2.32 against 350 saved)): z below 0",
+ "runs": 0,
+ "branch": "coach/v4b-q8-gpt-6-1-sol-medium",
+ "branch_id": "01a221e4-701c-70e3-a52e-623d8655bd66",
+ "pushed": [
+  "model"
+ ],
+ "deploy": null
+}

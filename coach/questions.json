@@ -26,16 +26,128 @@
     "instruction": "Same prompt, tools and opening line; Pablo played by gemini-3.8-flash-low."
    }
   ],
+  "status": "settled",
+  "answer": "no variant beat the current agent",
+  "evidence": "claude-sonnet-5-5: out in heat 1, practice: 18/32 sales, 5989 EUR per rep (5989 / 5989), answer median 5.06 s (p90 9.9 s); claude-opus-5-5: dropped, race: 120/210 sales, 12379 EUR per rep (11975.6 / 14190.8 / 10091.6 / 11244.6 / 14607 / 12163.8), answer median 6.66 s (p90 11.48 s); claude-haiku-5-5: dropped, practice: 18/32 sales, 6315 EUR per rep (7226 / 5404.6), answer median 4.36 s (p90 8.98 s); gpt-6.1-sol: dropped: calls failed, practice: 0/32 sales, 0 EUR per rep (0 / 0); gemini-3.8-flash-low: dropped: calls failed, practice: 0/32 sales, 0 EUR per rep (0 / 0), answer median 3.32 s (p90 4.2 s)",
+  "race": {
+   "finalists": 99
+  }
+ },
+ {
+  "id": "q9",
+  "question": "How should Pablo answer a question or an objection the catalog does not fully answer?",
+  "target": "objection_answer",
+  "variants": [],
+  "status": "open",
+  "answer": null,
+  "evidence": null,
+  "seeded": [
+   {
+    "value": "a concrete argument, then ask for the decision",
+    "branch_id": "01a2221a-ad2b-7142-8981-f36d8f9d5fe5",
+    "source": "the team, from the practice buyers' own instructions and the live agent's lost calls (HappyRobot branch seed/concrete-argument-1321, commit 01a2221a-ad32-7a36-b712-10b8948bf8bb)",
+    "evidence": "7 of the 14 public practice buyers are told to buy only if 'the agent answers the objection with a concrete argument'; the live agent's reply 'I cannot confirm that, is it decisive?' or a callback offer is in 67 of 120 lost practice calls and 5 of 193 won ones"
+   },
+   {
+    "value": "a concrete argument, plus one more attempt after a no",
+    "branch_id": "01a2221a-f544-7ffc-929a-589b1e85eb29",
+    "source": "the team, same read (HappyRobot branch seed/concrete-argument-one-more-try-1321, commit 01a2221a-f546-7445-8233-371d0781a067)",
+    "evidence": "in 117 of 120 lost practice calls the agent itself ended the call right after the buyer's first refusal; the buyers are told to leave only after two pushes"
+   }
+  ],
+  "race": {
+   "candidates_per_round": 2,
+   "heat1_reps": 3,
+   "add_reps": [
+    6,
+    4
+   ]
+  }
+ },
+ {
+  "id": "q4",
+  "question": "When should Pablo give a discount?",
+  "target": "discount_style",
+  "variants": [
+   {
+    "value": "only if the budget requires it",
+    "instruction": "No discount unless the stated budget requires one; then the smallest step that fits."
+   },
+   {
+    "value": "small discount to close",
+    "instruction": "Offer a small discount (5 %) to help the customer decide, never above 15 %."
+   }
+  ],
+  "status": "open",
+  "answer": null,
+  "evidence": null,
+  "seeded": [
+   {
+    "value": "compare cheaper packages before any discount",
+    "branch_id": "01a221d3-b7c6-704a-a175-032c9f6a89dd",
+    "source": "a teammate's explorer (HappyRobot branch miguel/explore-1159-e2-compare-before-discount, commit 01a221d3-b7ca-7b1a-8037-a32a99336fc8)",
+    "evidence": "the explorer's own measurement, checked here by the race: 35 buyers x 3 beside the live agent, 10,236 -> 12,684 EUR per run"
+   },
+   {
+    "value": "full price upfront",
+    "branch_id": "01a221d3-c3b2-731e-bab8-c9b0854a059e",
+    "source": "a teammate's explorer (HappyRobot branch miguel/explore-1159-e3-full-price-upfront, commit 01a221d3-c3b6-7596-8c75-8fe32725b5a8)",
+    "evidence": "the explorer's own measurement: +14 % from one run, unconfirmed"
+   }
+  ]
+ },
+ {
+  "id": "q8",
+  "question": "Which other GPT model should play Pablo (live prompt unchanged; control = the live agent in the same batch)?",
+  "target": "model",
+  "requires": "allow_model_change",
+  "variants": [
+   {
+    "value": "gpt-5.6-terra",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-5.6-terra.",
+    "raced": "v4a: gpt-5.6-terra: dropped, race: 112/197 sales, 12056 EUR per rep (11921.4 / 11914.2 / 14839.8 / 10271.6 / 12838.2 / 10551.2), answer median 3.32 s (p90 6.2 s)"
+   },
+   {
+    "value": "gpt-6.1-sol-medium",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-medium.",
+    "raced": "v4b: gpt-6.1-sol-medium: out in heat 1, practice: 18/32 sales, 5482 EUR per rep (6460 / 4503.6), answer median 5.14 s (p90 8.83 s)"
+   },
+   {
+    "value": "gpt-6.1-terra-medium",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-terra-medium."
+   },
+   {
+    "value": "gpt-5.6-luna-high",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-5.6-luna-high."
+   },
+   {
+    "value": "gpt-6-astra-medium",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-astra-medium."
+   },
+   {
+    "value": "gpt-6.1-sol-high",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-high."
+   },
+   {
+    "value": "gpt-6-luna-medium",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-luna-medium."
+   },
+   {
+    "value": "gpt-6-astra",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-astra."
+   },
+   {
+    "value": "gpt-6.1-sol-low",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-low."
+   }
+  ],
   "status": "open",
   "answer": null,
   "evidence": null,
   "race": {
-   "control": true,
-   "heat2_max": 99,
-   "reps": [
-    5
-   ]
-  }
+   "finalists": 99
+  },
+  "_note": "12:10 probe, one call each on P-001 and H-03: all five answer normally. gpt-6.1-sol without an effort suffix answered nothing in round v3; gpt-6.1-terra also answers but was not asked for. 12:16: the platform's model list (116 names, read from the prompt node's schema) has no 6.2 model; the newest GPT options are gpt-6.1-sol, gpt-6.1-terra, gpt-6-astra, gpt-6-luna and gpt-6-sol, each with effort levels. Added gpt-6.1-terra-medium, gpt-5.6-luna-high (the live model with more thinking), gpt-6.1-sol-high and gpt-6-luna-medium."
  },
  {
   "id": "q1",
@@ -101,24 +213,6 @@
    {
     "value": "best within budget",
     "instruction": "Pablo asks the budget and offers the best plan that fits the budget the customer states."
-   }
-  ],
-  "status": "open",
-  "answer": null,
-  "evidence": null
- },
- {
-  "id": "q4",
-  "question": "When should Pablo give a discount?",
-  "target": "discount_style",
-  "variants": [
-   {
-    "value": "only if the budget requires it",
-    "instruction": "No discount unless the stated budget requires one; then the smallest step that fits."
-   },
-   {
-    "value": "small discount to close",
-    "instruction": "Offer a small discount (5 %) to help the customer decide, never above 15 %."
    }
   ],
   "status": "open",

@@ -2,6 +2,65 @@
 
 One entry per candidate the coach tried, newest first, written by `coach/loop.py`. The merged candidate of a round gets the full entry (evidence counted with run ids, the exact change, EUR and scorecard before -> after over N runs, regressions); the others get two lines with the reason; experiment rounds also get the answer to their question. Diffs and score tables with run ids are in `iterations/vN/`.
 
+
+
+## 13:41 · deployed by hand, a rule fix: the maximum discount is 10 %, not 15 %
+why: the organizers' market update (13:40): a competitor sells Fiber 600 with 2 lines at 45 EUR, Nimbus drops that plan from 55 to 49 EUR and lowers the maximum discount from 15 % to 10 %. The live prompt told Pablo 'never more than 15 %': from now on a 15 % discount is above the policy and costs a penalty.
+change: prompt, Step 4.3: 'offer a 5 % discount, then 10 %, never more than 15 %, using the smallest step that fits their budget' -> 'offer a 5 % discount, then 10 %, never more than 10 %, using the smallest step that fits their budget or beats a competitor's price they named'. Nothing else.
+how: branch fix/max-discount-10, pull request 01a2222c-5987-7310-bec5-e5b8519ce0e1, merged 13:41:06, live commit 01a2222c-6b6a-74cb-981f-14805b63c631 (deployment checked: head = live, published). No race: it follows a rule change and could not wait 25 minutes. Round v5 (question q9) was stopped at the same time: its calls were made on this morning's catalog and are not comparable with calls made after 13:40; its first heat stays in the log (v5a z -0.46 on 104 calls, v5b z +0.56 on 102 calls) and both lanes race again on the new market.
+
+## 13:20 · by hand, no change to the agent: tool settings restored on development-branch
+why: at 13:15 the coach's watchdog stopped the loop: development-branch had 2 uncommitted edits made in the HappyRobot editor. They made `plan_id` and `discount_pct` optional on `create_order` and set an empty example on `price_quote`'s `plan_id`. Tool parameters are not ours to change (README, section 6), so the team put both tools back to the deployed values by hand and committed that (commit 01a221c1-194d-7f4b-ae61-8782e2dc4921, checked node by node against the commit deployed since 11:46: prompt, opening line, tool names, descriptions, parameter names and required flags are equal; the one trace left is an empty example string on `price_quote`'s `plan_id`, which the platform keeps once set). Round v5 was stopped after its first heat and is not recorded; its lanes race again later.
+
+## v4 · 12:54 · experiment: experiment q8: Which other GPT model should play Pablo (live prompt unchanged; control = the live agent in the same batch)? · diagnosis: About 3,400 of the 5,000 EUR left per rep is lost when a buyer asks for something Pablo cannot confirm (TV channels, mesh coverage, install guarantee, router) and Pablo, as Step 3 tells him to, asks whether it is decisive and offers a callback, dropping the feature or not buying; next comes H-05, where he falls back to a list price above the buyer's stated cap.
+answer: q8 continues: none of these beat the current agent (gpt-5.6-terra: dropped, race: 112/197 sales, 12056 EUR per rep (11921.4 / 11914.2 / 14839.8 / 10271.6 / 12838.2 / 10551.2), answer median 3.32 s (p90 6.2 s); gpt-6.1-sol-medium: out in heat 1, practice: 18/32 sales, 5482 EUR per rep (6460 / 4503.6), answer median 5.14 s (p90 8.83 s)); left for later rounds: gpt-6.1-terra-medium, gpt-5.6-luna-high, gpt-6-astra-medium, gpt-6.1-sol-high, gpt-6-luna-medium, gpt-6-astra, gpt-6.1-sol-low
+
+## v4a · 12:54 · dropped: full agent (experiment): q8 = gpt-5.6-terra: model gpt-5.6-terra, same prompt
+why: nominated at z +1.22 (70 vs 140 calls) · fresh: z -0.03 (gain -30 EUR per rep, SE 954; 138 calls vs 139 control calls; fresh calls only, control from the same batches): below 0.8, closed
+answer time: median 3.32 s, p90 6.2 s
+
+## v4b · 12:54 · out in heat 1: full agent (experiment): q8 = gpt-6.1-sol-medium: model gpt-6.1-sol-medium, same prompt
+why: z -0.67 (gain -845 EUR per rep, SE 1256; 70 calls vs 140 control calls; control: 140 fresh calls (bench moved, z -2.32 against 350 saved)): z below 0
+answer time: median 5.14 s, p90 8.83 s
+
+## v4c · 12:54 · dropped: prompt section 'Step 3 · Questions: answer with these facts': Step 3: replaced 'ask whether it decides things, then offer the plan without the extra or a callback' with fact first, the unknown in one sentence, one ask for the decision on the confirmed terms, and a callback only on the buyer's request; the fact list is shortened (seen in a won and a lost call of the same buyer)
+why: nominated at z +1.98 (70 vs 140 calls) · fresh: z -0.39 (gain -391 EUR per rep, SE 1013; 136 calls vs 139 control calls; fresh calls only, control from the same batches): below 0.8, closed
+answer time: median 4.67 s, p90 6.69 s
+
+## v4d · 12:54 · out in heat 1: prompt section 'Step 4 · Price objections (go only as far as needed, in this order)': Step 4: replaced the 5-then-10 spoken ladder with the smallest step that reaches the buyer's stated total, with the 12-month fee and month-13 list price in one sentence, and a rule never to fall back to a price above the buyer's cap; section shortened
+why: z +0.80 (gain +1046 EUR per rep, SE 1303; 70 calls vs 140 control calls; control: 140 fresh calls (bench moved, z -2.32 against 350 saved)): not in the best 2
+answer time: median 4.29 s, p90 6.9 s
+
+## v4e · 12:54 · dropped: tool description of price_quote: price_quote description: replaced 'applying the available discount' with package arithmetic (count included lines, add only the missing ones, cover every need), quote before any spoken price, and an explicit discount of 0/5/10/15
+why: nominated at z +0.93 (70 vs 140 calls) · fresh: z -0.79 (gain -798 EUR per rep, SE 1006; 135 calls vs 139 control calls; fresh calls only, control from the same batches): below 0.8, closed
+answer time: median 4.36 s, p90 6.61 s
+
+## v4f · 12:54 · out in heat 1: whole prompt (shorter): Whole prompt rewritten to roughly half its length, same five steps and same behaviours, nothing added
+why: z -0.57 (gain -726 EUR per rep, SE 1270; 70 calls vs 140 control calls; control: 140 fresh calls (bench moved, z -2.32 against 350 saved)): z below 0
+answer time: median 3.35 s, p90 6.75 s
+
+## v3 · 12:11 · experiment: experiment q7: Which model should play Pablo (live v2 prompt unchanged; control gpt-5.6-luna in the same batch)?
+answer: q7 settled: no variant beat the current agent (claude-sonnet-5-5: out in heat 1, practice: 18/32 sales, 5989 EUR per rep (5989 / 5989), answer median 5.06 s (p90 9.9 s); claude-opus-5-5: dropped, race: 120/210 sales, 12379 EUR per rep (11975.6 / 14190.8 / 10091.6 / 11244.6 / 14607 / 12163.8), answer median 6.66 s (p90 11.48 s); claude-haiku-5-5: dropped, practice: 18/32 sales, 6315 EUR per rep (7226 / 5404.6), answer median 4.36 s (p90 8.98 s); gpt-6.1-sol: dropped: calls failed, practice: 0/32 sales, 0 EUR per rep (0 / 0); gemini-3.8-flash-low: dropped: calls failed, practice: 0/32 sales, 0 EUR per rep (0 / 0), answer median 3.32 s (p90 4.2 s))
+
+## v3a · 12:11 · out in heat 1: full agent (experiment): q7 = claude-sonnet-5-5: model claude-sonnet-5-5, same prompt
+why: z -1.27 (gain -1361 EUR per rep, SE 1073; 70 calls vs 210 control calls; control: 210 fresh calls): z below 0
+answer time: median 5.06 s, p90 9.9 s
+
+## v3b · 12:11 · dropped: full agent (experiment): q7 = claude-opus-5-5: model claude-opus-5-5, same prompt
+why: z +0.28 (gain +186 EUR per rep, SE 675; 210 calls vs 350 control calls; control: 350 fresh calls): below 0.8
+answer time: median 6.66 s, p90 11.48 s
+
+## v3c · 12:11 · dropped: full agent (experiment): q7 = claude-haiku-5-5: model claude-haiku-5-5, same prompt
+why: z -2.02 (gain -2171 EUR per rep, SE 1073; 70 calls vs 210 control calls; control: 210 fresh calls): check buyers down, z -2.55
+answer time: median 4.36 s, p90 8.98 s
+
+## v3d · 12:11 · dropped: calls failed: full agent (experiment): q7 = gpt-6.1-sol: model gpt-6.1-sol, same prompt
+why: 70 of 70 calls errored or timed out; not counted as lost sales
+
+## v3e · 12:11 · dropped: calls failed: full agent (experiment): q7 = gemini-3.8-flash-low: model gemini-3.8-flash-low, same prompt
+why: 56 of 70 calls errored or timed out; not counted as lost sales
+answer time: median 3.32 s, p90 4.2 s
+
 ## v2 · 11:47 · deployed
 made by:  seeded lane from explorer round explore-1111 (a teammate's run of the coach's explorer) (round v2, best of 1 candidates)
 evidence: (the seeded lane's own diagnosis, checked against our runs only through the measurement below) Of 21 lost practice runs of the starting agent, 9 ended on commitment, fee or price-guarantee questions answered in the company docs (P-007 r3, P-009 r2, P-010 r2-r3, P-016 r1-r3, P-017 r2, P-020 r1); 4 failed the Northstar at the close (orders on a 'just to confirm' question: P-004 r3, P-012 r1, P-015 r1; an unrequested 10% after a yes at list price: P-007 r1); a 10% discount was the first answer to price pushback in P-001 r2-r3 and P-020 r1. Scorecard of the starting agent: needs asked first in 4% of calls, short turns 35%, quoted prices 36%.

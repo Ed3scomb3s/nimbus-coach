@@ -1,0 +1,13 @@
+{
+ "id": "v3a",
+ "target": null,
+ "status": "out in heat 1",
+ "reason": "z -1.27 (gain -1361 EUR per rep, SE 1073; 70 calls vs 210 control calls; control: 210 fresh calls): z below 0",
+ "runs": 0,
+ "branch": "coach/v3a-q7-claude-sonnet-5-5-1200",
+ "branch_id": "01a221d0-3be4-7451-ade6-f58809cb24f6",
+ "pushed": [
+  "model"
+ ],
+ "deploy": null
+}

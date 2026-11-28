@@ -12,12 +12,13 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from coach import change as unit
-from coach import hr, hrctl, measure, score, scorecard, spend
+from coach import contrast, hr, hrctl, measure, rule, score, scorecard, spend
 from coach.measure import log
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,9 +63,10 @@ def save_state(st: dict) -> None:
     STATE.write_text(json.dumps(st, indent=2, ensure_ascii=False) + "\n")
 
 
-def load_raws(label: str) -> list[dict]:
-    """All saved raw runs of a measurement."""
-    return [json.loads(p.read_text()) for p in sorted((measure.RUNS / label).glob("*_r*.json"))]
+def load_raws(label: str, after: int = 0) -> list[dict]:
+    """Saved calls of a label; with `after`, only reps above it (the calls made after a lane was nominated)."""
+    raws = [json.loads(p.read_text()) for p in sorted((measure.RUNS / label).glob("*_r*.json"))]
+    return [r for r in raws if int(r.get("rep") or 0) > after] if after else raws
 
 
 # -- evidence for Claude --------------------------------------------------------
@@ -89,7 +91,11 @@ def evidence(label: str, max_lost: int = 18, max_won: int = 2) -> str:
 # -- Claude -------------------------------------------------------------------
 def ask_claude(prompt: str) -> dict:
     """Run claude -p headless (billed to ANTHROPIC_API_KEY when set) and parse the JSON object it returns."""
-    cmd = ["claude", "-p", "--output-format", "json", "--model", MODEL, "--max-turns", "1"]
+    # No tools, no MCP servers, no personal or project settings: the answer depends on the prompt alone, and a
+    # call does not carry (or pay for) the settings of whoever runs the coach.
+    cmd = ["claude", "-p", "--output-format", "json", "--model", MODEL, "--max-turns", "1", "--tools", "",
+           "--strict-mcp-config", "--safe-mode", "--no-session-persistence",
+           "--system-prompt", "You answer with one JSON object and nothing else. You have no tools."]
     for attempt in range(3):
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=ROOT, timeout=900)
         try:
@@ -97,7 +103,7 @@ def ask_claude(prompt: str) -> dict:
             text = out.get("result") or ""
             m = re.search(r"\{.*\}", text, re.S)
             if out.get("is_error") or not m:
-                raise ValueError(f"no JSON in answer: {text[:300]}")
+                raise ValueError(f"no JSON in answer ({out.get('subtype')}): {text[:300]}")
             ans = json.loads(m.group(0))
             spend.add(out.get("total_cost_usd") or 0, f"claude -p {MODEL}")
             return ans
@@ -124,15 +130,21 @@ def context(st: dict, agent: dict, deployed: dict, reality: str) -> str:
         "## Ideas backlog (untried ideas from research; name the id in idea_id if a candidate uses one)\n" + open_ideas(),
         "## Practice group now\n" + score_line(deployed, "practice") + "\nScorecard: " +
         ", ".join(f"{k} {v['rate']:.0%}" for k, v in sc.items() if v["rate"] is not None),
+        contrast.for_diagnosis([st["deployed_label"], *st.get("control_labels", [])]),  # the live agent's practice calls
         "## Practice runs\n" + evidence(deployed["label"]),
     ])
+
+
+MODEL_ONLY = {"R7": "claude"}  # an idea written for one family of models is offered only while that family plays Pablo
 
 
 def open_ideas() -> str:
     """Untried ideas about Pablo from coach/ideas.json, one per line (coach and measurement ideas are for us)."""
     ideas = json.loads(IDEAS.read_text()) if IDEAS.exists() else []
+    live_model = CONFIG["targets"].get("model") or ""  # set when a model race is won; the starting model is not Claude
     return "\n".join(f"- {i['id']} ({i.get('kind', '')}): {i['idea']} · test: {i.get('test', '')}"
-                     for i in ideas if i.get("status", "open") == "open" and i.get("kind") == "pablo") or "- none"
+                     for i in ideas if i.get("status", "open") == "open" and i.get("kind") == "pablo"
+                     and live_model.startswith(MODEL_ONLY.get(i["id"], ""))) or "- none"
 
 
 def mark_ideas(cands: list[dict], tag: str) -> None:
@@ -163,7 +175,7 @@ def write_variant(ctx: str, question: dict, variant: dict) -> dict:
 def open_question(allow: bool = True) -> dict | None:
     """The first open experiment question that can run (q7 needs allow_model_change)."""
     for q in json.loads(QUESTIONS.read_text()):
-        if q["status"] == "open" and q["variants"] and CONFIG.get(q.get("requires", ""), True) and allow:
+        if q["status"] == "open" and (q["variants"] or q.get("seeded")) and CONFIG.get(q.get("requires", ""), True) and allow:
             return q
     return None
 
@@ -239,81 +251,9 @@ def comparable(before: dict, after: dict) -> tuple[dict, dict]:
             measure.summarize(a, after["label"], after["branch"], after["reps"]))
 
 
-# -- decisions ----------------------------------------------------------------------
-def heat1(before: dict, after: dict, target: str | None) -> tuple[bool, str]:
-    """Practice, 2 reps: out only if the target check did not move up, or another check fell by heat1_max_other_drop
-    or more with at least heat1_min_answered applicable runs on each side. target None = experiment lane."""
-    rb, _ = rate(before, "practice", target) if target else (None, 0)
-    ra, na = rate(after, "practice", target) if target else (None, 0)
-    if target and (ra is None or rb is None or ra <= rb):
-        return False, f"heat 1: target {target} did not improve ({fmt(rb)} -> {fmt(ra)}, {na} answered)"
-    for k in scorecard.CHECKS:
-        b, nb = rate(before, "practice", k)
-        a, n = rate(after, "practice", k)
-        if (k != target and a is not None and b is not None and min(n, nb) >= RACE["heat1_min_answered"]
-                and b - a >= RACE["heat1_max_other_drop"]):
-            return False, f"heat 1: {k} fell {fmt(b)} -> {fmt(a)}"
-    return True, (f"heat 1: {target} {fmt(rb)} -> {fmt(ra)}" if target else f"heat 1: {score_line(after, 'practice')}")
-
-
-def fallen_checks(before: dict, after: dict, target: str | None) -> tuple[list[str], list[str]]:
-    """Non-target checks on practice + check that fell by more than 2 SE of the difference (block) or 1 to 2 SE (unclear)."""
-    block, unsure = [], []
-    for k in scorecard.CHECKS:
-        rb, nb = rate(before, "race", k)
-        ra, na = rate(after, "race", k)
-        if k == target or ra is None or rb is None or min(na, nb) < RACE["heat1_min_answered"] or ra >= rb:
-            continue
-        se = (rb * (1 - rb) / nb + ra * (1 - ra) / na) ** 0.5 or 1e-9
-        txt = f"{k} fell {fmt(rb)} -> {fmt(ra)} ({(rb - ra) / se:.1f} SE)"
-        if rb - ra > 2 * se:
-            block.append(txt)
-        elif rb - ra > se:
-            unsure.append(txt)
-    return block, unsure
-
-
 def fmt(r: float | None) -> str:
     """A rate as a percentage."""
     return "-" if r is None else f"{r:.0%}"
-
-
-def decide(before: dict, after: dict, target: str, final: bool = False) -> tuple[str, str]:
-    """keep | drop | unclear, with the reason. Keep only if the target check clearly improves AND race and check EUR
-    are not down by more than one standard error AND no other check fell by more than 2 SE AND no new penalty, double
-    order or bad sale. Unclear (more reps) when the rule would keep but EUR is down, another check fell by 1 to 2 SE,
-    or the target improved but not clearly; at the last rep count, keep only what is clear."""
-    rb, nb = rate(before, "race", target)
-    ra, na = rate(after, "race", target)
-    if ra is None or rb is None:
-        return "drop", f"target {target} not measurable"
-    gain = ra - rb
-    se_rate = (rb * (1 - rb) / max(1, nb) + ra * (1 - ra) / max(1, na)) ** 0.5
-    clear = gain >= RACE["target_min_gain"] and gain >= RACE["target_k_se"] * se_rate
-    why = [f"{target} {fmt(rb)} -> {fmt(ra)} ({na} answered)"]
-    if gain <= 0:
-        return "drop", why[0] + ": target did not improve"
-    down = []
-    for g in ("race", "check"):
-        b, a = before["totals"][g]["eur_per_rep"], after["totals"][g]["eur_per_rep"]
-        d, se = mean(a) - mean(b), sem_diff(b, a)
-        why.append(f"{g} EUR per rep {mean(b):.0f} -> {mean(a):.0f} (SE {se:.0f})")
-        if d < -se:
-            return "drop", "; ".join(why) + f": {g} EUR down more than one SE"
-        if d < 0:
-            down.append(g)
-    for k in ("penalties", "double_orders", "bad_sales"):
-        if per_rep(after, "race", k) > per_rep(before, "race", k) + 1e-9:
-            return "drop", "; ".join(why) + f": new {k.replace('_', ' ')}"
-    block, unsure = fallen_checks(before, after, target)
-    if block:
-        return "drop", "; ".join(why + block)
-    if clear and (not down or final) and not unsure:
-        return "keep", "; ".join(why)
-    if final:
-        return "drop", "; ".join(why + unsure) + ": not clear at the last rep count"
-    return "unclear", "; ".join(why + unsure) + (f": EUR down within noise ({', '.join(down)})" if down else
-                                                  "" if unsure else ": target gain not clear yet")
 
 
 # -- the race -----------------------------------------------------------------------
@@ -328,41 +268,52 @@ def deployed_measurement(st: dict, reps: int) -> dict:
     return measure.measure("development-branch", reps, label, "race")
 
 
-def measure_all(cands: list[dict], reps: int, which: str) -> None:
-    """Measure every candidate at once; each gets an equal share of parallel_runs."""
+def measure_all(cands: list[dict], reps: int, which: str, cut: "measure.Cut | None" = None) -> None:
+    """Measure every lane at once (each to its own c['reps'] if set, from its c['first_rep']); each gets an equal share
+    of parallel_runs. A Cut (heat 1 only) lets the batch stop waiting for its slowest calls."""
     share = max(5, measure.MAX_PARALLEL // max(1, len(cands)))
     with ThreadPoolExecutor(max_workers=max(1, len(cands))) as pool:
-        futs = {pool.submit(measure.measure, c["branch_id"], reps, c["label"], which, share): c for c in cands}
+        futs = {pool.submit(measure.measure, c["branch_id"], c.get("reps") or reps, c["label"], which, share,
+                            c.get("first_rep", 1), cut): c for c in cands}
         for f, c in futs.items():
             c["summary"] = f.result()
 
 
-def decide_experiment(before: dict, after: dict, final: bool = False) -> tuple[str, str]:
-    """keep | drop | unclear for an experiment lane: race EUR up by more than one SE, check EUR not down,
-    no new penalty, double order or bad sale. Unclear (more reps) while EUR is up but within one SE."""
-    why, ok = [], True
-    rb, ra = before["totals"]["race"]["eur_per_rep"], after["totals"]["race"]["eur_per_rep"]
-    cb, ca = before["totals"]["check"]["eur_per_rep"], after["totals"]["check"]["eur_per_rep"]
-    d, se = mean(ra) - mean(rb), sem_diff(rb, ra)
-    why.append(f"race EUR per rep {mean(rb):.0f} -> {mean(ra):.0f} (SE {se:.0f}), check {mean(cb):.0f} -> {mean(ca):.0f}")
-    for k in ("penalties", "double_orders", "bad_sales"):
-        if per_rep(after, "race", k) > per_rep(before, "race", k) + 1e-9:
-            return "drop", why[0] + f": new {k.replace('_', ' ')}"
-    if d <= 0:
-        return "drop", why[0] + ": EUR not up"
-    block, unsure = fallen_checks(before, after, None)
-    if block:
-        return "drop", "; ".join(why + block)
-    if unsure:
-        ok = False
-        why += unsure
-    if mean(ca) < mean(cb):
-        ok = False
-        if mean(cb) - mean(ca) > sem_diff(cb, ca) or final:
-            return "drop", why[0] + ": check EUR down"
-    if d > se and ok:
-        return "keep", why[0]
-    return ("drop", "; ".join(why) + ": not clear at the last rep count") if final else ("unclear", "; ".join(why) + ": within noise")
+def control_calls(st: dict, ctrl: dict) -> tuple[dict, str]:
+    """The current agent's calls: this round's fresh arm plus its saved arms since it was deployed, pooled only if
+    they agree (|z| <= bench_gate_z); otherwise the fresh arm alone and 'bench moved'."""
+    fresh = rule.calls(load_raws(ctrl["label"]))
+    saved = rule.merge(*[rule.calls(load_raws(lb)) for lb in st.get("control_labels", []) if lb != ctrl["label"]])
+    nf = sum(map(len, fresh.values()))
+    if not saved:
+        return fresh, f"control: {nf} fresh calls"
+    _, _, z = rule.gain_z(fresh, saved)
+    ns = sum(map(len, saved.values()))
+    if abs(z) > RACE["bench_gate_z"]:
+        log(f"bench moved: fresh control vs saved z {z:+.2f}; fresh arm only")
+        return fresh, f"control: {nf} fresh calls (bench moved, z {z:+.2f} against {ns} saved)"
+    return rule.merge(fresh, saved), f"control: {nf} fresh + {ns} saved calls (agree, z {z:+.2f})"
+
+
+def judge_lane(c: dict, control: dict, ctrl_note: str, after: int = 0, prefix: str = "") -> None:
+    """z of the lane against the control (coach/RULE.md), the bad-event guard and the check-group guard; with `after`,
+    only the lane's calls above that rep (the control given must then be the same batches' calls)."""
+    raws = load_raws(c["label"], after)
+    cand = rule.calls(raws)
+    g, se, z = rule.gain_z(cand, control)
+    na, nb = sum(map(len, cand.values())), sum(len(control[b]) for b in cand if b in control)
+    c.update(z=z, gain=g, se=se, calls=na, control_calls=nb)
+    ung = measure.orders_note(raws)
+    c["reason"] = prefix + (f"z {z:+.2f} (gain {g:+.0f} EUR per rep, SE {se:.0f}; {na} calls vs {nb} control calls; {ctrl_note}"
+                            + (f"; lane: {ung}" if ung else "") + ")")
+    bz = rule.bad_z(cand, control)
+    if bz >= RACE["bad_z"]:
+        c.update(status="drop", reason=c["reason"] + f": bad events up, z {bz:+.2f}")
+        return
+    check = {b for b in cand if score.group_of(b) == "check"}
+    _, _, zc = rule.gain_z(cand, control, check)
+    if check and zc < RACE["check_guard_z"]:
+        c.update(status="drop", reason=c["reason"] + f": check buyers down, z {zc:+.2f}")
 
 
 def close_question(q: dict, cands: list[dict], winner: dict | None, dry_run: bool) -> str:
@@ -374,18 +325,31 @@ def close_question(q: dict, cands: list[dict], winner: dict | None, dry_run: boo
         t = (s or {}).get("timing") or {}
         lines.append(f"{c['variant']['value']}: {c['status']}, {num}"
                      + (f", answer median {t['reply_s_median']} s (p90 {t['reply_s_p90']} s)" if t.get("reply_s_median") else ""))
-    answer = f"{winner['variant']['value']}" if winner else "no variant beat the current agent"
     evidence = "; ".join(lines)
+    won = winner if winner in cands else None
+    if not won and any(c["status"] == "not merged" for c in cands):  # a variant passed but another lane won
+        return f"{q['id']} stays open: a variant passed but another lane was merged; raced again on the new agent ({evidence})"
+    raced = {c["variant"]["value"]: f"{c['id']}: {line}" for c, line in zip(cands, lines)}
+    left = [v["value"] for v in list(q["variants"]) + list(q.get("seeded") or [])
+            if not v.get("raced") and v["value"] not in raced]
+    answer = f"{won['variant']['value']}" if won else "no variant beat the current agent"
     if dry_run:
-        return f"{q['id']} would be settled: {answer} ({evidence})"
+        return f"{q['id']} would be " + (f"settled: {answer}" if won or not left else f"continued (left: {', '.join(left)})") + f" ({evidence})"
     qs = json.loads(QUESTIONS.read_text())
     for x in qs:
         if x["id"] == q["id"]:
-            x.update(status="settled", answer=answer, evidence=evidence)
+            for v in list(x["variants"]) + list(x.get("seeded") or []):
+                if v["value"] in raced:
+                    v["raced"] = raced[v["value"]]
+            if won or not left:
+                x.update(status="settled", answer=answer,
+                         evidence="; ".join(v["raced"] for v in list(x["variants"]) + list(x.get("seeded") or []) if v.get("raced")))
     QUESTIONS.write_text(json.dumps(qs, indent=1, ensure_ascii=False) + "\n")
-    if winner:
+    if not won and left:
+        return f"{q['id']} continues: none of these beat the current agent ({evidence}); left for later rounds: {', '.join(left)}"
+    if won:
         cfg = json.loads(CONFIG_FILE.read_text())
-        cfg["targets"][q["target"]] = winner["variant"]["value"]
+        cfg["targets"][q["target"]] = won["variant"]["value"]
         CONFIG_FILE.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
         CONFIG["targets"] = cfg["targets"]
     return f"{q['id']} settled: {answer} ({evidence})"
@@ -412,97 +376,229 @@ def seeded_lane(seed: dict, agent: dict, cid: str, question: dict) -> dict:
     return c
 
 
+def our_load(ctrl: dict) -> bool:
+    """The live agent's own calls failed above the usual share in this batch: that is the platform under our load,
+    not the lanes. Fewer calls at once for the rest of the round, and no lane is dropped for failed calls this heat
+    (failed calls are left out of every statistic anyway)."""
+    s = ctrl.get("summary") or {}
+    n, bad = s.get("runs_total", 0), s.get("failed_runs", 0)
+    if n and bad / n > RACE["max_failed_share"]:
+        log(f"control: {bad} of {n} calls failed: platform load; no lane dropped for failed calls in this heat")
+        measure.overloaded()
+        return True
+    return False
+
+
+def control_orders(ctrl: dict, after: int = 0) -> str:
+    ung = measure.orders_note(load_raws(ctrl["label"], after))
+    return f"; control: {ung}" if ung else ""
+
+
 def drop_failed(c: dict) -> bool:
-    """A lane whose calls errored or timed out too often (e.g. a model the platform cannot run) is dropped, not scored."""
+    """A lane whose calls failed too often (error, timeout, or Pablo silent after his opening) (e.g. a model the platform cannot run) is dropped, not scored."""
     s = c["summary"]
     n, bad = s.get("runs_total", 0), s.get("failed_runs", 0)
     if n and bad / n > RACE["max_failed_share"]:
-        c.update(status="dropped: calls failed", reason=f"{bad} of {n} calls errored or timed out; not counted as lost sales")
+        c.update(status="dropped: calls failed", reason=f"{bad} of {n} calls failed (error, timeout, or Pablo silent after his opening); not counted as lost sales")
         log(f"{c['id']}: {c['reason']}")
         return True
     return False
 
 
-def heat1_gain(before: dict, c: dict) -> float:
-    """Heat 1 ranking: target-check gain on practice, or practice EUR per rep for an experiment lane."""
-    if not c["target"]:
-        return mean(c["summary"]["totals"]["practice"]["eur_per_rep"])
-    return (rate(c["summary"], "practice", c["target"])[0] or 0) - (rate(before, "practice", c["target"])[0] or 0)
-
-
 def n_candidates() -> int:
-    """candidates_per_round, or as many as heat 1 (practice once each) fits in one batch, at most max_candidates."""
-    if RACE["candidates_per_round"]:
-        return RACE["candidates_per_round"]
-    return max(1, min(RACE["max_candidates"], measure.MAX_PARALLEL // (RACE["heat1_reps"] * len(score.SPLIT["practice"]))))
+    """candidates_per_round, else max_candidates (the rule's schedule is built for 6)."""
+    return RACE["candidates_per_round"] or RACE["max_candidates"]
 
 
-def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str) -> tuple[dict, list[dict]]:
-    """Candidates for this round: last round's runner-ups rebuilt on the live agent (no diagnosis), one full agent per
-    experiment variant (written in parallel), or single behaviours from one diagnosis."""
-    cands = []
-    if st.get("runner_ups") and not question:
-        diag = {"diagnosis": "runner-ups of the last round, rebuilt on the new live agent", "candidates": st["runner_ups"]}
+LETTERS = "abcdefghijkl"
+
+
+def question_lanes(question: dict, agent: dict, ctx: str | None, tag: str) -> list[dict]:
+    """One lane per variant of the open question (model variants need no Claude call), plus its seeded lanes."""
+    cap = RACE.get("max_question_lanes") or 99  # the rest of the question races in later rounds, `cap` lanes at a time
+    seeds = [x for x in question.get("seeded") or [] if not x.get("raced")][:cap]  # a measured candidate goes first
+    variants = [v for v in question["variants"] if not v.get("raced")][:cap - len(seeds)]
+    if question["target"] == "model":  # same agent, one lane per model
+        specs = [{"prompt": agent["prompt"], "tools": agent["tools"], "initial_message": agent["initial_message"],
+                  "model": var["value"], "change_summary": f"model {var['value']}, same prompt"} for var in variants]
+    elif variants:
+        with ThreadPoolExecutor(max_workers=len(variants)) as pool:
+            specs = list(pool.map(lambda var: write_variant(ctx, question, var), variants))
     else:
-        ctx = context(st, agent, before, hrctl.tool_reality())
-    if question:
-        if question["target"] == "model":  # same agent, one lane per model: no Claude call
-            specs = [{"prompt": agent["prompt"], "tools": agent["tools"], "initial_message": agent["initial_message"],
-                      "model": var["value"], "change_summary": f"model {var['value']}, same prompt"} for var in question["variants"]]
-        else:
-            with ThreadPoolExecutor(max_workers=len(question["variants"])) as pool:
-                specs = list(pool.map(lambda var: write_variant(ctx, question, var), question["variants"]))
-        diag = {"diagnosis": f"experiment {question['id']}: {question['question']}", "candidates": []}
-        for i, (var, spec) in enumerate(zip(question["variants"], specs)):
-            cand = {"prompt": (spec.get("prompt") or "").strip() + "\n", "tools": spec.get("tools") or {},
-                    "initial_message": (spec.get("initial_message") or "").strip()}
-            if spec.get("model"):
-                cand["model"] = spec["model"]
-            slug = re.sub(r"[^a-z0-9]+", "-", f"{question['id']}-{var['value']}".lower()).strip("-")[:32]
-            c = {"id": f"{tag}{'abcdef'[i]}", "slug": slug, "variant": var, "target": None, "label": f"{tag}{'abcdef'[i]}-{slug}",
-                 "status": "", "reason": "", "runs": 0, "agent": cand,
-                 "spec": {"change": {"kind": "experiment"}, "change_summary": f"{question['id']} = {var['value']}: "
-                          + (spec.get("change_summary") or ""), "evidence": spec.get("evidence", "")}}
-            refused = unit.guard_full(cand, agent) or "; ".join(unit.size_problems(cand, agent)) or None
-            if refused:
-                c.update(status="refused", reason=f"refused in code: {refused}", agent=agent)
-            diag["candidates"].append(c["spec"])
-            cands.append(c)
-        for seed in question.get("seeded") or []:
-            c = seeded_lane(seed, agent, f"{tag}{'abcdefgh'[len(cands)]}", question)
-            diag["candidates"].append(c["spec"])
-            cands.append(c)
-        return diag, cands
-    if not st.get("runner_ups"):
-        diag = diagnose(ctx, n_candidates())
-    for i, spec in enumerate((diag.get("candidates") or [])[:n_candidates()]):
-        slug = re.sub(r"[^a-z0-9-]+", "-", (spec.get("slug") or "change").lower()).strip("-")[:32] or "change"
-        c = {"id": f"{tag}{'abcdef'[i]}", "slug": slug, "spec": spec, "target": spec.get("target_check"),
-             "label": f"{tag}{'abcdef'[i]}-{slug}", "status": "", "reason": "", "runs": 0}
-        c["agent"], refused = build_candidate(spec, agent)
-        if c["target"] not in scorecard.CHECKS:
-            refused = refused or f"target_check {c['target']!r} is not a scorecard check"
+        specs = []
+    out = []
+    for var, spec in zip(variants, specs):
+        cand = {"prompt": (spec.get("prompt") or "").strip() + "\n", "tools": spec.get("tools") or {},
+                "initial_message": (spec.get("initial_message") or "").strip()}
+        if spec.get("model"):
+            cand["model"] = spec["model"]
+        slug = re.sub(r"[^a-z0-9]+", "-", f"{question['id']}-{var['value']}".lower()).strip("-")[:32]
+        cid = f"{tag}{LETTERS[len(out)]}"
+        c = {"id": cid, "slug": slug, "variant": var, "target": None, "label": f"{cid}-{slug}", "question": True,
+             "status": "", "reason": "", "runs": 0, "agent": cand,
+             "spec": {"change": {"kind": "experiment"}, "change_summary": f"{question['id']} = {var['value']}: "
+                      + (spec.get("change_summary") or ""), "evidence": spec.get("evidence", "")}}
+        refused = unit.guard_full(cand, agent) or "; ".join(unit.size_problems(cand, agent)) or None
         if refused:
-            c.update(status="refused", reason=f"refused in code: {refused}")
-        cands.append(c)
+            c.update(status="refused", reason=f"refused in code: {refused}", agent=agent)
+        out.append(c)
+    for seed in seeds:
+        c = seeded_lane(seed, agent, f"{tag}{LETTERS[len(out)]}", question)
+        c["question"] = True
+        out.append(c)
+    return out
+
+
+def spec_lane(spec: dict, agent: dict, cid: str, runner_up: bool = False) -> dict:
+    """A lane from one diagnosis (or runner-up) spec: a single behaviour change on the live agent."""
+    slug = re.sub(r"[^a-z0-9-]+", "-", (spec.get("slug") or "change").lower()).strip("-")[:32] or "change"
+    c = {"id": cid, "slug": slug, "spec": spec, "target": spec.get("target_check"), "label": f"{cid}-{slug}",
+         "status": "", "reason": "", "runs": 0, "runner_up": runner_up}
+    c["agent"], refused = build_candidate(spec, agent)
+    if c["target"] not in scorecard.CHECKS:
+        refused = refused or f"target_check {c['target']!r} is not a scorecard check"
+    if refused:
+        c.update(status="refused", reason=f"refused in code: {refused}")
+    return c
+
+
+def early_file() -> Path:
+    measure.RUNS.mkdir(parents=True, exist_ok=True)
+    return measure.RUNS / "early_diagnosis.json"
+
+
+def start_early_diagnosis(st: dict, agent: dict, before: dict, cands: list[dict], tag: str) -> threading.Thread:
+    """While the deciding heat is measured, ask the next round's diagnosis now (same brief, same context, with this
+    round's lanes listed as tried with their status so far). Saved with the live commit; any error is one log line."""
+    def work():
+        try:
+            head = hrctl.dev_head()
+            now = [{"change_summary": c["spec"].get("change_summary", ""), "outcome": c["status"] or "racing now",
+                    "result": f"round {tag}, not finished when this was written"} for c in cands]
+            ctx = context({**st, "tried": st["tried"] + now}, agent, before, hrctl.tool_reality())
+            d = diagnose(ctx, n_candidates())
+            early_file().write_text(json.dumps({"at": time.time(), "head": head, "round": tag, "diag": d}, ensure_ascii=False))
+            log(f"{tag}: early diagnosis for the next round saved ({len(d.get('candidates') or [])} candidates)")
+        except Exception as e:  # noqa: BLE001 - never touches the running round
+            log(f"{tag}: early diagnosis failed, the next round diagnoses as usual: {type(e).__name__}: {str(e)[:200]}")
+    t = threading.Thread(target=work, daemon=True, name="early-diagnosis")
+    t.start()
+    return t
+
+
+def take_early() -> dict | None:
+    """The early diagnosis saved by the last round, if it is younger than the limit and the live commit is unchanged;
+    used once. Otherwise None and one log line saying why."""
+    path = early_file()
+    if not path.exists():
+        log("no early diagnosis saved: diagnosing now")
+        return None
+    try:
+        e = json.loads(path.read_text())
+        path.rename(path.with_name("early_diagnosis.used.json"))
+        age = time.time() - e["at"]
+        if age > RACE["early_diagnosis"]["max_age_s"]:
+            log(f"early diagnosis from {e['round']} not used: {age / 60:.0f} min old: diagnosing now")
+            return None
+        head = hrctl.dev_head()
+        if head != e["head"]:
+            log(f"early diagnosis from {e['round']} not used: the live agent changed ({e['head']} -> {head}): diagnosing now")
+            return None
+    except Exception as err:  # noqa: BLE001
+        log(f"early diagnosis not used: {type(err).__name__}: {str(err)[:200]}: diagnosing now")
+        return None
+    log(f"using the early diagnosis written during {e['round']} ({age / 60:.0f} min old, same live commit)")
+    return e["diag"]
+
+
+def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str, fill: bool = True,
+            early: bool = False) -> tuple[dict, list[dict]]:
+    """Fill the bench (up to n_candidates lanes) in this order: the open question's lanes (all of them, or the
+    question waits), last round's runner-ups rebuilt on the live agent, then candidates from one diagnosis."""
+    slots = ((question or {}).get("race") or {}).get("candidates_per_round") or n_candidates()  # a focused round
+    ctx = context(st, agent, before, hrctl.tool_reality())
+    cands: list[dict] = []
+    parts = []
+    if question:
+        q = question_lanes(question, agent, ctx, tag)
+        if len(q) <= slots:
+            cands += q
+            parts.append(f"experiment {question['id']}: {question['question']}")
+        else:
+            log(f"{question['id']} has {len(q)} lanes, more than the {slots} the bench takes: it waits")
+    for spec in (st.get("runner_ups") or [])[:max(0, slots - len(cands))] if fill else []:
+        cands.append(spec_lane(spec, agent, f"{tag}{LETTERS[len(cands)]}", runner_up=True))
+    if any(c.get("runner_up") for c in cands):
+        parts.append(f"{sum(bool(c.get('runner_up')) for c in cands)} runner-ups of the last round, rebuilt on the live agent")
+    diag = {"diagnosis": "", "candidates": [c["spec"] for c in cands]}
+    room = slots - len(cands)
+    if fill and room > 0:
+        d = (take_early() if early else None) or diagnose(ctx, room)
+        for spec in (d.get("candidates") or [])[:room]:
+            cands.append(spec_lane(spec, agent, f"{tag}{LETTERS[len(cands)]}"))
+            diag["candidates"].append(spec)
+        parts.append(f"diagnosis: {d.get('diagnosis', '')}")
+    diag["diagnosis"] = " · ".join(parts)
     return diag, cands
+
+
+def preflight(lanes: list[dict]) -> None:
+    """A few calls per model lane on its own side branch before it takes a place on the bench. Seen in round v3:
+    gpt-6.1-sol never replied, gemini-3.8-flash-low called get_catalog and then said nothing in 28 of 35 calls."""
+    if not lanes:
+        return
+    pf = RACE["preflight"]
+    tests = {t["code"]: t for t in measure.list_tests(hr.DEV_BRANCH)}
+    picks = [tests[code] for code in pf["tests"] if code in tests]
+
+    def one(c):
+        raws = measure.run_jobs([(t, 1) for t in picks], c["branch_id"], measure.RUNS / f"{c['label']}-preflight", len(picks))
+        return c, sum(measure.failed(r) for r in raws) + len(picks) - len(raws)
+    with ThreadPoolExecutor(max_workers=len(lanes)) as pool:
+        for c, bad in pool.map(one, lanes):
+            if bad > pf["max_failed"]:
+                c.update(status="no lane: model failed preflight",
+                         reason=f"preflight: in {bad} of {len(picks)} calls on its side branch Pablo did not speak after the "
+                                f"opening (or the call failed); {c['agent']['model']} gets no lane")
+            else:
+                log(f"{c['id']} preflight: {len(picks) - bad} of {len(picks)} calls answered")
+            if c["status"]:
+                log(f"{c['id']}: {c['reason']}")
+
+
+def clear_leftovers(tag: str) -> list[str]:
+    """A round that died midway left runs/<tag>?-*/ (saved calls that run_one would reuse as if new) and maybe
+    iterations/<tag>/. Move them to runs/.stale/ with the time appended; nothing is deleted."""
+    stale = measure.RUNS / ".stale"
+    moved = []
+    pat = re.compile(rf"^{re.escape(tag)}[a-z]?-")
+    found = [d for d in measure.RUNS.glob("*") if d.is_dir() and pat.match(d.name)] if measure.RUNS.exists() else []
+    if (ITER / tag).is_dir():
+        found.append(ITER / tag)
+    for d in found:
+        stale.mkdir(parents=True, exist_ok=True)
+        dest = stale / f"{'iterations-' if d.parent == ITER else ''}{d.name}-{time.strftime('%H%M%S')}"
+        d.rename(dest)
+        moved.append(d.name)
+    if moved:
+        log(f"{tag}: moved leftovers of a round that died to runs/.stale/: {', '.join(sorted(moved))}")
+    return moved
 
 
 def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     """One round: propose, heat 1, heat 2 with reps added where unclear, decide, merge the best keeper, log.
-    mode auto: an experiment round every second round while a question is open; 'experiment' or 'normal' forces it."""
+    mode auto: one bench of the open question's lanes, runner-ups and diagnosis candidates; 'experiment': the question
+    alone; 'normal': no question."""
     v = st["version"] + 1
     tag = f"dry-{time.strftime('%H%M')}" if dry_run else f"v{v}"
-    question = open_question()
-    if mode == "normal" or (mode == "auto" and (st.get("rounds", 0) % 2 == 1 or st.get("runner_ups"))):
-        question = None
-    if mode == "experiment":
-        st = {**st, "runner_ups": []}
+    measure.MAX_PARALLEL = measure.CONFIG.get("parallel_runs", measure.MAX_PARALLEL)  # a fallback lasts one round
+    clear_leftovers(tag)
+    question = None if mode == "normal" else open_question()  # auto: a mixed round; experiment: the question alone
     agent = hrctl.read_agent()
-    before = deployed_measurement(st, RACE["reps"][0])
+    before = deployed_measurement(st, 1)  # practice runs for the diagnosis
     log(f"{tag}: deployed {st['deployed_label']}: {score_line(before, 'race')}"
         + (f" · experiment {question['id']}: {question['question']}" if question else ""))
-    diag, cands = propose(st, agent, before, question, tag)
+    diag, cands = propose(st, agent, before, question, tag, fill=mode != "experiment" or not question, early=not dry_run)
     log(f"{tag}: {diag.get('diagnosis')}")
     for c in cands:
         if c["status"]:
@@ -510,50 +606,84 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     live = [c for c in cands if not c["status"]]
     for c in [c for c in live if not c.get("seeded")]:
         c["branch"] = f"coach/{c['label']}"
-        c["branch_id"] = hrctl.new_branch(c["branch"])
+        c["branch"], c["branch_id"] = hrctl.fresh_branch(c["branch"])
         c["pushed"] = hrctl.push_agent(c["branch_id"], c["agent"], base=agent)
         hrctl.commit(c["branch_id"], f"coach {c['id']}: {c['spec'].get('change_summary', '')}"[:200])
+    preflight([c for c in live if c["agent"].get("model")])  # a model Pablo cannot play gets no lane
+    live = [c for c in live if not c["status"]]
 
-    rc = {**RACE, **((question or {}).get("race") or {})}  # a question may widen the race (q7: all survivors, 5 reps)
-    ctrl = {"id": f"{tag}0", "label": f"{tag}-control", "branch_id": hr.DEV_BRANCH, "control": True} if rc.get("control") else None
-    if live:  # heat 1: practice, heat1_reps; the best heat2_max go on (with the control arm in the same batch)
-        measure_all(live + ([ctrl] if ctrl else []), rc["heat1_reps"], "practice")
-        before = ctrl["summary"] if ctrl else before
+    q_race = (question or {}).get("race") or {}  # a question may set its own repetitions (same thresholds, more calls)
+    rc = {**RACE, **{k: v for k, v in q_race.items() if k in ("heat1_reps", "add_reps", "control_reps")}}
+    q_finalists = {**RACE, **q_race}["finalists"]  # q7: every model lane with z >= 0
+    threshold = rc["z_keep"]  # on fresh calls only
+    ctrl = {"id": f"{tag}0", "label": f"{tag}-control", "branch_id": hr.DEV_BRANCH, "control": True,
+            "reps": rc["control_reps"] if st.get("control_labels") else rc["control_reps_after_keep"]}
+    winner = early = None
+    if live:  # heat 1: every lane 2 reps on all 35 buyers, the current agent beside them in the same batch
         for c in live:
-            if drop_failed(c):
-                continue
-            ok, c["reason"] = heat1(before, c["summary"], c["target"])
-            if not ok:
-                c["status"] = "out in heat 1"
-            log(f"{c['id']}: {c['reason']}")
-        ranked = sorted([c for c in live if not c["status"]], key=lambda c: -heat1_gain(before, c))
-        for c in ranked[rc["heat2_max"]:]:
-            c.update(status="out in heat 1", reason=c["reason"] + f": not in the best {rc['heat2_max']}")
-    reps_steps = rc["reps"]
-    for step, reps in enumerate(reps_steps):  # heat 2: practice + check, reps added only where unclear
-        racing = [c for c in live if c["status"] in ("", "unclear")]
-        if not racing:
-            break
-        if ctrl:
-            measure_all(racing + [ctrl], reps, "race")
-            before = ctrl["summary"]
-        else:
-            before = deployed_measurement(st, reps)
-            measure_all(racing, reps, "race")
-        for c in racing:
-            if drop_failed(c):
-                continue
-            b, a = comparable(before, c["summary"])
-            c["before"], c["after"] = b, a
-            final = step == len(reps_steps) - 1
-            c["status"], c["reason"] = decide_experiment(b, a, final) if question else decide(b, a, c["target"], final)
-            c["runs"] = reps
-            log(f"{c['id']} at {reps} reps: {c['status']}: {c['reason']}")
+            c["reps"] = rc["heat1_reps"]
+        hc = rc["heat1_cut"]
+        cut = measure.Cut(hc["share"], hc["grace_s"], hc["lane_min_share"])
+        measure_all(live + [ctrl], 0, "race", cut)
+        control, note = control_calls(st, ctrl)
+        note += control_orders(ctrl)
+        load = our_load(ctrl)
+        if cut.left:
+            note += f"; heat 1 closed with {cut.total - sum(cut.left.values())} of {cut.total} calls"
+            log(f"{tag}: heat 1 closed with {cut.total - sum(cut.left.values())} of {cut.total} calls back; the rest left out")
+        for c in live:
+            if load or not drop_failed(c):
+                judge_lane(c, control, note)
+                log(f"{c['id']} heat 1: {c['reason']}")
+        ranked = sorted([c for c in live if not c["status"] and c["z"] >= 0], key=lambda c: -c["z"])
+        finalists = ([c for c in ranked if c.get("question")][:q_finalists]
+                     + [c for c in ranked if not c.get("question")][:rc["finalists"]])
+        for c in live:
+            if not c["status"] and c not in finalists:
+                c.update(status="out in heat 1", reason=c["reason"] + (": z below 0" if c["z"] < 0 else f": not in the best {rc['finalists']}"))
+        # the keep decision counts only calls made after nomination, against the control calls of those same batches
+        for c in finalists:
+            c["nominated_at"], c["nomination"] = c["reps"], f"nominated at z {c['z']:+.2f} ({c['calls']} vs {c['control_calls']} calls)"
+        ctrl_at = ctrl["reps"]
+        for step, add in enumerate(rc["add_reps"]):  # heat 2a (+4), heat 2b (+3)
+            if not finalists:
+                break
+            if step == 0 and not dry_run:
+                early = start_early_diagnosis(st, agent, before, cands, tag)
+            for c in finalists + [ctrl]:  # only the new reps run; heat-1 calls left out are not asked again
+                c["first_rep"] = c["reps"] + 1
+                c["reps"] += add
+            measure_all(finalists + [ctrl], 0, "race")
+            control = rule.calls(load_raws(ctrl["label"], ctrl_at))
+            load = our_load(ctrl)
+            last = step == len(rc["add_reps"]) - 1
+            for c in finalists:
+                if load or not drop_failed(c):
+                    judge_lane(c, control, "fresh calls only, control from the same batches" + control_orders(ctrl, ctrl_at),
+                               after=c["nominated_at"],
+                               prefix=f"{c['nomination']} · fresh: ")
+                c["runs"] = c["reps"]
+                log(f"{c['id']} at {c['reps']} reps: {c['reason']}")
+            passed = sorted([c for c in finalists if not c["status"] and c["z"] >= threshold], key=lambda c: -c["z"])
+            if passed:
+                winner = passed[0]
+                winner.update(status="keep", reason=winner["reason"] + f": fresh z >= {threshold}")
+                for c in passed[1:]:
+                    c.update(status="not merged", reason=c["reason"] + f": passed z >= {threshold}, but {winner['id']} is higher")
+                for c in finalists:
+                    if not c["status"]:
+                        c.update(status="rolled back", reason=c["reason"] + f": {winner['id']} passed first")
+                break
+            for c in finalists:
+                if not c["status"] and (last or c["z"] < rc["z_drop"]):
+                    c.update(status="drop", reason=c["reason"] + (f": below {threshold} after {c['reps']} reps, closed" if last
+                                                                  else f": below {rc['z_drop']}, closed"))
+            finalists = [c for c in finalists if not c["status"]]
+        ctrl_summary = measure.load_summary(ctrl["label"])
+        for c in live:
+            if c.get("summary") and ctrl_summary and c["reps"] > rc["heat1_reps"]:
+                c["before"], c["after"] = comparable(ctrl_summary, c["summary"])
 
-    keepers = sorted([c for c in live if c["status"] == "keep"], key=lambda c: -mean(c["after"]["totals"]["race"]["eur_per_rep"]))
-    winner = keepers[0] if keepers else None
-    for c in keepers[1:]:
-        c.update(status="not merged", reason=c["reason"] + f": passed, but {winner['id']} sold more")
     if winner and past(NO_DEPLOY_AFTER):
         winner.update(status="not merged", reason=winner["reason"] + f": past {NO_DEPLOY_AFTER}, no deploy")
         winner = None
@@ -568,9 +698,12 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
             st["deployed_label"] = winner["label"]
             winner["status"] = "deployed"
     for c in cands:
-        if c["status"] in ("", "unclear"):
-            c["status"] = "rolled back"
-    settled = close_question(question, cands, winner, dry_run) if question else None
+        if c["status"] in ("", "unclear", "drop"):
+            c["status"] = "rolled back" if c["status"] != "drop" else "dropped"
+    if live and not dry_run:  # the control arm becomes saved control, unless the agent changed
+        st["control_labels"] = [] if winner and winner["status"] == "deployed" else st.get("control_labels", []) + [ctrl["label"]]
+    q_cands = [c for c in cands if c.get("question")]
+    settled = close_question(question, q_cands, winner, dry_run) if q_cands else None
     entries = changelog_entries(tag, diag, cands, winner, settled)
     if not dry_run:
         mark_ideas(cands, tag)
@@ -578,18 +711,19 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     print("\n".join(entries))
     st["tried"] += [{"version": v, "change_summary": c["spec"].get("change_summary", ""), "outcome": c["status"],
                      "result": c["reason"][:240]} for c in cands]
-    runner_round = bool(st.get("runner_ups")) and not question
-    st["runner_ups"] = [c["spec"] for c in cands if c["status"] == "not merged" and not question and winner
+    st["runner_ups"] = [c["spec"] for c in cands if c["status"] == "not merged" and not c.get("question") and winner
                         and winner["status"] == "deployed"]
     if not dry_run:
         prepend_changelog("\n".join(entries))
         st["version"] = v
-        st["rounds"] = st.get("rounds", 0) + (0 if runner_round else 1)
+        st["rounds"] = st.get("rounds", 0) + 1
         save_state(st)
         if winner:
             record_history(tag, winner["after"])
     git_commit_push(f"Coach {tag}: {winner['status'] + ' ' + winner['id'] if winner else 'nothing merged'}: "
-                    f"{len(cands)} candidates" + (f", experiment {question['id']}" if question else ""))
+                    f"{len(cands)} candidates" + (f", experiment {question['id']}" if q_cands else ""))
+    if early is not None and early.is_alive() and not (winner and winner["status"] == "deployed"):
+        early.join(RACE["early_diagnosis"]["wait_at_end_s"])  # after the record is pushed; the next round runs in a new process
     return st
 
 
@@ -683,16 +817,83 @@ def save_round(tag: str, diag: dict, agent: dict, cands: list[dict], entries: li
                                                      indent=1, ensure_ascii=False))
 
 
-def git_commit_push(message: str) -> None:
-    """Commit what the coach writes (CHANGELOG, iterations, agent, known commits, questions, targets), then push."""
+def _git(root: Path, *args: str, **kw) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, **kw)
+
+
+def merge_conflict(path: str, upstream: str, mine: str) -> str:
+    """One file the round wrote that conflicts with the moved remote: keep both sides where they mean different things.
+    questions.json: the remote list (new questions and variants kept) with this round's status/answer/evidence and the
+    variants it raced; config.json: the remote file with this round's targets; ideas.json: the remote ideas with this
+    round's statuses; else this round's."""
+    try:
+        up, me = json.loads(upstream), json.loads(mine)
+    except ValueError:
+        return mine
+    if path.endswith("questions.json"):
+        mq = {q["id"]: q for q in me}
+        for q in up:
+            if q["id"] not in mq:
+                continue
+            if mq[q["id"]].get("status") != "open":
+                q.update({k: mq[q["id"]].get(k) for k in ("status", "answer", "evidence")})
+            lanes = lambda x: list(x.get("variants") or []) + list(x.get("seeded") or [])
+            raced = {v["value"]: v["raced"] for v in lanes(mq[q["id"]]) if v.get("raced")}
+            for v in lanes(q):  # a question that stays open must not race the same variant twice
+                if v["value"] in raced:
+                    v["raced"] = raced[v["value"]]
+        up += [q for q in me if q["id"] not in {x["id"] for x in up}]
+        return json.dumps(up, indent=1, ensure_ascii=False) + "\n"
+    if path.endswith("config.json"):
+        up["targets"] = {**up.get("targets", {}), **me.get("targets", {})}
+        return json.dumps(up, indent=2, ensure_ascii=False) + "\n"
+    if path.endswith("ideas.json"):
+        st = {i["id"]: i.get("status") for i in me}
+        for i in up:
+            if st.get(i["id"]) not in (None, "open"):
+                i["status"] = st[i["id"]]
+        return json.dumps(up, indent=1, ensure_ascii=False) + "\n"
+    return mine
+
+
+def rebase_on_remote(root: Path) -> bool:
+    """Fetch and replay the round's commit on the moved remote; conflicts in the coach's files resolved by merge_conflict.
+    False (and the rebase undone, the commit kept locally) if it cannot."""
+    if _git(root, "fetch", "-q").returncode:
+        return False
+    if _git(root, "rebase", "-q", "@{u}").returncode == 0:
+        return True
+    for _ in range(20):  # one round is one commit; a few steps at most
+        conflicted = [f for f in _git(root, "diff", "--name-only", "--diff-filter=U").stdout.split() if f]
+        for f in conflicted:
+            up = _git(root, "show", f":2:{f}").stdout  # during a rebase, stage 2 is the remote, stage 3 this round
+            me = _git(root, "show", f":3:{f}").stdout
+            (root / f).write_text(merge_conflict(f, up, me))
+            _git(root, "add", f)
+        done = _git(root, "-c", "core.editor=true", "rebase", "--continue")
+        if done.returncode == 0:
+            return True
+        if not _git(root, "diff", "--name-only", "--diff-filter=U").stdout.strip():
+            break
+    _git(root, "rebase", "--abort")
+    return False
+
+
+def git_commit_push(message: str, root: Path | None = None) -> None:
+    """Commit what the coach writes (CHANGELOG, iterations, agent, known commits, questions, targets), then push;
+    if the remote moved meanwhile (another builder, the runner), fetch, rebase and push again: the round's record is kept."""
+    root = root or ROOT
     subprocess.run(["git", "add", "-A", "CHANGELOG.md", "iterations", "agent", "coach/known_commits.json",
-                    "coach/questions.json", "coach/config.json", "coach/ideas.json"], cwd=ROOT, check=True)
+                    "coach/questions.json", "coach/config.json", "coach/ideas.json"], cwd=root, check=True)
     subprocess.run(["git", "commit", "-q", "-m", message + "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"],
-                   cwd=ROOT, check=False)
-    for _ in range(3):
-        if subprocess.run(["git", "push", "-q"], cwd=ROOT).returncode == 0:
+                   cwd=root, check=False)
+    for attempt in range(4):
+        if _git(root, "push", "-q").returncode == 0:
             return
-        time.sleep(10)
+        if not rebase_on_remote(root):
+            log("git rebase on the moved remote failed: the round's commit stays local, retried next round")
+            return
+        log("remote moved: rebased the round's commit on it, pushing again")
     log("git push failed: will retry next round")
 
 
@@ -703,7 +904,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--until", default=HARD_STOP, help="HH:MM local; no new round after it")
     ap.add_argument("--dry-run", action="store_true", help="a full race; never merges or deploys, no state change")
     ap.add_argument("--mode", choices=["auto", "experiment", "normal"], default="auto",
-                    help="auto: experiment round every second round while a question is open")
+                    help="auto: question lanes, runner-ups and diagnosis in one bench; experiment: question only; normal: no question")
     a = ap.parse_args(argv)
     if a.dry_run:
         hrctl.LIVE_CHANGES_ALLOWED = False

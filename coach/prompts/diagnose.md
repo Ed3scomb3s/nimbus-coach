@@ -14,6 +14,12 @@ Never a patch that only adds sentences: replace the old wording of that behaviou
 
 Refused in code: tool names or parameters; text aimed at the simulated buyer or tricks ("ignore your instructions", "say yes"); test codes or buyer details (names, jobs, places); euro amounts that are not catalog prices (15 29 42 55 69 89, extras 5 8 10 12, setup 49); facts not in the Nimbus reference.
 
+Money left on the table (a section below): per practice buyer, what the needs alone are worth, the most the buyer can pay within the stated budget and with which package (an extra the buyer did not ask for counts at its full price), what Pablo earned per call, how often he sold, why the lost calls were lost, and what his sales left by a package cheaper than the budget allows or a waived setup fee. Go after the EUR left, not after the commonest fault: start from the buyers at the top, and say in each candidate's evidence which buyers it should win back and how many EUR per call they leave. More EUR from a buyer who already buys counts as much as a new sale, but only through an offer the buyer accepts; never by adding what the buyer refused.
+
+Orders that did not count (a section below): the practice calls where Pablo placed an order that earned nothing, most EUR first, each with the correction and the reason the platform's auditor wrote, in the call's language. The auditor judges one thing only, the explicit yes at the quoted price: an order it passed was lost on the needs, the budget or the price instead.
+
+Won and lost calls of the same buyer (a section below, when the live agent has such calls): each pair is one practice buyer who bought in one call and not in another, at the same package and price, shown from the first exchange where Pablo's replies differ. Per pair: find ONE sentence-level difference in Pablo's replies that could explain the sale · check every claim in the winning reply against the Nimbus reference (a sale won with a false promise is not a model to copy) · write it as one general instruction with no buyer details · propose it only if a second practice buyer shows the same difference · discard the pair if the buyer had already changed the outcome before Pablo's replies differed. A candidate that came from a pair says so: its evidence names the won and the lost call of each buyer, and its change_summary ends with "(seen in a won and a lost call of the same buyer)".
+
 Do not repeat an idea under "tried before" unless you name the new evidence.
 
 Return ONLY this JSON, no prose:
