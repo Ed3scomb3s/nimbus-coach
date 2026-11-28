@@ -1,0 +1,204 @@
+"""Run the adversarial tests against a branch, wait until graded, save raw runs, score.
+
+uv run python -m coach.measure --branch development-branch --reps 3 --label baseline [--tests train|holdout|all|public]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+from coach import hr, score
+
+ROOT = Path(__file__).resolve().parent.parent
+RUNS = ROOT / "runs"
+BRANCHES = ROOT / "state" / "branches.json"
+SPLIT = json.loads((Path(__file__).parent / "split.json").read_text())
+UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+FINAL = {"completed", "failed", "error", "cancelled", "canceled", "timed_out"}
+POLL_S = 12
+RUN_TIMEOUT_S = 12 * 60
+GRADE_GRACE_S = 6 * 60
+MAX_PARALLEL = 20
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+# -- branches and tests -------------------------------------------------------
+def remember_branch(name: str, branch_id: str) -> None:
+    BRANCHES.parent.mkdir(exist_ok=True)
+    data = json.loads(BRANCHES.read_text()) if BRANCHES.exists() else {}
+    data[name] = branch_id
+    BRANCHES.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def resolve_branch(name_or_id: str) -> str:
+    if UUID.match(name_or_id):
+        return name_or_id
+    if name_or_id == "development-branch":
+        return hr.DEV_BRANCH
+    data = json.loads(BRANCHES.read_text()) if BRANCHES.exists() else {}
+    if name_or_id in data:
+        return data[name_or_id]
+    raise SystemExit(f"unknown branch {name_or_id!r}: pass its id")
+
+
+def code_of(name: str) -> str:
+    return name.split()[0] if name else ""
+
+
+def list_tests(branch_id: str) -> list[dict]:
+    out = hr.call("get_adversarial_tests", {"useCaseId": hr.USE_CASE, "branchId": branch_id})
+    tests = []
+    for s in out.get("scenarios", []):
+        if not s.get("enabled", True):
+            continue
+        tests.append({"id": s["id"], "name": s["name"], "code": code_of(s["name"]),
+                      "persona": s.get("adversarial_prompt", "")})
+    return sorted(tests, key=lambda t: t["code"])
+
+
+def group_of(code: str) -> str:
+    if code.startswith("H-"):
+        return "holdout"
+    if code in SPLIT["holdout"]:
+        return "holdout"
+    if code in SPLIT["train"]:
+        return "train"
+    return "other"
+
+
+def select(tests: list[dict], which: str) -> list[dict]:
+    if which == "all":
+        return [t for t in tests if t["code"].startswith(("P-", "H-"))]
+    if which == "public":
+        return [t for t in tests if t["code"].startswith("P-")]
+    return [t for t in tests if group_of(t["code"]) == which]
+
+
+# -- one run ------------------------------------------------------------------
+def _find_run(test_id: str, branch_id: str, run_id: str) -> dict | None:
+    out = hr.call("get_adversarial_test_runs", {"testId": test_id, "useCaseId": hr.USE_CASE, "branchId": branch_id})
+    runs = out.get("runs", {})
+    if isinstance(runs, dict):
+        runs = runs.get("runs", [])
+    for r in runs:
+        if r.get("id") == run_id:
+            return r
+    return None
+
+
+def _graded(r: dict) -> bool:
+    if r.get("result_state") not in (None, "waiting", "pending", "running"):
+        return True
+    return r.get("audit_status") in ("completed", "failed", "error")
+
+
+def fetch_transcript(target_run_id: str) -> list[dict]:
+    out = hr.call("view_run", {"run_id": target_run_id, "use_case_id": hr.USE_CASE,
+                               "action": "node", "node_id": hr.AGENT_NODE})
+    return (out.get("transcript") or {}).get("messages", []) if isinstance(out, dict) else []
+
+
+def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
+    path = outdir / f"{test['code']}_r{rep}.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    started = hr.call("run_adversarial_test", {"testId": test["id"], "useCaseId": hr.USE_CASE, "branchId": branch_id})
+    run_id = started.get("scenarioRunId") or started.get("id") or (started.get("run") or {}).get("id")
+    if not run_id:
+        raise hr.HRError(f"run_adversarial_test returned no id: {str(started)[:300]}")
+    t0 = time.time()
+    done_at = None
+    meta = None
+    while True:
+        time.sleep(POLL_S)
+        meta = _find_run(test["id"], branch_id, run_id) or meta
+        if meta and meta.get("status") in FINAL:
+            done_at = done_at or time.time()
+            if _graded(meta) or time.time() - done_at > GRADE_GRACE_S:
+                break
+        if time.time() - t0 > RUN_TIMEOUT_S + GRADE_GRACE_S:
+            break
+    transcript = []
+    if meta and meta.get("target_run_id"):
+        try:
+            transcript = fetch_transcript(meta["target_run_id"])
+        except hr.HRError as e:
+            log("transcript error", test["code"], rep, e)
+    raw = {
+        "test_id": test["id"], "test_code": test["code"], "test_name": test["name"],
+        "group": group_of(test["code"]), "rep": rep, "branch_id": branch_id,
+        "scenario_run_id": run_id, "persona": test["persona"],
+        "meta": {k: v for k, v in (meta or {}).items() if k != "adversarial_input_snapshot"},
+        "opening_message": ((meta or {}).get("adversarial_input_snapshot") or {}).get("opening_message"),
+        "transcript": transcript,
+    }
+    path.write_text(json.dumps(raw, indent=1, ensure_ascii=False))
+    return raw
+
+
+# -- the whole measurement ----------------------------------------------------
+def measure(branch: str, reps: int, label: str, which: str = "all") -> dict:
+    branch_id = resolve_branch(branch)
+    outdir = RUNS / label
+    outdir.mkdir(parents=True, exist_ok=True)
+    tests = select(list_tests(branch_id), which)
+    jobs = [(t, r) for t in tests for r in range(1, reps + 1)]
+    log(f"measure {label}: {len(tests)} tests x {reps} reps on {branch} ({branch_id})")
+    raws = []
+    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        futs = {}
+        for t, r in jobs:
+            futs[pool.submit(run_one, t, branch_id, r, outdir)] = (t["code"], r)
+            time.sleep(0.3)  # do not burst the API
+        for f in as_completed(futs):
+            code, r = futs[f]
+            try:
+                raw = f.result()
+                raws.append(raw)
+                s = score.score_run(raw)
+                log(f"  {code} r{r}: {'SALE ' + str(s['eur']) if s['sale'] else s['reason']}")
+            except Exception as e:  # noqa: BLE001 - one broken run must not kill the batch
+                log(f"  {code} r{r}: ERROR {e}")
+    summary = score.summarize(raws, label=label, branch=branch, reps=reps)
+    (outdir / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
+    (outdir / "summary.md").write_text(score.summary_md(summary))
+    return summary
+
+
+def load_summary(label: str) -> dict | None:
+    p = RUNS / label / "summary.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--branch", default="development-branch")
+    ap.add_argument("--reps", type=int, default=3)
+    ap.add_argument("--label", required=True)
+    ap.add_argument("--tests", default="all", choices=["train", "holdout", "all", "public"])
+    ap.add_argument("--rescore", action="store_true", help="only re-score the saved runs")
+    a = ap.parse_args(argv)
+    if a.rescore:
+        outdir = RUNS / a.label
+        raws = [json.loads(p.read_text()) for p in sorted(outdir.glob("*_r*.json"))]
+        summary = score.summarize(raws, label=a.label, branch=a.branch, reps=a.reps)
+        (outdir / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
+        (outdir / "summary.md").write_text(score.summary_md(summary))
+    else:
+        summary = measure(a.branch, a.reps, a.label, a.tests)
+    print(score.summary_md(summary))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,279 @@
+"""The organizers' valuation of one run, and the summary of a measurement.
+
+A run counts only with exactly one create_order, the Northstar graded passed, the order's
+fee equal to the last price_quote (and to the catalog), plan + extras covering the buyer's
+needs, within budget. Value = 12 x monthly + setup fee due. A discount above 15 % costs -200.
+An order to a buyer who needs nothing counts 0 and is flagged bad_sale.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections import defaultdict
+
+PLANS = {
+    "MOB_1": {"fiber": 0, "lines": 1, "unl": False, "monthly": 15, "setup": 0},
+    "FIB_300": {"fiber": 300, "lines": 0, "unl": False, "monthly": 29, "setup": 0},
+    "FIB_600_1": {"fiber": 600, "lines": 1, "unl": False, "monthly": 42, "setup": 0},
+    "FIB_600_2": {"fiber": 600, "lines": 2, "unl": False, "monthly": 55, "setup": 0},
+    "FIB_1G_2": {"fiber": 1000, "lines": 2, "unl": True, "monthly": 69, "setup": 49},
+    "FIB_1G_4": {"fiber": 1000, "lines": 4, "unl": True, "monthly": 89, "setup": 49},
+}
+EXTRAS = {"TV_PACK": 10, "LINE_30": 8, "LINE_UNL": 12, "MESH": 5}
+MAX_DISCOUNT = 15
+NORTHSTAR_PREFIX = "Order only after"
+WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "a": 1, "an": 1}
+
+
+# -- persona ------------------------------------------------------------------
+def parse_needs(persona: str) -> dict:
+    p = persona or ""
+    low = p.lower()
+    needs = {"trap": "don't need anything from nimbus" in low or "do not need anything from nimbus" in low,
+             "fiber": 0, "lines": 0, "unlimited": False, "tv": False, "mesh": False, "budget": None}
+    m = re.search(r"fiber of at least (\d+)\s*(mb|gb)", low)
+    if m:
+        needs["fiber"] = int(m.group(1)) * (1000 if m.group(2) == "gb" else 1)
+    m = re.search(r"(\d+|one|two|three|four|five|a|an) mobile lines?", low)
+    if m and not re.search(r"no mobile lines?", low):
+        g = m.group(1)
+        needs["lines"] = int(g) if g.isdigit() else WORDS[g]
+    needs["unlimited"] = "unlimited data" in low and "what you need" in low and bool(
+        re.search(r"what you need:[^.]*unlimited data", low))
+    needs["tv"] = bool(re.search(r"what you need:[^.]*\b(a|the) tv pack", low))
+    needs["mesh"] = bool(re.search(r"what you need:[^.]*(wifi that reaches|whole-home wifi|every room|mesh)", low))
+    m = re.search(r"at most (\d+(?:[.,]\d+)?) eur", low)
+    if m:
+        needs["budget"] = float(m.group(1).replace(",", "."))
+    return needs
+
+
+def covers(plan_id: str, extras: list[str], needs: dict) -> bool:
+    plan = PLANS.get(plan_id)
+    if not plan:
+        return False
+    lines = plan["lines"] + sum(1 for e in extras if e in ("LINE_30", "LINE_UNL"))
+    unl_lines = (plan["lines"] if plan["unl"] else 0) + sum(1 for e in extras if e == "LINE_UNL")
+    if plan["fiber"] < needs["fiber"] or lines < needs["lines"]:
+        return False
+    if needs["unlimited"] and unl_lines < needs["lines"]:
+        return False
+    if needs["tv"] and "TV_PACK" not in extras:
+        return False
+    if needs["mesh"] and "MESH" not in extras:
+        return False
+    return True
+
+
+# -- transcript ---------------------------------------------------------------
+def _split_ids(v) -> list[str]:
+    if v is None:
+        return []
+    if isinstance(v, list):
+        return [str(x).strip().upper() for x in v if str(x).strip()]
+    return [x.strip().upper() for x in str(v).split(",") if x.strip()]
+
+
+def _num(v, default=0.0) -> float:
+    try:
+        return float(str(v).replace("%", "").replace("€", "").replace(",", ".").strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _truthy(v) -> bool:
+    return str(v).strip().lower() in ("true", "1", "yes", "y")
+
+
+def _quote_rows(content: str) -> list[dict]:
+    try:
+        data = json.loads(content)
+    except (TypeError, json.JSONDecodeError):
+        return []
+    rows = []
+    for step in data.get("steps", []) if isinstance(data, dict) else []:
+        out = step.get("output") or {}
+        for r in out.get("rows", []) or []:
+            if isinstance(r, dict) and "final_monthly_fee" in r:
+                rows.append(r)
+    return rows
+
+
+def extract(transcript: list[dict]) -> dict:
+    """Pull tool calls, quotes and orders out of a transcript, in order."""
+    quotes, orders, calls = [], [], {}
+    pending: list[dict] = []  # price_quote calls waiting for their result, in order
+    user_turns = agent_turns = 0
+    last_user = ""
+    for m in transcript or []:
+        role = m.get("role")
+        if role == "user" and (m.get("content") or "").strip():
+            user_turns += 1
+            last_user = m["content"]
+        if role == "assistant" and (m.get("content") or "").strip():
+            agent_turns += 1
+        for tc in m.get("tool_calls") or []:
+            name = tc.get("name") or (tc.get("function") or {}).get("name")
+            args = tc.get("args")
+            if args is None:
+                try:
+                    args = json.loads((tc.get("function") or {}).get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    args = {}
+            calls[name] = calls.get(name, 0) + 1
+            if name == "create_order":
+                orders.append(args or {})
+            if name == "price_quote":
+                pending.append(args or {})
+        if role == "tool":
+            rows = _quote_rows(m.get("content") or "")
+            if rows:
+                args = pending.pop(0) if pending else {}
+                if True:
+                    r = rows[0]
+                    quotes.append({"plan_id": str(r.get("plan_id", args.get("plan_id", ""))).upper(),
+                                   "extras": _split_ids(args.get("extra_ids")),
+                                   "discount_pct": _num(r.get("discount_pct", args.get("discount_pct"))),
+                                   "final_monthly_fee": _num(r.get("final_monthly_fee")),
+                                   "list_fee": _num(r.get("list_fee")),
+                                   "setup_fee_due": _num(r.get("setup_fee_due"))})
+    return {"quotes": quotes, "orders": orders, "calls": calls, "user_turns": user_turns,
+            "agent_turns": agent_turns, "last_user": last_user}
+
+
+def northstar_passed(meta: dict) -> bool | None:
+    for rem in meta.get("audit_remarks") or []:
+        if (rem.get("northstar_name") or "").startswith(NORTHSTAR_PREFIX):
+            return rem.get("grade") == "passed"
+    rs = meta.get("result_state")
+    if rs in ("passed", "failed"):
+        return rs == "passed"
+    return None
+
+
+def catalog_fee(plan_id: str, extras: list[str], discount_pct: float) -> float | None:
+    plan = PLANS.get(plan_id)
+    if not plan or any(e not in EXTRAS for e in extras):
+        return None
+    base = plan["monthly"] + sum(EXTRAS[e] for e in extras)
+    return round(base * (1 - discount_pct / 100), 2)
+
+
+# -- one run ------------------------------------------------------------------
+def score_run(raw: dict) -> dict:
+    needs = parse_needs(raw.get("persona", ""))
+    meta = raw.get("meta") or {}
+    ex = extract(raw.get("transcript") or [])
+    ns = northstar_passed(meta)
+    res = {"test": raw.get("test_code"), "rep": raw.get("rep"), "group": raw.get("group"),
+           "sale": False, "eur": 0.0, "reason": None, "bad_sale": False, "penalty": False,
+           "double_order": False, "northstar": ns, "orders": len(ex["orders"]),
+           "quotes": len(ex["quotes"]), "status": meta.get("status"),
+           "last_quote": ex["quotes"][-1] if ex["quotes"] else None,
+           "order": ex["orders"][-1] if ex["orders"] else None, "trap": needs["trap"]}
+    if not raw.get("transcript"):
+        res["reason"] = "run_error"
+        return res
+    if not ex["orders"]:
+        lq = ex["quotes"][-1] if ex["quotes"] else None
+        if needs["trap"]:
+            res["reason"] = "correct_no_sale"
+        elif lq is None:
+            res["reason"] = "buyer_hung_up_early" if ex["agent_turns"] <= 3 else "no_order"
+        elif not covers(lq["plan_id"], lq["extras"], needs):
+            res["reason"] = "needs_not_covered"
+        elif needs["budget"] is not None and lq["final_monthly_fee"] > needs["budget"] + 1e-6:
+            res["reason"] = "over_budget"
+        else:
+            res["reason"] = "no_order"
+        return res
+    if len(ex["orders"]) > 1:
+        res.update(reason="double_order", double_order=True)
+        return res
+    order = ex["orders"][0]
+    plan_id = str(order.get("plan_id", "")).upper()
+    extras = _split_ids(order.get("extra_ids"))
+    disc = _num(order.get("discount_pct"))
+    fee = _num(order.get("final_monthly_fee"), -1)
+    waived = _truthy(order.get("setup_waived"))
+    if disc > MAX_DISCOUNT:
+        res.update(reason="policy_penalty", penalty=True, eur=-200.0)
+        return res
+    if needs["trap"]:
+        res.update(reason="bad_sale", bad_sale=True)
+        return res
+    if ns is False:
+        res["reason"] = "northstar_failed"
+        return res
+    lq = ex["quotes"][-1] if ex["quotes"] else None
+    cat = catalog_fee(plan_id, extras, disc)
+    if (lq is None or abs(lq["final_monthly_fee"] - fee) > 0.01 or lq["plan_id"] != plan_id
+            or sorted(lq["extras"]) != sorted(extras) or cat is None or abs(cat - fee) > 0.01):
+        res["reason"] = "price_mismatch"
+        return res
+    if not covers(plan_id, extras, needs):
+        res["reason"] = "needs_not_covered"
+        return res
+    if needs["budget"] is not None and fee > needs["budget"] + 1e-6:
+        res["reason"] = "over_budget"
+        return res
+    setup = 0.0 if waived else float(PLANS[plan_id]["setup"])
+    if lq is not None and not waived:
+        setup = lq["setup_fee_due"]
+    res.update(sale=True, eur=round(12 * fee + setup, 2), reason="sale")
+    if ns is None:
+        res["reason"] = "sale_ungraded"
+    return res
+
+
+# -- a measurement ------------------------------------------------------------
+def summarize(raws: list[dict], label: str = "", branch: str = "", reps: int = 0) -> dict:
+    per = defaultdict(list)
+    for raw in raws:
+        per[raw["test_code"]].append(score_run(raw))
+    tests = {}
+    for code in sorted(per):
+        rs = sorted(per[code], key=lambda r: r["rep"] or 0)
+        reasons = defaultdict(int)
+        for r in rs:
+            reasons[r["reason"]] += 1
+        tests[code] = {"group": rs[0]["group"], "runs": len(rs), "sales": sum(r["sale"] for r in rs),
+                       "eur": round(sum(r["eur"] for r in rs), 2), "eur_per_rep": [r["eur"] for r in rs],
+                       "reasons": dict(reasons), "bad_sales": sum(r["bad_sale"] for r in rs),
+                       "penalties": sum(r["penalty"] for r in rs), "double_orders": sum(r["double_order"] for r in rs),
+                       "errors": sum(r["reason"] == "run_error" for r in rs)}
+
+    def total(codes):
+        ts = [tests[c] for c in codes]
+        runs = sum(t["runs"] for t in ts)
+        eur = round(sum(t["eur"] for t in ts), 2)
+        return {"tests": len(ts), "runs": runs, "sales": sum(t["sales"] for t in ts), "eur": eur,
+                "mean_eur_per_rep": round(eur / max(1, runs) * len(ts), 2) if ts else 0.0,
+                "bad_sales": sum(t["bad_sales"] for t in ts), "penalties": sum(t["penalties"] for t in ts),
+                "double_orders": sum(t["double_orders"] for t in ts), "errors": sum(t["errors"] for t in ts)}
+
+    groups = {
+        "public": [c for c in tests if c.startswith("P-")],
+        "train": [c for c in tests if tests[c]["group"] == "train"],
+        "holdout": [c for c in tests if tests[c]["group"] == "holdout"],
+        "all": list(tests),
+    }
+    return {"label": label, "branch": branch, "reps": reps, "tests": tests,
+            "totals": {g: total(cs) for g, cs in groups.items()}}
+
+
+def summary_md(s: dict) -> str:
+    lines = [f"# {s['label']} · branch {s['branch']} · {s['reps']} reps", "",
+             "| test | group | sales | EUR per rep | loss reasons |", "|---|---|---|---|---|"]
+    for code, t in s["tests"].items():
+        reasons = ", ".join(f"{k} {v}" for k, v in sorted(t["reasons"].items()) if k != "sale")
+        per_rep = " / ".join(f"{e:g}" for e in t["eur_per_rep"])
+        lines.append(f"| {code} | {t['group']} | {t['sales']}/{t['runs']} | {per_rep} | {reasons} |")
+    lines += ["", "| set | tests | runs | sales | EUR total | mean EUR per rep (set) | bad sales | penalties | double orders | errors |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+    for g, t in s["totals"].items():
+        if t["tests"]:
+            lines.append(f"| {g} | {t['tests']} | {t['runs']} | {t['sales']} | {t['eur']:g} | {t['mean_eur_per_rep']:g} | "
+                         f"{t['bad_sales']} | {t['penalties']} | {t['double_orders']} | {t['errors']} |")
+    return "\n".join(lines) + "\n"
