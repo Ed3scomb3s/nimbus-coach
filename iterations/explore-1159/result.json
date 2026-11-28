@@ -1,0 +1,55 @@
+{
+ "tag": "explore-1159",
+ "live": "explore-1159-live",
+ "winner": "e2",
+ "candidates": [
+  {
+   "id": "e2",
+   "slug": "compare-before-discount",
+   "reason": null,
+   "evidence": null,
+   "kind": null,
+   "target": null,
+   "change_summary": "sections changed: Step 4 · Price objections (go only as far as needed, in this order)",
+   "expected": null,
+   "refused": null,
+   "branch_id": "01a221d3-b7c6-704a-a175-032c9f6a89dd",
+   "stage1_gain": 2448.333333333334,
+   "accepted": true,
+   "decision": "race 10236 -> 12684 EUR per rep (+2448, 2.4 x noise), check 5571 -> 6432, no new penalty, bad sale or double order",
+   "exam": "exam 5326 -> 4428 EUR per rep (-898, noise 1507) on 40 buyers"
+  },
+  {
+   "id": "e3",
+   "slug": "full-price-upfront",
+   "reason": null,
+   "evidence": null,
+   "kind": null,
+   "target": null,
+   "change_summary": null,
+   "expected": null,
+   "refused": null,
+   "branch_id": "01a221d3-c3b2-731e-bab8-c9b0854a059e",
+   "stage1_gain": 1464.7333333333336,
+   "accepted": false,
+   "decision": "race 10236 -> 11184 EUR per rep (+948, needs +1349: 3% or 1.3 x noise 1038)",
+   "exam": null
+  },
+  {
+   "id": "e4",
+   "slug": "close-on-last-message",
+   "reason": null,
+   "evidence": null,
+   "kind": null,
+   "target": null,
+   "change_summary": null,
+   "expected": null,
+   "refused": null,
+   "branch_id": "01a221d3-d054-7056-b61e-bc12cfa05968",
+   "stage1_gain": 685.4666666666672,
+   "accepted": null,
+   "decision": null,
+   "exam": null
+  }
+ ]
+}

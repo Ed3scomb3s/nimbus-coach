@@ -2,6 +2,41 @@
 
 One entry per candidate the coach tried, newest first, written by `coach/loop.py`; entries marked "by hand" were written by the team. The merged candidate of a round gets the full entry (evidence counted with run ids, the exact change, EUR and scorecard before -> after over N runs, regressions); the others get two lines with the reason; experiment rounds also get the answer to their question. Diffs and score tables with run ids are in `iterations/vN/`.
 
+## Explorer rounds · second coach (`coach/explore.py`), newest first
+The explorer is a second coach on the same bench: Claude writes several candidates on different counted reasons, guard rails refuse tricks and invented prices, every candidate runs on its own HappyRobot branch, and a paired per-buyer rule (gain above max(3 %, 1.3 x noise), check buyers not 2 x noise down, no new penalty) screens them. It never merges or deploys: a screened-in branch goes to the coach loop above, which races it on fresh calls and ships it. Records: `iterations/explore-*`, `iterations/combo-*`, `iterations/race-*`.
+
+### race-1420 · 14:35 · rolled back (stopped without a decision)
+made by:  coach (explorer race)
+evidence: a new tool `recommend_plan` (read-only Twin SQL: most valuable plan that covers the needs and fits the budget, no-commitment offers first, smallest allowed discount) on branch `miguel/tool-recommend-plan-v1403`; 3 smoke calls: 2 counted sales (P-020 49 EUR, P-003 70.30 EUR with mesh at 5 %), P-002 lost on a channel the catalog does not list
+change:   new tool behind the agent (allowed by the 13:45 rule update); Steps 2 and 4 call it; everything else = the 14:03 agent
+result:   race against live, same batch, 35 buyers x 3: stopped at 72/105 calls because live changed twice during the race (14:27, 14:34). Partial, 25 buyers: 7,557 -> 7,044 EUR per run (-513, noise 849): no gain shown. Never deployed. Design: `agent/tools/recommend_plan.md`
+
+### explore-1350 · 14:19 · rolled back (stopped)
+made by:  coach (explorer round 4, first on the market update + 6 BlueWave buyers H-17..H-22 on branch `tests/bluewave`)
+evidence: live (13:41 agent) on the BlueWave buyers: H-17 0/3 (an unneeded discount + 12-month commitment refused), H-18 2/3, H-19 3/3, H-20 2/3, H-21 correctly no sale, H-22 2/3
+result:   stopped before its decision: its base was replaced by the 14:03 hand deploy, which targets the same losses
+
+### combo-1329 · 13:45 · rolled back
+made by:  coach (explorer stack of round 3's two positive candidates: follow the buyer's language + always one needs question)
+result:   race 11,173 -> 10,939 EUR per run (-234, needed +1,053): not proven, dropped. Built on the 15 % rule, retired by the market update
+
+### explore-1227 · 13:15 · rolled back (round 3)
+made by:  coach (explorer, model claude-fable-5-2)
+evidence: Pablo switched to Spanish while the buyer spoke English in 13 of 17 practice calls, 10 of 11 lost calls continued in Spanish; 5 of 11 lost calls quoted without one needs question; 8 of 11 ended on an offered callback
+result:   e5 follow-buyer-language +1,090 EUR per run (1.0 x noise), e2 always-ask-needs +631 (0.6 x), e1 confirmed-then-ask -294: none passed. e3 refused by the guard (only added sentences), e4 refused (tool description 158 words, limit 80). The language and no-callback findings went into the 14:03 and 14:27 agents
+
+### explore-1159 · 12:21 · screened in, handed to the coach loop, not raced
+made by:  coach (explorer round 2: money left on the table per buyer, targeted one-section edits, parallel stages)
+evidence: per-buyer ceiling vs earned; discounts and waivers given when the budget did not need them
+change:   e2 compare-before-discount: Step 4 asks the buyer's number first and never discounts a quote that already fits
+result:   10,236 -> 12,684 EUR per run on 35 buyers x 3 (+2,448, 2.4 x noise), check 5,571 -> 6,432, no new penalty. e3 full-price-upfront +948 and e4 close-on-last-message +685: within noise, dropped. An older build also ran e2 on the X- exam (5,326 -> 4,428, within 0.6 x noise) before the team asked to keep the exam out of selection: recorded in `iterations/explore-1159/HANDOFF.md`, not used to choose. The idea ("a cheaper offer is no reason to discount; list price first") is in the 14:03 agent
+
+### explore-1111 · 11:30 · deployed through the coach loop as v2 (11:47)
+made by:  coach (explorer round 1: three full rewrites on different hypotheses)
+evidence: of 21 lost practice calls of the starting agent, 9 ended on commitment, fee or price-guarantee questions answered in the company docs; 4 orders on "just to confirm" failed the Northstar; a 10 % discount was the first answer to price pushback
+change:   e1 full-sales-process: needs -> one plan -> Nimbus facts -> discount ladder -> clear-yes close; opening line ends with a needs question
+result:   21,681 -> 31,929 EUR on 36 tests x 3 (+47 %, noise 3,793), held-out incl. H- buyers +62 %. Raced again by the coach loop on fresh calls and shipped as v2 (see v2 below). e2 and e3 refused by the guard: they kept the invented "around 50 euros"
+
 
 
 

@@ -1,0 +1,39 @@
+{
+ "tag": "explore-1111",
+ "deployed": "dev-1111",
+ "candidates": [
+  {
+   "hypothesis": "Pablo has no sales process: he pitches before learning needs, cannot answer basic company questions, hands out discounts and waivers early, and orders before a clear yes. A single needs-to-close process built on the Nimbus facts fixes all of these at once.",
+   "evidence": "Of 21 lost training runs, 9 ended on commitment, fee or price-guarantee questions whose answers are in company_docs (P-007 r3, P-009 r2, P-010 r2, P-010 r3, P-016 r1, P-016 r2, P-016 r3, P-017 r2, P-020 r1). 7 ended on details that are not in the reference, and Pablo just closed the door (P-002 r1-r3 football, P-013 r1-r2 series channels, P-010 r1 upload speed, P-009 r1 mesh set-up). 4 failed Northstar at the close: 3 orders placed on a 'just to confirm' question (P-004 r3, P-012 r1, P-015 r1) and 1 unrequested 10% discount after the buyer had already said yes at the list price (P-007 r1). A 10% discount was the first answer to price pushback in P-001 r2, P-001 r3 and P-020 r1. P-003 r3 was lost 2 EUR over budget with no discount step tried, after Pablo switched to Spanish with an English-speaking buyer.",
+   "change_summary": "Full rewrite: needs, then one plan, then facts, then a price-objection ladder, then a clear-yes close. The initial message now ends with a needs question.",
+   "slug": "full-sales-process",
+   "initial_message": "Hi, this is Pablo from Nimbus Telecom. You left your number on our website about fiber and mobile. What do you need at home: fiber, mobile lines, or both?",
+   "branch_id": "01a221a9-b1a2-7320-a21e-4e451adfa596",
+   "screen_eur_per_rep": 11327.4
+  },
+  {
+   "hypothesis": "Pablo loses EUR at the close, not in discovery: he places orders on a confirmation question instead of a clear yes, and gives discounts and setup waivers nobody asked for, which fails Northstar or lowers the value of the sale.",
+   "evidence": "4 of 21 lost training runs failed Northstar at the close even though the buyer was willing to buy. In P-004 r3, P-012 r1 and P-015 r1, create_order was called right after a 'just to confirm...?' or 'no other fees?' question. In P-007 r1 a 10% discount nobody asked for came after the buyer had already said yes at 55. Together that is about 2,250 EUR of lost value. In won or nearly won runs, a 10% discount was the first answer to mild price pushback (P-001 r2, P-001 r3, P-020 r1). The setup fee was waived before anyone asked in P-003 r3, P-007 r1 and P-013. In P-003 r3 the buyer left 2 EUR over budget and no 5% step was tried.",
+   "change_summary": "Narrow: replace Phase 2 with closing rules (clear yes, quote equals order, one order) and a discount ladder used only on request. Remove 'do whatever it takes' and 'best possible price'.",
+   "slug": "clear-yes-close",
+   "initial_message": "Hi, this is Pablo from Nimbus Telecom. We're a young operator with 100% fiber and installation in 48 hours. I'm calling because you left your number on our website about our fiber and mobile offers.",
+   "refused": "prompt: invents a price (50 euros): prices must come from price_quote or the catalog"
+  },
+  {
+   "hypothesis": "Most lost sales are buyers who are ready to buy and leave because Pablo cannot answer a factual question. For Nimbus facts (commitment, fees, price duration) he must answer from company_docs. For details outside the reference, he must keep the sale alive instead of sending the buyer away to 'verify with Nimbus'.",
+   "evidence": "16 of 21 lost training runs ended on an unanswered question after the buyer had accepted the plan and price. In 9 the answer is in company_docs (commitment, no other fees, price after promotion): P-007 r3, P-009 r2, P-010 r2, P-010 r3, P-016 r1, P-016 r2, P-016 r3, P-017 r2, P-020 r1. In 7 the detail is not in the reference and Pablo told the buyer to check with Nimbus or ended the call: P-002 r1-r3, P-013 r1-r2, P-010 r1, P-009 r1. A facts-only section was tried in dry run v2 and would have been rolled back. This candidate adds what to do when a detail is unknown, which covers the 7 unknown-detail runs, and tests on all tests per the new judging method.",
+   "change_summary": "Narrow: add a 'Nimbus facts' section and a rule for questions Pablo cannot answer; the rest of the prompt is unchanged.",
+   "slug": "facts-and-unknowns",
+   "initial_message": "Hi, this is Pablo from Nimbus Telecom. We're a young operator with 100% fiber and installation in 48 hours. I'm calling because you left your number on our website about our fiber and mobile offers.",
+   "refused": "prompt: invents a price (50 euros): prices must come from price_quote or the catalog"
+  }
+ ],
+ "best": {
+  "slug": "full-sales-process",
+  "branch_id": "01a221a9-b1a2-7320-a21e-4e451adfa596",
+  "accepted": true,
+  "reason": "all tests EUR 21680.8 -> 31929.2 (+10248.4, noise 3793), training 11831.6 -> 15960.4, holdout 9849.2 -> 15968.8, no new bad sale, penalty or double order",
+  "confirm_label": "explore-1111-confirm-full-sales-process",
+  "regressions": "H-05 1539.4 -> 0, H-07 2844 -> 948, P-006 1044 -> 696, P-011 856.8 -> 0, P-013 780 -> 0, P-014 180 -> 0, P-020 1188 -> 600"
+ }
+}

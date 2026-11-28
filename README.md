@@ -88,3 +88,17 @@ Code: `coach/loop.py` (the round), `coach/rule.py` (the statistic), `coach/chang
 - **Hand changes are logged, not hidden.** Nine `CHANGELOG.md` entries are marked "by hand": the 13:20 restore of the tool settings, the 13:41 fix after the organizers' market update (maximum discount 10 %), and seven hand deploys from 14:03 to 15:48, two of them versions built by teammates. Only coach changes count for the loop.
 - **Hidden buyers.** The coach cannot see them. On our 40 exam buyers v2 gained 1,360.92 EUR per rep, but the 95 % interval runs from -1,989.96 to +4,744.33 (`iterations/exams/exam0-start-vs-exam1-v2.json`).
 - **What the coach cannot see.** Only transcripts, tool calls and grades of bench calls reach it. It cannot see the organizers' hidden buyers, or why a buyer hangs up without saying so.
+
+## The explorer (second coach)
+
+`coach/explore.py` goes wide where the loop goes deep: several candidates at once, each on a different counted
+reason, screened per buyer, handed to the loop. It never merges or deploys and never uses the X- exam buyers.
+
+```bash
+uv run python -m coach.explore                                  # one round on the live agent
+uv run python -m coach.explore --base <branch id>               # a round on a branch with extra buyers (tests/bluewave)
+uv run python -m coach.explore --combine explore-1227 e2 e5     # stack candidates that change different parts
+uv run python -m coach.explore --race <branch id>               # one ready branch against live, same batch
+uv run pytest tests/test_explore.py                             # rule, noise calibration, a whole round offline
+```
+Its rounds are in the CHANGELOG under "Explorer rounds"; its first round produced v2.
