@@ -1,0 +1,12 @@
+{
+ "diagnosis": "seeded lane from explorer round explore-1111 (a teammate's run of the coach's explorer), raced on the coach's bench and shipped through the coach's path",
+ "candidates": [
+  {
+   "change": {
+    "kind": "experiment"
+   },
+   "evidence": "Of 21 lost practice runs of the starting agent, 9 ended on commitment, fee or price-guarantee questions answered in the company docs (P-007 r3, P-009 r2, P-010 r2-r3, P-016 r1-r3, P-017 r2, P-020 r1); 4 failed the Northstar at the close (orders on a 'just to confirm' question: P-004 r3, P-012 r1, P-015 r1; an unrequested 10% after a yes at list price: P-007 r1); a 10% discount was the first answer to price pushback in P-001 r2-r3 and P-020 r1. Scorecard of the starting agent: needs asked first in 4% of calls, short turns 35%, quoted prices 36%.",
+   "change_summary": "whole prompt rewritten as a five-step sales process (needs, one plan, facts, price-objection ladder, clear-yes close), 788 words; opening line now ends with a needs question"
+  }
+ ]
+}

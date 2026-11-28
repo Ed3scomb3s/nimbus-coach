@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "deployed_label": "seed-miguel-full-sales-process",
+  "tried": [
+    {
+      "version": 2,
+      "change_summary": "whole prompt rewritten as a five-step sales process (needs, one plan, facts, price-objection ladder, clear-yes close), 788 words; opening line now ends with a needs question",
+      "outcome": "deployed",
+      "result": "experiment keep rule: race EUR per rep 8974 -> 11505 (SE 957, +2.6 SE), check 3757 -> 4937, no new penalty, double order or bad sale, no check down by more than 1 SE (x_no_push_after_no 95% -> 90%, 0.9 SE)"
+    }
+  ]
+}

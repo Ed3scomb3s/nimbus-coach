@@ -144,6 +144,7 @@ def _refresh(raw: dict, test: dict, branch_id: str, path: Path) -> dict:
 def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
     """Start one run, wait until it is graded, save and return it (skips runs already saved)."""
     path = outdir / f"{test['code']}_r{rep}.json"
+    outdir.mkdir(parents=True, exist_ok=True)
     if path.exists():
         raw = json.loads(path.read_text())
         if raw.get("transcript") and _graded(raw.get("meta") or {}):

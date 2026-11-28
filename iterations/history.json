@@ -55,5 +55,54 @@
     "x_no_push_after_no": 1.0
    }
   }
+ },
+ {
+  "version": "v2",
+  "time": "11:47",
+  "label": "seed-miguel-full-sales-process",
+  "eur_per_rep": {
+   "public": 7420.0,
+   "practice": 6568.0,
+   "check": 4936.67,
+   "race": 11504.67
+  },
+  "scorecard": {
+   "race": {
+    "a_intro": 1.0,
+    "b_needs_first": 1.0,
+    "c_short_turns": 0.905,
+    "d_quoted_prices": 0.925,
+    "e_terms_fact": 0.9,
+    "f_asks_decision": 1.0,
+    "g_clean_order": 0.966,
+    "h_discount": 0.87,
+    "x_no_push_after_no": 0.897,
+    "quote_discount_explicit": 1.0
+   },
+   "check": {
+    "a_intro": 1.0,
+    "b_needs_first": 1.0,
+    "c_short_turns": 0.889,
+    "d_quoted_prices": 0.926,
+    "e_terms_fact": 0.884,
+    "f_asks_decision": 1.0,
+    "g_clean_order": 0.931,
+    "h_discount": 0.774,
+    "x_no_push_after_no": 0.897,
+    "quote_discount_explicit": 1.0
+   },
+   "practice": {
+    "a_intro": 1.0,
+    "b_needs_first": 1.0,
+    "c_short_turns": 0.929,
+    "d_quoted_prices": 0.923,
+    "e_terms_fact": 0.926,
+    "f_asks_decision": 1.0,
+    "g_clean_order": 1.0,
+    "h_discount": 1.0,
+    "x_no_push_after_no": 0.9,
+    "quote_discount_explicit": 1.0
+   }
+  }
  }
 ]

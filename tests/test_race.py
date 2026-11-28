@@ -1,4 +1,5 @@
 """The race decisions: heat 1 cut, keep / drop / unclear with standard errors, history for the demo."""
+import pytest
 
 import json
 
@@ -141,3 +142,13 @@ def test_ideas_marked_tried(tmp_path, monkeypatch):
     assert "i1" in loop.open_ideas() and "m1" not in loop.open_ideas()
     loop.mark_ideas([{"spec": {"idea_id": "i1"}, "status": "rolled back"}], "v3")
     assert "i1" not in loop.open_ideas() and "i2" in loop.open_ideas()
+
+
+def test_run_one_creates_its_folder(tmp_path, monkeypatch):
+    def stop(*a, **k):
+        raise RuntimeError("stop before any platform call")
+    monkeypatch.setattr(loop.measure.hr, "call", stop)
+    out = tmp_path / "new" / "folder"
+    with pytest.raises(RuntimeError):
+        loop.measure.run_one({"code": "P-001", "id": "x"}, "b", 1, out)
+    assert out.is_dir()
