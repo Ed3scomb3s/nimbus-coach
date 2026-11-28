@@ -515,7 +515,7 @@ def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str
             early: bool = False) -> tuple[dict, list[dict]]:
     """Fill the bench (up to n_candidates lanes) in this order: the open question's lanes (all of them, or the
     question waits), last round's runner-ups rebuilt on the live agent, then candidates from one diagnosis."""
-    slots = n_candidates()
+    slots = ((question or {}).get("race") or {}).get("candidates_per_round") or n_candidates()  # a focused round
     ctx = context(st, agent, before, hrctl.tool_reality())
     cands: list[dict] = []
     parts = []
@@ -612,8 +612,9 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     preflight([c for c in live if c["agent"].get("model")])  # a model Pablo cannot play gets no lane
     live = [c for c in live if not c["status"]]
 
-    rc = RACE
-    q_finalists = {**RACE, **((question or {}).get("race") or {})}["finalists"]  # q7: every model lane with z >= 0
+    q_race = (question or {}).get("race") or {}  # a question may set its own repetitions (same thresholds, more calls)
+    rc = {**RACE, **{k: v for k, v in q_race.items() if k in ("heat1_reps", "add_reps", "control_reps")}}
+    q_finalists = {**RACE, **q_race}["finalists"]  # q7: every model lane with z >= 0
     threshold = rc["z_keep"]  # on fresh calls only
     ctrl = {"id": f"{tag}0", "label": f"{tag}-control", "branch_id": hr.DEV_BRANCH, "control": True,
             "reps": rc["control_reps"] if st.get("control_labels") else rc["control_reps_after_keep"]}
