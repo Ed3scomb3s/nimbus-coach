@@ -64,7 +64,7 @@ def test_whole_round_offline(tmp_path, monkeypatch):
 
     monkeypatch.setattr(measure, "run_jobs", fake_run_jobs)
     monkeypatch.setattr(measure, "list_tests", lambda b: exam if b == "exam-src" else tests)
-    monkeypatch.setattr(measure, "resolve_branch", lambda n: "exam-src")
+    monkeypatch.setattr(explore, "EXAM_BRANCH", "exam-src")
     monkeypatch.setattr(loop, "load_raws", lambda label: saved.get(label, []))
     monkeypatch.setattr(score, "summarize", fake_summarize)
     monkeypatch.setattr(explore, "evidence", lambda label, max_runs=22: "(runs)")

@@ -35,7 +35,7 @@ from coach import hr, hrctl, loop, measure, score
 from coach.measure import log
 
 ROOT = Path(__file__).resolve().parent.parent
-EXAM_BRANCH = "tests/exam"
+EXAM_BRANCH = "01a221b0-f0bf-72dc-ae50-c74d4b5c831f"   # tests/exam (40 X- buyers); by id: names only resolve for branches we made
 GAIN_K, CHECK_K, MIN_GAIN_PCT = 1.3, 2.0, 3.0
 # exam branches fork from tests/exam, whose opening line cannot be read back: always push ours
 FORCE_INITIAL = {"initial_message": "\x00"}
@@ -215,6 +215,101 @@ def build(agent: dict, c: dict) -> tuple[dict | None, str | None]:
 
 
 # -- the round ------------------------------------------------------------------
+def finish_none(tag, out, live, cands) -> int:
+    keep = ("id", "slug", "reason", "evidence", "kind", "target", "change_summary", "expected", "refused",
+            "branch_id", "stage1_gain", "accepted", "decision")
+    (out / "result.json").write_text(json.dumps({"tag": tag, "live": live["label"], "winner": None,
+                                                 "candidates": [{k: c.get(k) for k in keep} for c in cands]}, indent=1, ensure_ascii=False))
+    log(f"{tag}: no winner this round")
+    return 0
+
+
+def resume(a) -> int:
+    """Finish a stopped round from what it saved: live runs, candidate runs, candidate branches on HappyRobot."""
+    hrctl.LIVE_CHANGES_ALLOWED = False
+    tag, cap = a.resume, measure.MAX_PARALLEL
+    out = loop.ITER / tag
+    out.mkdir(parents=True, exist_ok=True)
+    agent = hrctl.read_agent()
+    tests = measure.select(measure.list_tests(hr.DEV_BRANCH), "race")
+    live = score.summarize(loop.load_raws(f"{tag}-live"), label=f"{tag}-live", branch=hr.DEV_BRANCH, reps=a.reps)
+    branches = json.loads(measure.BRANCHES.read_text())
+    saved = {c["id"]: c for c in json.loads((out / "candidates.json").read_text())} if (out / "candidates.json").exists() else {}
+    lanes = []
+    for name, bid in branches.items():
+        m = re.match(rf"miguel/{tag}-(e\d+)-(.+)$", name)
+        if not m:
+            continue
+        c = {**saved.get(m.group(1), {}), "id": m.group(1), "slug": m.group(2), "branch_id": bid}
+        label = f"{tag}-{c['id']}-{c['slug']}"
+        s = score.summarize(loop.load_raws(label), label=label, branch=bid, reps=a.reps)
+        c["runs"] = s
+        c["stage1_gain"] = per_rep_gain(live, s, list(s["tests"]))[0]
+        lanes.append(c)
+    lanes.sort(key=lambda c: c["stage1_gain"], reverse=True)
+    finalists = [c for c in lanes[:a.finalists] if c["stage1_gain"] > 0]
+    sums = run_many([(c["branch_id"], tests, range(1, a.reps + 1), f"{tag}-{c['id']}-{c['slug']}") for c in finalists], cap)
+    for c, s in zip(finalists, sums):
+        c["final"] = s
+        c["accepted"], c["decision"] = decide(live, s)
+        log(f"  {c['id']} {c['slug']}: {'PASS' if c['accepted'] else 'fail'}: {c['decision']}")
+    winners = sorted([c for c in finalists if c.get("accepted")],
+                     key=lambda c: per_rep_gain(live, c["final"], list(c["final"]["tests"]))[0], reverse=True)
+    if not winners:
+        log(f"{tag}: no winner")
+        return 0
+    w = winners[0]
+    w["agent"] = {**agent, **{k: v for k, v in hrctl.branch_agent(w["branch_id"]).items() if k in ("prompt", "tools")}}
+    if saved.get(w["id"], {}).get("kind") == "initial_message":
+        w["agent"]["initial_message"] = saved[w["id"]]["new_text"].strip()
+    secs_live, secs_w = dict(unit.sections(agent["prompt"])), dict(unit.sections(w["agent"]["prompt"]))
+    w.setdefault("change_summary", "sections changed: " + ", ".join(h for h in secs_w if secs_live.get(h) != secs_w[h]) or "opening line or tool")
+    return finish(a, tag, out, agent, live, cap, w, lanes)
+
+
+def finish(a, tag, out, agent, live, cap, winner, cands) -> int:
+    """Exam check, then save result.json, every candidate agent and HANDOFF.md."""
+    if not a.no_exam:
+        exam_tests = measure.select(measure.list_tests(EXAM_BRANCH), "exam")
+        if len(exam_tests) >= 10:
+            bl = hrctl.new_branch(f"miguel/{tag}-exam-live", from_branch=EXAM_BRANCH)
+            hrctl.push_agent(bl, agent, base=FORCE_INITIAL)
+            hrctl.commit(bl, f"explorer {tag}: live agent on the exam buyers")
+            bw = hrctl.new_branch(f"miguel/{tag}-exam-{winner['id']}", from_branch=EXAM_BRANCH)
+            hrctl.push_agent(bw, winner["agent"], base=FORCE_INITIAL)
+            hrctl.commit(bw, f"explorer {tag}: {winner['id']} on the exam buyers")
+            ex_live, ex_win = run_many([(bl, exam_tests, range(1, a.exam_reps + 1), f"{tag}-exam-live"),
+                                        (bw, exam_tests, range(1, a.exam_reps + 1), f"{tag}-exam-{winner['id']}")], cap)
+            g, se, lvl = per_rep_gain(ex_live, ex_win, [c for c in ex_live["tests"] if c in ex_win["tests"]])
+            winner["exam"] = f"exam {lvl:.0f} -> {lvl + g:.0f} EUR per rep ({g:+.0f}, noise {se:.0f}) on {len(exam_tests)} buyers"
+            log(f"  exam: {winner['exam']}")
+            if g < -CHECK_K * se:
+                winner["accepted"], winner["decision"] = False, f"clearly worse on the exam: {winner['exam']}"
+                log(f"{tag}: winner dropped: {winner['decision']}")
+                winner = None
+        else:
+            log(f"  exam skipped: only {len(exam_tests)} X- buyers on tests/exam")
+    keep = ("id", "slug", "reason", "evidence", "kind", "target", "change_summary", "expected", "refused",
+            "branch_id", "stage1_gain", "accepted", "decision", "exam")
+    result = {"tag": tag, "live": live["label"], "winner": winner["id"] if winner else None,
+              "candidates": [{k: c.get(k) for k in keep} for c in cands]}
+    (out / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+    for c in cands:
+        if c.get("agent"):
+            hrctl.write_agent(c["agent"], out / c["id"])
+    if winner:
+        (out / "HANDOFF.md").write_text(
+            f"# {tag}: winner {winner['id']} {winner['slug']}\n\n"
+            f"HappyRobot branch `miguel/{tag}-{winner['id']}-{winner['slug']}` (id {winner['branch_id']}), forked from the "
+            f"head of development-branch, committed, never merged: ready for a seeded lane.\n\n"
+            f"- reason: {winner.get('reason')}\n- evidence: {winner.get('evidence')}\n- change ({winner.get('kind')} {winner.get('target')}): "
+            f"{winner.get('change_summary')}\n- decision: {winner['decision']}\n- {winner.get('exam', 'exam not run')}\n"
+            f"- full agent: iterations/{tag}/{winner['id']}/\n")
+    log(f"{tag}: {'WINNER ' + winner['id'] + ' ' + winner['slug'] + ': ' + winner['decision'] if winner else 'no winner this round'}")
+    print(json.dumps(result, indent=1, ensure_ascii=False))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--k", type=int, default=5, help="candidates")
@@ -224,7 +319,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--no-exam", action="store_true")
     ap.add_argument("--live", help="reuse a saved measurement of the live agent (label)")
     ap.add_argument("--dry", action="store_true", help="build and guard the candidates, run nothing on candidates")
+    ap.add_argument("--resume", help="finish a round that stopped (e.g. explore-1159): reuse its saved runs and branches")
     a = ap.parse_args(argv)
+    if a.resume:
+        return resume(a)
 
     hrctl.LIVE_CHANGES_ALLOWED = False        # the explorer never merges or deploys
     cap = measure.MAX_PARALLEL
@@ -244,6 +342,7 @@ def main(argv: list[str]) -> int:
 
     cands = propose(agent, live, tests, a.k)
     log(f"{tag}: Claude wrote {len(cands)} candidates")
+    (out / "candidates.json").write_text(json.dumps(cands, indent=1, ensure_ascii=False))
     lanes = []
     for i, c in enumerate(cands, 1):
         c["slug"] = re.sub(r"[^a-z0-9-]+", "-", (c.get("slug") or f"c{i}").lower()).strip("-")[:40] or f"c{i}"
@@ -265,6 +364,7 @@ def main(argv: list[str]) -> int:
         c["branch_id"] = hrctl.new_branch(f"miguel/{tag}-{c['id']}-{c['slug']}")
         hrctl.push_agent(c["branch_id"], c["agent"], base=agent)
         hrctl.commit(c["branch_id"], f"explorer {tag} {c['id']}: {c.get('change_summary', '')}"[:200])
+    (out / "candidates.json").write_text(json.dumps(cands, indent=1, ensure_ascii=False))
 
     # stage 1: every candidate once, all at the same time
     sums = run_many([(c["branch_id"], tests, range(1, 2), f"{tag}-{c['id']}-{c['slug']}") for c in lanes], cap)
@@ -286,48 +386,9 @@ def main(argv: list[str]) -> int:
     winners = sorted([c for c in finalists if c.get("accepted")], key=lambda c: per_rep_gain(live, c["final"], list(c["final"]["tests"]))[0], reverse=True)
     winner = winners[0] if winners else None
 
-    # exam: the winner and the live agent on buyers nobody reads
-    if winner and not a.no_exam:
-        exam_src = measure.resolve_branch(EXAM_BRANCH)
-        exam_tests = measure.select(measure.list_tests(exam_src), "exam")
-        if len(exam_tests) >= 10:
-            bl = hrctl.new_branch(f"miguel/{tag}-exam-live", from_branch=exam_src)
-            hrctl.push_agent(bl, agent, base=FORCE_INITIAL)
-            hrctl.commit(bl, f"explorer {tag}: live agent on the exam buyers")
-            bw = hrctl.new_branch(f"miguel/{tag}-exam-{winner['id']}", from_branch=exam_src)
-            hrctl.push_agent(bw, winner["agent"], base=FORCE_INITIAL)
-            hrctl.commit(bw, f"explorer {tag}: {winner['id']} on the exam buyers")
-            ex_live, ex_win = run_many([(bl, exam_tests, range(1, a.exam_reps + 1), f"{tag}-exam-live"),
-                                        (bw, exam_tests, range(1, a.exam_reps + 1), f"{tag}-exam-{winner['id']}")], cap)
-            g, se, lvl = per_rep_gain(ex_live, ex_win, [c for c in ex_live["tests"] if c in ex_win["tests"]])
-            winner["exam"] = f"exam {lvl:.0f} -> {lvl + g:.0f} EUR per rep ({g:+.0f}, noise {se:.0f}) on {len(exam_tests)} buyers"
-            log(f"  exam: {winner['exam']}")
-            if g < -CHECK_K * se:
-                winner["accepted"], winner["decision"] = False, f"clearly worse on the exam: {winner['exam']}"
-                log(f"{tag}: winner dropped: {winner['decision']}")
-                winner = None
-        else:
-            log(f"  exam skipped: only {len(exam_tests)} X- buyers on {EXAM_BRANCH}")
-
-    # save
-    keep = ("id", "slug", "reason", "evidence", "kind", "target", "change_summary", "expected", "refused",
-            "branch_id", "stage1_gain", "accepted", "decision", "exam")
-    result = {"tag": tag, "live": live["label"], "winner": winner["id"] if winner else None,
-              "candidates": [{k: c.get(k) for k in keep} for c in cands]}
-    (out / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
-    for c in lanes:
-        hrctl.write_agent(c["agent"], out / c["id"])
-    if winner:
-        (out / "HANDOFF.md").write_text(
-            f"# {tag}: winner {winner['id']} {winner['slug']}\n\n"
-            f"HappyRobot branch `miguel/{tag}-{winner['id']}-{winner['slug']}` (id {winner['branch_id']}), forked from the "
-            f"head of development-branch, committed, never merged: ready for a seeded lane.\n\n"
-            f"- reason: {winner.get('reason')}\n- evidence: {winner.get('evidence')}\n- change ({winner['kind']} {winner.get('target')}): "
-            f"{winner.get('change_summary')}\n- decision: {winner['decision']}\n- {winner.get('exam', 'exam not run')}\n"
-            f"- full agent: iterations/{tag}/{winner['id']}/\n")
-    log(f"{tag}: {'WINNER ' + winner['id'] + ' ' + winner['slug'] + ': ' + winner['decision'] if winner else 'no winner this round'}")
-    print(json.dumps(result, indent=1, ensure_ascii=False))
-    return 0
+    if not winner:
+        winner = None
+    return finish(a, tag, out, agent, live, cap, winner, cands) if winner else finish_none(tag, out, live, cands)
 
 
 if __name__ == "__main__":
