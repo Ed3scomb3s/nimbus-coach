@@ -52,17 +52,23 @@ def branches() -> dict[str, dict]:
 
 def ensure(branch: str, buyers: list[dict]) -> tuple[str, int]:
     """Make sure the side branch exists (forked from the head of development-branch) and carries every buyer as a
-    test; creates only what is missing and commits there. Returns the branch id and how many tests were created."""
+    test with the stored persona; creates what is missing, corrects a persona that differs, and commits there.
+    Returns the branch id and how many tests were created or corrected."""
     if branch == "development-branch":
         raise SystemExit("exam tests never go on development-branch: every commit there goes live")
     known = branches().get(branch)
     bid = known["id"] if known else hrctl.new_branch(branch)
     if bid == hr.DEV_BRANCH:
         raise SystemExit("exam tests never go on development-branch: every commit there goes live")
-    have = {t["code"] for t in measure.list_tests(bid)}
-    made = 0
+    have = {t["code"]: t for t in measure.list_tests(bid)}
+    made = fixed = 0
     for b in buyers:
         if b["id"] in have:
+            if have[b["id"]]["persona"] != b["adversarial_prompt"]:
+                hr.call("update_adversarial_test", {"testId": have[b["id"]]["id"], "useCaseId": hr.USE_CASE, "branchId": bid,
+                                                    "patch": {"adversarialPrompt": b["adversarial_prompt"]}})
+                fixed += 1
+                log(f"corrected the persona of {b['id']} on {branch}")
             continue
         hr.call("create_adversarial_test", {"branchId": bid, "test": {
             "targetUseCaseId": hr.USE_CASE, "targetAgentNodePersistentId": hr.AGENT_NODE, "mode": "whole_run",
@@ -71,9 +77,9 @@ def ensure(branch: str, buyers: list[dict]) -> tuple[str, int]:
             "description": f"Team 02 exam buyer {b['id']}, never used by the coach loop. Ceiling {b['ceiling_eur']:g} EUR."}})
         made += 1
         log(f"created {b['id']} on {branch}")
-    if made:
-        hrctl.commit(bid, f"Team 02 exam: add {made} X- buyers (tests only, no agent change)")
-    return bid, made
+    if made or fixed:
+        hrctl.commit(bid, f"Team 02 exam: {made} X- buyers added, {fixed} corrected (tests only, no agent change)")
+    return bid, made + fixed
 
 
 def main(argv: list[str]) -> int:
@@ -91,8 +97,8 @@ def main(argv: list[str]) -> int:
                 print(f"  {b['id']}: our ceiling {b['ceiling_eur']:g} EUR, the writer's {s['ceiling_eur']:g}")
     else:
         buyers = list(score.EXAM_BUYERS.values())
-    bid, made = ensure(a.branch, buyers)
-    print(f"{made} created, {len(buyers)} exam buyers on {a.branch} ({bid}); "
+    bid, changed = ensure(a.branch, buyers)
+    print(f"{changed} created or corrected, {len(buyers)} exam buyers on {a.branch} ({bid}); "
           f"rough ceiling {sum(b['ceiling_eur'] for b in buyers):g} EUR per rep")
     return 0
 
