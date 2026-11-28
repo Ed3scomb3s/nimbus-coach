@@ -21,6 +21,20 @@
 <line x1="1540.0" x2="1540.0" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="8 8"/>
 <text x="1530.0" y="180" font-size="24" text-anchor="end" fill="#555555">freeze</text>
 <path d="M224.0,404.7 L489.7,313.0 L589.3,288.0 L767.8,319.2" fill="none" stroke="#555555" stroke-width="2"/>
+<line x1="1490.2" x2="1490.2" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
+<text transform="translate(1482.2,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">15:48 deployed by hand</text>
+<line x1="1457.0" x2="1457.0" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
+<text transform="translate(1449.0,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">15:40 deployed by hand</text>
+<line x1="1436.2" x2="1436.2" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
+<text transform="translate(1428.2,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">15:35 deployed by hand</text>
+<line x1="1311.7" x2="1311.7" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
+<text transform="translate(1303.7,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">15:05 deployed by hand</text>
+<line x1="1183.0" x2="1183.0" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
+<text transform="translate(1175.0,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">14:34 deployed by hand</text>
+<line x1="1153.9" x2="1153.9" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
+<text transform="translate(1145.9,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">14:27 deployed by hand</text>
+<line x1="1054.3" x2="1054.3" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
+<text transform="translate(1046.3,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">14:03 deployed by hand</text>
 <line x1="962.9" x2="962.9" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
 <text transform="translate(954.9,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">13:41 deployed by hand, a rule fix</text>
 <line x1="875.8" x2="875.8" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>

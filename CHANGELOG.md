@@ -1,6 +1,6 @@
 # CHANGELOG · Team 02
 
-One entry per candidate the coach tried, newest first, written by `coach/loop.py`. The merged candidate of a round gets the full entry (evidence counted with run ids, the exact change, EUR and scorecard before -> after over N runs, regressions); the others get two lines with the reason; experiment rounds also get the answer to their question. Diffs and score tables with run ids are in `iterations/vN/`.
+One entry per candidate the coach tried, newest first, written by `coach/loop.py`; entries marked "by hand" were written by the team. The merged candidate of a round gets the full entry (evidence counted with run ids, the exact change, EUR and scorecard before -> after over N runs, regressions); the others get two lines with the reason; experiment rounds also get the answer to their question. Diffs and score tables with run ids are in `iterations/vN/`.
 
 
 

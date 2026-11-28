@@ -2,13 +2,18 @@
 
 The coach is a Python program that makes Pablo, the Nimbus Telecom sales agent on HappyRobot, sell more without a person editing him. Each round it reads Pablo's lost practice calls, asks Claude for a diagnosis and up to six candidate changes, and races each candidate on its own HappyRobot branch against the live agent on the simulated buyers. Python decides with one fixed statistic on EUR; a candidate is merged and deployed through a pull request only if fresh calls confirm its gain, and every candidate gets a `CHANGELOG.md` entry with its numbers.
 
+**What is live at the 16:00 freeze, plainly:** the coach itself kept and deployed one change (v2, 11:47). After the organizers' market change at 13:40, the live agent came from hand deploys (13:41, then 14:03 to 15:48), each logged in `CHANGELOG.md` as "deployed by hand" with what it was measured on and what was not tested. The coach kept racing candidates against each new live version; none cleared its keep rule, and its last rounds (q10, v5) were stopped by those hand deploys. The final agent (`agent/`, 15:48) is a hand deploy.
+
 Claude Community × HappyRobot hackathon, Madrid, 28 Nov 2026. Three-minute demo: [`docs/demo.md`](docs/demo.md). Progress chart: [`docs/progress.svg`](docs/progress.svg) (refresh: `uv run python docs/progress.py`). Replay of one round: [`docs/loop-round.mp4`](docs/loop-round.mp4).
 
 ## Run it
 
 ```bash
-uv sync                                     # Python 3.12; HappyRobot MCP sign-in once; ANTHROPIC_API_KEY set
-uv run python -m coach.loop --dry-run       # one full race; never merges or deploys, no state change
+uv sync                                     # Python 3.12; needs HR_MCP_TOKEN (HappyRobot MCP token), access to the
+                                            # Team 02 org (ids in coach/hr.py), the claude CLI on PATH, ANTHROPIC_API_KEY
+COACH_HARD_STOP=23:59 uv run python -m coach.loop --dry-run
+                                            # one full race; never merges or deploys, but writes iterations/dry-*,
+                                            # commits and pushes it, creates side branches and spends on Claude
 uv run python -m coach.loop --until 15:50   # unattended rounds until the freeze (no new round after 15:50)
 uv run python -m coach.hrctl verify         # read-only: is development running the head of development-branch?
 uv run pytest -q                            # unit tests: scorer, keep rule, guard rails, decisions on saved runs
@@ -30,10 +35,10 @@ Exam (40 buyers `X-` the loop never sees): `uv run python -m coach.import_tests`
 
 ## The keep rule, in plain words
 
-Each buyer is a coin: Pablo sells to them or not, at a fixed value. The gain of a lane is the sum over buyers of (its mean EUR per call minus the live agent's mean EUR per call). Its noise comes from each buyer's sale rate. z = gain / noise. Full spec and simulations: `coach/RULE.md`; code: `coach/rule.py`. Numbers below are from `coach/config.json`.
+Each buyer is a coin: Pablo sells to them or not, at a fixed value. The gain of a lane is the sum over buyers of (its mean EUR per call minus the live agent's mean EUR per call). Its noise comes from each buyer's sale rate. z = gain / noise. Full spec and simulations: `coach/RULE.md`; code: `coach/rule.py`. Numbers below are from `coach/config.json` as it stands after the 13:50 change for the last rounds (before it: keep at 1.645, close below 0.8).
 
-- **Keep** when z >= 1.645 on the calls made after nomination. With a change that does nothing, this keeps about 5 % of the time.
-- **Close** a finalist whose fresh z is below 0.8 after its first 4 extra reps. Otherwise it is decided once, at 1.645, after the last 3.
+- **Keep** when z >= 1.28 on the calls made after nomination. With a change that does nothing, this keeps about 10 % of the time.
+- **Close** a finalist whose fresh z is below 0.5 after its first 4 extra reps. Otherwise it is decided once, at 1.28, after the last 3.
 - **Drop** if bad events (a -200 EUR penalty, a sale to a buyer who needs nothing, a double order) rise with z >= 2 on their rate; if the never-read check buyers alone fall below z = -1.0; or if more than 5 % of a lane's calls fail.
 - Failed calls (error, timeout, Pablo silent after his opening) are left out, never counted as lost sales.
 - The live agent's saved calls are pooled as control only while they agree with today's fresh arm (|z| <= 2). Otherwise the log says "bench moved" and only the fresh arm counts.
@@ -50,7 +55,7 @@ Each buyer is a coin: Pablo sells to them or not, at a fixed value. The gain of 
 
 **A deploy that cannot be verified.** After a merge the coach waits up to 8 minutes for `development` to publish the new head, asks once for a deployment if none has started after 2 minutes, and raises an error if it fails or never publishes. The merge commit is then not added to the known commits, so the watchdog stops the loop at the next round. This path has not been needed today: the one coach deploy (v2) verified.
 
-**Regressions.** A candidate that does not pass is never merged; its side branch is left as it is. The coach has no automatic revert of a version that is already deployed: it would only see a drop in the live agent's control arm. The deployed v2 has been measured again in every round since (see `docs/demo.md`). No deploy after 15:52.
+**Regressions.** A candidate that does not pass is never merged; its side branch is left as it is. The coach has no automatic revert of a version that is already deployed: it would only see a drop in the live agent's control arm. v2 was measured again as the control in rounds v3 and v4, until the 13:41 hand fix (see `docs/demo.md`). An automatic revert is built and tested behind a switch in pull request #7 but was not switched on: an independent review found it compares calls across rounds and could revert on bench drift. No deploy after 15:52.
 
 ## Where to look
 
@@ -58,7 +63,7 @@ Each buyer is a coin: Pablo sells to them or not, at a fixed value. The gain of 
 |---|---|
 | `CHANGELOG.md` | One entry per candidate, newest first: what changed, z, calls on each side, why kept or dropped |
 | `iterations/vN/` | Per round: `diagnosis.json`, each lane's `change.diff`, `heat1.md` or `before.md`/`after.md` (EUR per buyer, run ids), `decision.json` |
-| `iterations/history.json` | EUR per rep and scorecard of each deployed version |
+| `iterations/history.json` | EUR per rep and scorecard of each version the coach deployed (v1, v2; hand deploys are in `CHANGELOG.md`) |
 | `iterations/exams/` | Exam results on the 40 `X-` buyers, start vs v2 |
 | `coach/questions.json` | Open and settled experiment questions, with their answers |
 | `coach/ideas.json` | Idea backlog; the diagnosis draws from untried ideas and marks them tried |
@@ -80,6 +85,6 @@ Code: `coach/loop.py` (the round), `coach/rule.py` (the statistic), `coach/chang
 - **One run is noise.** A true +10 % cannot be told from luck at any size we can afford (about 40 reps per arm, `coach/RULE.md`). A true +20 % needs about 9 reps.
 - **First heats flatter.** In round v4 three lanes were nominated at z +0.93 to +1.98 and all fell to z -0.79 to -0.03 on fresh calls. That is why only fresh calls decide.
 - **One kept change so far**, and it was a seeded lane (a full rewrite from an earlier explorer run), decided by the rule in force at 11:47. Rounds v3 and v4 kept nothing.
-- **Hand changes are logged, not hidden.** Two `CHANGELOG.md` entries are marked "by hand": the 13:20 restore of the tool settings, and the 13:41 fix after the organizers' market update (maximum discount 10 %). Only coach changes count for the loop.
+- **Hand changes are logged, not hidden.** Nine `CHANGELOG.md` entries are marked "by hand": the 13:20 restore of the tool settings, the 13:41 fix after the organizers' market update (maximum discount 10 %), and seven hand deploys from 14:03 to 15:48, two of them versions built by teammates. Only coach changes count for the loop.
 - **Hidden buyers.** The coach cannot see them. On our 40 exam buyers v2 gained 1,360.92 EUR per rep, but the 95 % interval runs from -1,989.96 to +4,744.33 (`iterations/exams/exam0-start-vs-exam1-v2.json`).
 - **What the coach cannot see.** Only transcripts, tool calls and grades of bench calls reach it. It cannot see the organizers' hidden buyers, or why a buyer hangs up without saying so.

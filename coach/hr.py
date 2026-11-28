@@ -14,7 +14,7 @@ import httpx
 
 URL = "https://mcp.platform.eu.happyrobot.ai/prisma/mcp"
 CREDS = Path(
-    os.environ.get("CLAUDE_CONFIG_DIR", "/home/etienne/.codarastudio/claude-cli/live/home")
+    os.environ.get("CLAUDE_CONFIG_DIR", str(Path.home() / ".claude"))
 ) / ".credentials.json"
 
 # Fixed ids for Team 02 (see briefs/FACTS.md)
