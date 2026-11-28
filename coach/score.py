@@ -188,6 +188,33 @@ def northstar_passed(meta: dict) -> bool | None:
     return None
 
 
+SETUP_REJECTED = re.compile(r"no setup fee to pay|without (a|any) setup fee|setup fee (is )?waived|no (one-time|installation) fee", re.I)
+
+
+def ceiling(needs: dict, setup_rejected: bool = False) -> tuple[float, dict | None]:
+    """The most a buyer can be worth, one rule for every group: among orders that cover the needs with no extra the
+    buyer does not need (extra lines only to reach the line count), at the smallest discount step that fits the
+    budget, setup fee charged unless the buyer rejects it, the one worth the most EUR."""
+    if needs.get("trap"):
+        return 0.0, None
+    best: tuple[float, dict | None] = (0.0, None)
+    for plan_id, plan in PLANS.items():
+        extras = (["TV_PACK"] if needs["tv"] else []) + (["MESH"] if needs["mesh"] else [])
+        extras += ["LINE_UNL" if needs["unlimited"] else "LINE_30"] * max(0, needs["lines"] - plan["lines"])
+        if not covers(plan_id, extras, needs):
+            continue
+        for d in (0, 5, 10, 15):
+            fee = catalog_fee(plan_id, extras, d)
+            if needs.get("budget") is None or fee <= needs["budget"] + 1e-6:
+                setup = 0 if setup_rejected else plan["setup"]
+                eur = round(12 * fee + setup, 2)
+                if eur > best[0]:
+                    best = (eur, {"plan_id": plan_id, "extra_ids": extras, "discount_pct": d,
+                                  "setup_waived": setup_rejected and plan["setup"] > 0, "final_monthly_fee": fee})
+                break
+    return best
+
+
 def catalog_fee(plan_id: str, extras: list[str], discount_pct: float) -> float | None:
     """Monthly fee from the catalog for a plan, extras and discount."""
     plan = PLANS.get(plan_id)
