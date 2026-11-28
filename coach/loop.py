@@ -316,6 +316,68 @@ def judge_lane(c: dict, control: dict, ctrl_note: str, after: int = 0, prefix: s
         c.update(status="drop", reason=c["reason"] + f": check buyers down, z {zc:+.2f}")
 
 
+def remember_replaced(st: dict, v: int, winner: dict, agent: dict, ctrl: dict) -> None:
+    """race.rollback_check: before a keep is shipped, save what it replaces (texts, commit, label, control calls)."""
+    try:
+        if winner["agent"].get("model"):
+            raise ValueError("a model change is not reverted by texts; not checked")
+        st["rollback"] = {"version": v, "summary": winner["spec"].get("change_summary", ""), "agent": agent,
+                          "commit": hrctl.dev_head(), "old_label": st["deployed_label"], "control_label": ctrl["label"],
+                          "new_label": winner["label"]}
+    except Exception as e:  # noqa: BLE001 - never stops the keep
+        log(f"rollback check failed: {type(e).__name__}: {str(e)[:200]}")
+
+
+def market_between(old_raws: list[dict], new_raws: list[dict]) -> bool:
+    """True when score.MARKET_CHANGE lies between the old agent's calls and the new agent's (they are not comparable)."""
+    return any(map(score.before_market_change, old_raws)) and not all(map(score.before_market_change, new_raws))
+
+
+def check_kept(st: dict, ctrl: dict, tag: str, agent: dict) -> tuple[str | None, bool]:
+    """coach/RULE.md, 'Reverting a kept change': the new agent's heat-1 control calls against the saved control calls of
+    the agent it replaced. z <= -rollback_z: the old texts go back through hrctl.ship(). Runs once per kept change; any
+    error is one log line and counts as 'stays'. Returns (CHANGELOG entry or None, reverted)."""
+    rb = st.pop("rollback")
+    try:
+        old_raws, new_raws = load_raws(rb["control_label"]), load_raws(ctrl["label"])
+        moved = st["deployed_label"] != rb["new_label"]
+        if moved or market_between(old_raws, new_raws):
+            line = f"kept change of v{rb['version']} not checked: " + (
+                "the live agent changed since" if moved else "the market changed between its calls and these")
+            log(f"{tag}: {line}")
+            return f"## {tag} · {now_hm()} · {line}\n", False
+        old, new = rule.calls(old_raws), rule.calls(new_raws)
+        g, _, z = rule.gain_z(new, old)
+        shared = set(old) & set(new)
+        na, nb = sum(len(new[b]) for b in shared), sum(len(old[b]) for b in shared)
+        if z > -RACE["rollback_z"] or past(NO_DEPLOY_AFTER):
+            line = f"kept change of v{rb['version']} checked on {na} fresh calls: z {z:+.2f}, " + (
+                "stays" if z > -RACE["rollback_z"] else f"sells less, but past {NO_DEPLOY_AFTER}: no deploy")
+            log(f"{tag}: {line}")
+            return f"## {tag} · {now_hm()} · {line}\n", False
+        eur_old = sum(mean([x["eur"] for x in old[b]]) for b in shared)
+        why = (f"{eur_old:.0f} -> {eur_old + g:.0f} EUR per rep on {len(shared)} buyers ({nb} calls of the old agent in "
+               f"v{rb['version']}, {na} calls of the new one in {tag}), z {z:+.2f} <= -{RACE['rollback_z']}")
+        log(f"{tag}: kept change of v{rb['version']} sells less: {why}: rolling back")
+        name, bid = hrctl.fresh_branch(f"coach/{tag}-rollback")
+        pushed = hrctl.push_agent(bid, rb["agent"], base=agent)
+        hrctl.commit(bid, f"coach {tag}: roll back {rb['summary']}"[:200])
+        info = hrctl.ship(bid, f"coach {tag}: roll back v{rb['version']}", f"Rolled back: {rb['summary']}\n\nResult: {why}")
+        ok, live = hrctl.verify_deployed()
+        hrctl.write_agent(rb["agent"])
+        st.update(deployed_label=rb["old_label"], control_labels=[])
+        st["tried"].append({"version": rb["version"], "change_summary": rb["summary"],
+                            "outcome": "rolled back after deploy", "result": why[:240]})
+        return (f"## {tag} · {now_hm()} · rolled back: {rb['summary']}\n"
+                f"why: the new agent sold less than the one it replaced: {why}\n"
+                f"how: branch {name} ({', '.join(pushed) or 'nothing'}) with the texts of the agent before v{rb['version']} "
+                f"(commit {rb['commit']}), pull request {info.get('pull_request_id')}, live commit {live.get('live_commit')} "
+                f"({'deployment checked' if ok else 'deployment NOT confirmed: ' + json.dumps(live)})\n"), True
+    except Exception as e:  # noqa: BLE001 - the round goes on as if the check said 'stays'
+        log(f"rollback check failed: {type(e).__name__}: {str(e)[:200]}")
+        return None, False
+
+
 def close_question(q: dict, cands: list[dict], winner: dict | None, dry_run: bool) -> str:
     """Settle the question with its numbers, update targets when it applies; returns the one-line answer."""
     lines = []
@@ -618,7 +680,8 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     threshold = rc["z_keep"]  # on fresh calls only
     ctrl = {"id": f"{tag}0", "label": f"{tag}-control", "branch_id": hr.DEV_BRANCH, "control": True,
             "reps": rc["control_reps"] if st.get("control_labels") else rc["control_reps_after_keep"]}
-    winner = early = None
+    winner = early = kept_note = None
+    reverted = False
     if live:  # heat 1: every lane 2 reps on all 35 buyers, the current agent beside them in the same batch
         for c in live:
             c["reps"] = rc["heat1_reps"]
@@ -635,6 +698,11 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
             if load or not drop_failed(c):
                 judge_lane(c, control, note)
                 log(f"{c['id']} heat 1: {c['reason']}")
+        if st.get("rollback") and RACE.get("rollback_check") and not dry_run:  # the control arm is the new agent
+            kept_note, reverted = check_kept(st, ctrl, tag, agent)
+        for c in live if reverted else []:  # its lanes were built on the agent just reverted
+            if not c["status"]:
+                c.update(status="stopped: live agent rolled back", reason=c["reason"] + ": round ended by the rollback")
         ranked = sorted([c for c in live if not c["status"] and c["z"] >= 0], key=lambda c: -c["z"])
         finalists = ([c for c in ranked if c.get("question")][:q_finalists]
                      + [c for c in ranked if not c.get("question")][:rc["finalists"]])
@@ -693,6 +761,8 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         else:
             desc = (f"{winner['spec'].get('evidence', '')}\n\nChange ({', '.join(winner['pushed'])}): "
                     f"{winner['spec'].get('change_summary', '')}\n\nResult: {winner['reason']}")
+            if RACE.get("rollback_check"):
+                remember_replaced(st, v, winner, agent, ctrl)
             winner["deploy"] = hrctl.ship(winner["branch_id"], f"coach {tag}: {winner['spec'].get('change_summary', '')}", desc)
             hrctl.write_agent(winner["agent"])
             st["deployed_label"] = winner["label"]
@@ -701,11 +771,11 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         if c["status"] in ("", "unclear", "drop"):
             c["status"] = "rolled back" if c["status"] != "drop" else "dropped"
     if live and not dry_run:  # the control arm becomes saved control, unless the agent changed
-        st["control_labels"] = [] if winner and winner["status"] == "deployed" else st.get("control_labels", []) + [ctrl["label"]]
+        st["control_labels"] = [] if reverted or winner and winner["status"] == "deployed" else st.get("control_labels", []) + [ctrl["label"]]
     q_cands = [c for c in cands if c.get("question")]
-    settled = close_question(question, q_cands, winner, dry_run) if q_cands else None
-    entries = changelog_entries(tag, diag, cands, winner, settled)
-    if not dry_run:
+    settled = close_question(question, q_cands, winner, dry_run) if q_cands and not reverted else None
+    entries = ([kept_note] if kept_note else []) + changelog_entries(tag, diag, cands, winner, settled)
+    if not dry_run and not reverted:  # lanes stopped by a rollback race again later
         mark_ideas(cands, tag)
     save_round(tag, diag, agent, cands, entries)
     print("\n".join(entries))
@@ -720,7 +790,7 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         save_state(st)
         if winner:
             record_history(tag, winner["after"])
-    git_commit_push(f"Coach {tag}: {winner['status'] + ' ' + winner['id'] if winner else 'nothing merged'}: "
+    git_commit_push(f"Coach {tag}: {winner['status'] + ' ' + winner['id'] if winner else 'kept change rolled back' if reverted else 'nothing merged'}: "
                     f"{len(cands)} candidates" + (f", experiment {question['id']}" if q_cands else ""))
     if early is not None and early.is_alive() and not (winner and winner["status"] == "deployed"):
         early.join(RACE["early_diagnosis"]["wait_at_end_s"])  # after the record is pushed; the next round runs in a new process
