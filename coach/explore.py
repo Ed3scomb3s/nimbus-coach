@@ -91,16 +91,28 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--k", type=int, default=3, help="number of candidates")
     ap.add_argument("--reps", type=int, default=3, help="reps for the deployed agent and the confirmation")
     ap.add_argument("--screen-reps", type=int, default=1, help="reps per candidate in the screen")
-    ap.add_argument("--baseline", help="label of an existing measurement of the deployed agent")
+    ap.add_argument("--baseline", help="label of an existing measurement of the starting agent")
+    ap.add_argument("--start", help="folder with prompt.md + initial_message.txt of an earlier winner that is not "
+                                    "live yet (e.g. iterations/explore-1111); candidates improve on it, and "
+                                    "--baseline must then be a measurement of that winner")
     a = ap.parse_args(argv)
 
     hrctl.LIVE_CHANGES_ALLOWED = False          # the explorer never merges or deploys
     tag = "explore-" + time.strftime("%H%M")
-    agent = hrctl.read_agent()
+    live = hrctl.read_agent()                   # what development-branch serves (repo copy)
+    agent = json.loads(json.dumps(live))
+    if a.start:
+        from pathlib import Path
+        d = Path(a.start)
+        agent["prompt"] = (d / "prompt.md").read_text()
+        agent["initial_message"] = (d / "initial_message.txt").read_text().strip()
+        if not a.baseline:
+            raise SystemExit("--start needs --baseline: the measurement of that starting agent")
 
     before = measure.load_summary(a.baseline) if a.baseline else None
     if before is None:
         before = measure.measure("development-branch", a.reps, f"dev-{time.strftime('%H%M')}", "all")
+    log(f"{tag}: starting from {'iterations ' + a.start if a.start else 'the live agent'}")
     log(f"{tag}: deployed agent: all tests {before['totals']['all']['eur']:g} EUR over {before['reps']} reps")
 
     cands = candidates(agent, before, a.k)
@@ -114,7 +126,7 @@ def main(argv: list[str]) -> int:
             screened.append({**c, "slug": slug, "refused": refused})
             continue
         bid = hrctl.new_branch(f"miguel/{tag}-e{i}-{slug}")
-        hrctl.push_agent(bid, new, base=agent)
+        hrctl.push_agent(bid, new, base=live)   # the new branch starts as a copy of development-branch
         hrctl.commit(bid, f"explorer {tag} e{i}: {c.get('change_summary', '')}"[:200])
         s = measure.measure(bid, a.screen_reps, f"{tag}-e{i}-{slug}", "all")
         eur = s["totals"]["all"]["eur"] / max(1, a.screen_reps)
@@ -122,7 +134,7 @@ def main(argv: list[str]) -> int:
         screened.append({**c, "slug": slug, "branch_id": bid, "agent": new, "screen_eur_per_rep": eur})
 
     live = [c for c in screened if "screen_eur_per_rep" in c]
-    result = {"tag": tag, "deployed": before["label"], "candidates": [
+    result = {"tag": tag, "deployed": before["label"], "start": a.start or "live", "candidates": [
         {k: v for k, v in c.items() if k not in ("agent", "prompt")} for c in screened]}
     if not live:
         log(f"{tag}: no candidate to confirm")
