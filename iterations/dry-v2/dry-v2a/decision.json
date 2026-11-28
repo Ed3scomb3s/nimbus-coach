@@ -1,0 +1,13 @@
+{
+ "id": "dry-v2a",
+ "target": "e_terms_fact",
+ "status": "out in heat 1",
+ "reason": "heat 1: g_clean_order fell 100% -> 62%",
+ "runs": 0,
+ "branch": "coach/dry-v2a-state-nimbus-terms",
+ "branch_id": "01a221b1-039a-7d5f-816a-adb7564ece82",
+ "pushed": [
+  "prompt"
+ ],
+ "deploy": null
+}

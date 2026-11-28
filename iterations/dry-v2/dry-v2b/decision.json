@@ -1,0 +1,13 @@
+{
+ "id": "dry-v2b",
+ "target": "b_needs_first",
+ "status": "out in heat 1",
+ "reason": "heat 1: d_quoted_prices fell 68% -> 8%",
+ "runs": 0,
+ "branch": "coach/dry-v2b-ask-needs-first",
+ "branch_id": "01a221b1-0a9e-75e8-a0d7-2fba4080f699",
+ "pushed": [
+  "prompt"
+ ],
+ "deploy": null
+}

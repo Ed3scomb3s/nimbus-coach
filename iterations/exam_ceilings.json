@@ -1,0 +1,14 @@
+[
+ {
+  "id": "X-01",
+  "ceiling_eur": 162.0,
+  "order": {
+   "plan_id": "MOB_1",
+   "extra_ids": [],
+   "discount_pct": 10,
+   "setup_waived": false,
+   "final_monthly_fee": 13.5
+  },
+  "writer_ceiling_eur": 162.0
+ }
+]
