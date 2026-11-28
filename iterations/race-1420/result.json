@@ -1,0 +1,19 @@
+{
+ "tag": "race-1420",
+ "branch": "miguel/tool-recommend-plan-v1403",
+ "branch_id": "01a22248-e8b6-79a8-8b1b-ffca79bcd9e5",
+ "status": "stopped at 14:35 without a decision",
+ "why_stopped": "live development-branch changed twice during the race (hand deploys 14:27 and 14:34), so the control arm mixed three agents",
+ "calls_back": {
+  "live": 72,
+  "candidate": 73
+ },
+ "partial": {
+  "buyers_both_sides": 25,
+  "live_eur_per_rep": 7557,
+  "candidate_eur_per_rep": 7044,
+  "gain": -513,
+  "noise": 849
+ },
+ "outcome": "rolled back (never deployed)"
+}

@@ -1,0 +1,31 @@
+{
+ "tag": "combo-1329",
+ "source": "explore-1227",
+ "stacked": [
+  "e2",
+  "e5"
+ ],
+ "branch": "miguel/combo-1329-explore-1227-e2-e5",
+ "branch_id": "01a22221-b7de-702b-bf8f-f9df945002a5",
+ "live": "combo-1329-live",
+ "accepted": false,
+ "decision": "race 11173 -> 10939 EUR per rep (-234, needs +1053: 3% or 1.3 x noise 810)",
+ "parts": [
+  {
+   "id": "e2",
+   "kind": "section",
+   "target": "Step 1 · Needs",
+   "change": "Step 1: one needs turn (use plus current bill or budget) is always asked before the first quote, instead of skipping it when the buyer names products.",
+   "reason": "In 5 of the 11 lost runs shown Pablo quoted without asking a single needs question, while all 6 won contrast runs include one, so in those lost runs he never learned how the buyer uses the service or what they pay today.",
+   "evidence": "Lost with no needs question before the quote: P-004 r1, P-004 r2, P-010 r1, P-016 r3, P-020 r1 (5 of 11; in each the buyer listed products and Pablo went straight to get_catalog and price_quote). Won with a needs question first: P-001 r1, P-004 r3, P-009 r1, P-010 r2, P-016 r1, P-020 r2 (6 of 6). In P-010 r2 the buyer gave their current bill and accepted a lower quote; in P-020 r2 the budget was known and the smallest discount closed, while in P-020 r1 it was offered blind and refused."
+  },
+  {
+   "id": "e5",
+   "kind": "section",
+   "target": "Style",
+   "change": "Style: replace the vague 'speak the buyer's language' with a concrete rule (language of the buyer's last message, the call starts in English, never switch first).",
+   "reason": "Pablo switched to Spanish while the buyer was still speaking English in 13 of the 17 runs shown, against the Style rule; 10 of the 11 lost runs shown were held in Spanish after such a switch, while both runs that stayed in English and reached a price question were won.",
+   "evidence": "Switch to Spanish while the buyer's messages were in English: P-002 r1, P-002 r2, P-004 r1, P-004 r2, P-004 r3, P-009 r1, P-009 r3, P-010 r1, P-013 r1, P-013 r2, P-016 r1, P-016 r3, P-020 r1, P-020 r2 partly (13 to 14 of 17). Lost runs in Spanish: 10 of 11 (all except P-001 r2). Stayed in English: P-001 r1 and P-010 r2 (both won), P-001 r2 (lost). The buyer also had to answer the opening twice in P-002 r1, P-009 r1, P-013 r1 and P-016 r1 after the language changed mid-call. This is a correlation, not a proven cause: weaker evidence than the other candidates."
+  }
+ ]
+}
