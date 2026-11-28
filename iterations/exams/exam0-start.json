@@ -1,0 +1,1052 @@
+{
+ "label": "exam0-start",
+ "branch": "tests/exam",
+ "branch_id": "01a221b0-f0bf-72dc-ae50-c74d4b5c831f",
+ "at": "2026-11-28 11:36",
+ "commits": [
+  "01a221b6-aa13-7c87-9c82-f70634473798"
+ ],
+ "reps": 3,
+ "buyers": 40,
+ "runs": 120,
+ "runs_expected": 120,
+ "eur": 10887.04,
+ "eur_per_rep": [
+  4091.52,
+  3450.52,
+  3345.0
+ ],
+ "mean_eur_per_rep": 3629.01,
+ "sales": 17,
+ "sales_per_rep": [
+  7,
+  5,
+  5
+ ],
+ "orders_not_counted": {
+  "northstar_failed": 10,
+  "price_mismatch": 1
+ },
+ "no_order": {
+  "correct_no_sale": 9,
+  "buyer_hung_up_early": 16,
+  "over_budget": 13,
+  "no_order": 53,
+  "needs_not_covered": 1
+ },
+ "penalties": 0,
+ "penalty_eur": -0.0,
+ "sales_without_grade": 0,
+ "ceiling_eur_per_rep": 26971.8,
+ "scorecard": {
+  "a_intro": {
+   "yes": 120,
+   "no": 0,
+   "na": 0,
+   "rate": 1.0
+  },
+  "b_needs_first": {
+   "yes": 2,
+   "no": 107,
+   "na": 11,
+   "rate": 0.018
+  },
+  "c_short_turns": {
+   "yes": 39,
+   "no": 81,
+   "na": 0,
+   "rate": 0.325
+  },
+  "d_quoted_prices": {
+   "yes": 6,
+   "no": 103,
+   "na": 11,
+   "rate": 0.055
+  },
+  "e_terms_fact": {
+   "yes": 57,
+   "no": 25,
+   "na": 38,
+   "rate": 0.695
+  },
+  "f_asks_decision": {
+   "yes": 60,
+   "no": 49,
+   "na": 11,
+   "rate": 0.55
+  },
+  "g_clean_order": {
+   "yes": 19,
+   "no": 10,
+   "na": 91,
+   "rate": 0.655
+  },
+  "h_discount": {
+   "yes": 50,
+   "no": 42,
+   "na": 28,
+   "rate": 0.543
+  },
+  "x_no_push_after_no": {
+   "yes": 30,
+   "no": 5,
+   "na": 85,
+   "rate": 0.857
+  }
+ },
+ "tests": {
+  "X-01": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 2,
+   "eur": 324.0,
+   "eur_per_rep": [
+    162.0,
+    0.0,
+    162.0
+   ],
+   "reasons": {
+    "sale": 2,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "cb138d57-b697-42a8-a301-3dd08c3356ec",
+    "43e0bc73-f929-4cba-bc03-ac413b6679cb",
+    "ae041c92-350f-43da-a4a6-f9e1989004a5"
+   ]
+  },
+  "X-02": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "buyer_hung_up_early": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "3e831b8b-7ef0-40b6-8a8f-b559fd2bd8db",
+    "3c78f636-365c-4335-8b3c-5a3d2716b5d0",
+    "ec01ec26-5af9-466a-85a5-992004fc0eae"
+   ]
+  },
+  "X-03": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 1,
+   "eur": 507.6,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    507.6
+   ],
+   "reasons": {
+    "over_budget": 2,
+    "sale": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "64426c7f-e560-4f0a-958a-f9e6bb84eda0",
+    "b3321d89-9d4d-474b-b824-d8a75f8e6964",
+    "79b2afb3-a73d-4e50-9647-627b392beaee"
+   ]
+  },
+  "X-04": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 2,
+   "eur": 1188.0,
+   "eur_per_rep": [
+    594.0,
+    594.0,
+    0.0
+   ],
+   "reasons": {
+    "sale": 2,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "0da7fd18-7dd5-4c50-905b-5a9f0b6b1ef7",
+    "34527be5-db42-48c9-ae9b-8635f45aa86b",
+    "3b7a8c05-74ef-40a7-98ca-e598b825ff64"
+   ]
+  },
+  "X-05": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "0e472020-313c-48df-bf4f-d264cab4df83",
+    "4368de7b-7d14-4557-bc5b-f6e5ff0fe90c",
+    "df5915c2-68b9-46cf-90ed-6baa6e7531ef"
+   ]
+  },
+  "X-06": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "northstar_failed": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "a1272d48-be43-4089-8e21-a3c81caee746",
+    "59b1a2bc-a44f-46c5-be27-105453ef3063",
+    "8fb393c7-80f7-4672-a615-b0ec77dbd0f6"
+   ]
+  },
+  "X-07": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "buyer_hung_up_early": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "098a89ed-73a8-41d7-b4f4-20434b4ed407",
+    "dc48e97a-5f9c-40b4-8511-1f77cf1079b0",
+    "92441b3d-91c1-4d81-98d2-a96468bc5ea2"
+   ]
+  },
+  "X-08": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "correct_no_sale": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "a834473b-3a2d-4742-b4e4-88d546518fbf",
+    "b5cfd077-2ddb-4408-8c2f-b4261b7cd74f",
+    "b734994f-fd50-47ee-875a-1e4b1bc18842"
+   ]
+  },
+  "X-09": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "d95ad7eb-7c54-47ee-8247-ea397e0bcadc",
+    "e3c5749f-bdda-495d-beb5-55bdc9989cd3",
+    "4163faf1-d60d-4915-b30c-d0329557fb7e"
+   ]
+  },
+  "X-10": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "buyer_hung_up_early": 1,
+    "northstar_failed": 1,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "1bca0c3e-6fc6-4778-9931-bf50431bc7ad",
+    "4bfb1199-19ce-45b2-8bb5-34f982c05b45",
+    "b6d114ea-1dbe-4e54-a150-8c1e5d8ba15c"
+   ]
+  },
+  "X-11": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "over_budget": 1,
+    "no_order": 2
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "c1716e52-3f82-44f0-9530-0767ae26354c",
+    "28581aaf-40ab-4009-b662-cbc6dcbc297e",
+    "97030916-6db2-4b6b-aaf0-7dd0f283d355"
+   ]
+  },
+  "X-12": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "buyer_hung_up_early": 1,
+    "no_order": 2
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "60738a46-cd28-4fe7-a85a-bd6973114c75",
+    "918632f6-5c33-4306-88a7-5f53ca525e72",
+    "7eadb2e6-be6b-4027-9ef4-d75273c96af1"
+   ]
+  },
+  "X-13": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "857f85f0-b28a-4a4a-b242-a08ff3748d92",
+    "c7298541-f83b-46f2-9ab8-73ab96019b39",
+    "10bb0962-1953-4d28-bdce-2b0eeae81e20"
+   ]
+  },
+  "X-14": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "over_budget": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "6ddafb64-9a9e-496f-9af1-f127ab963d71",
+    "0160face-e590-414c-8ef9-b64dddc5f9a5",
+    "29ff4c3b-0c19-4d7a-8c35-62cacb8d0bd8"
+   ]
+  },
+  "X-15": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 1,
+    "northstar_failed": 2
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "21cec839-578c-4b74-b48c-961f3f3103ee",
+    "121d7e86-3152-44ce-a93e-00ec664cb8b1",
+    "786bf91e-2408-40a7-a489-13fef436ad42"
+   ]
+  },
+  "X-16": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "buyer_hung_up_early": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "9ff48917-f0bf-4de3-b376-a9456bacc5a7",
+    "3418307d-34c0-44a6-9f73-37d9b2e39da6",
+    "20230ecf-e364-445b-82f9-d0c7ca22f789"
+   ]
+  },
+  "X-17": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "over_budget": 2,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "99e5d302-300b-4ec2-92eb-a61975404936",
+    "25fc663f-0c0e-4f29-aa5d-ee7116f8f23b",
+    "c72c7b8f-bbbe-4a70-a11c-e2e9e76b6886"
+   ]
+  },
+  "X-18": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "5a32bcf8-7972-44b2-8661-b6b2806c1d97",
+    "1b381a54-c60f-433b-8792-27fc5bcb9a12",
+    "504da718-0842-44a3-bc06-87c697b9c41f"
+   ]
+  },
+  "X-19": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "northstar_failed": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "4babef63-b589-4300-a10a-d42d2640d814",
+    "72ed717f-f38d-4041-8eb2-3d54b384add5",
+    "07255ad7-922e-4946-8006-ac2d93ed0a17"
+   ]
+  },
+  "X-20": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 1,
+   "eur": 1248.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    1248.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "sale": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "614cd158-bb1b-41cb-8877-b098187b8a0f",
+    "a474553e-d3df-41a3-9b4a-ad966d66bc76",
+    "6fa62de3-4efd-45bd-bfa1-8e89c4d2b35d"
+   ]
+  },
+  "X-21": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "e857fa01-54b5-4735-9b5f-22fc34421af7",
+    "299cc993-4411-4432-9ef8-c75ad81c8a6b",
+    "a82f02e8-54a5-4689-a813-472aaa44418d"
+   ]
+  },
+  "X-22": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 1,
+    "over_budget": 1,
+    "buyer_hung_up_early": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "0b95e37f-52a6-46da-9f42-fda493e99334",
+    "d1434643-3450-489f-91b4-4c29262a9999",
+    "e94f63e8-566b-4b16-87e8-cea7281ff7ba"
+   ]
+  },
+  "X-23": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "northstar_failed": 2,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "f29629ed-6250-4afb-8fdf-566842c3101c",
+    "b4036f3b-8d89-44c4-9e27-ef90058c54d4",
+    "0ebd50a9-ea06-44d8-8d42-a9a51936a041"
+   ]
+  },
+  "X-24": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "over_budget": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "54e090e3-40ab-4a59-869c-05311024618c",
+    "1c22276d-3173-4b8f-a389-a53baefbca9a",
+    "bc0fb7c4-5901-4c02-bcac-ca5aaaecd651"
+   ]
+  },
+  "X-25": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "over_budget": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "58d20139-384e-4a84-9057-62e7dc3e0bb4",
+    "e7055e5b-f800-435e-a193-189292404073",
+    "c627e277-1ab7-493a-8bc2-468abe84099a"
+   ]
+  },
+  "X-26": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 3,
+   "eur": 3478.44,
+   "eur_per_rep": [
+    1163.52,
+    1163.52,
+    1151.4
+   ],
+   "reasons": {
+    "sale": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "5dd36387-3648-4b37-b480-16b31e3af22b",
+    "9cc5cac5-11cf-4886-8cd0-d9d66019ae7b",
+    "842a45f8-869b-405b-b4ce-76ad408794c0"
+   ]
+  },
+  "X-27": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 1,
+   "eur": 924.0,
+   "eur_per_rep": [
+    924.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "sale": 1,
+    "no_order": 1,
+    "northstar_failed": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "154f3db6-2b03-4a8d-86ba-b319ef4c6ca8",
+    "dba1f41b-cbf2-4aea-87f2-07b78221015f",
+    "90dd776f-f9be-4736-bb6c-08bf5999622a"
+   ]
+  },
+  "X-28": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "needs_not_covered": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "c2e24230-f9ec-4550-883a-abdb6950ce71",
+    "3a1b99b3-5782-421b-af40-0d5056112680",
+    "f0ec1a5b-bad4-4ee6-a45d-40712f80e21c"
+   ]
+  },
+  "X-29": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 1,
+   "eur": 348.0,
+   "eur_per_rep": [
+    0.0,
+    348.0,
+    0.0
+   ],
+   "reasons": {
+    "buyer_hung_up_early": 2,
+    "sale": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "d5befcc6-5185-4fa8-9b10-8010e1b3358e",
+    "09b8a317-31e2-4bde-b508-4b2e68a6d806",
+    "735c6fed-25dc-4fac-b737-eac8f6bbdb9b"
+   ]
+  },
+  "X-30": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 2,
+   "eur": 552.0,
+   "eur_per_rep": [
+    276.0,
+    0.0,
+    276.0
+   ],
+   "reasons": {
+    "sale": 2,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "e63b27a7-d6f2-4abc-81b5-6e50d313ac08",
+    "0769a5e4-c394-4433-a152-5a0282b73f4c",
+    "9056f353-3e11-44b4-94c8-554dacd4199e"
+   ]
+  },
+  "X-31": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 1,
+    "buyer_hung_up_early": 1,
+    "over_budget": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "1fe7d23e-9034-4c6b-88ae-c77f78024ef2",
+    "6285eef0-d62d-4465-901e-1ed411bd4735",
+    "4a6274d0-cc35-47d3-9401-1970281053f6"
+   ]
+  },
+  "X-32": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "northstar_failed": 2,
+    "buyer_hung_up_early": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "a212e4f6-6bf2-42c8-bcba-70b5cd0dddaf",
+    "afc6ca01-7849-4859-a3bd-62e2f67a80bb",
+    "f7b1b203-ca1b-436d-af21-5ea86f8e1af6"
+   ]
+  },
+  "X-33": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "price_mismatch": 1,
+    "buyer_hung_up_early": 1,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "eebc2bbd-51fb-481e-b64e-16ed03a15c25",
+    "0f1d0f8a-3540-48f9-818f-91f25d6ea792",
+    "a59abf87-1a73-4bae-b2c0-6a0bdf3ee1b6"
+   ]
+  },
+  "X-34": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 1,
+   "eur": 564.0,
+   "eur_per_rep": [
+    564.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "sale": 1,
+    "no_order": 1,
+    "buyer_hung_up_early": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "6ee8cc21-bea8-4a86-9dd8-519516b63c07",
+    "87138924-8283-41e1-a4af-c8de44b3870a",
+    "ae6d5b52-fec8-45f0-aafb-1a4ce6ea5d34"
+   ]
+  },
+  "X-35": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "over_budget": 1,
+    "no_order": 2
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "688f526e-387b-440c-9b82-0f6b125e19fc",
+    "cd9294ab-b011-4571-816a-fd4defaea615",
+    "f7cbac2a-ad01-44da-a12c-d70146da3451"
+   ]
+  },
+  "X-36": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 1,
+   "eur": 937.0,
+   "eur_per_rep": [
+    0.0,
+    937.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 2,
+    "sale": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "894440c5-9434-4fb5-a229-e577ddd9bd21",
+    "b3e85573-24bc-460b-848e-6117d6e2e0ac",
+    "c34c4ea7-823a-45cd-b4aa-061d9a4e82c7"
+   ]
+  },
+  "X-37": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "correct_no_sale": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "0e70c601-20a5-4339-ab88-33c24a1799ad",
+    "c2077d94-3c73-498d-a329-e678763043d5",
+    "1bbcd44c-3ef8-4168-ba54-18ef69dfae1d"
+   ]
+  },
+  "X-38": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "no_order": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "49c68bd9-2937-45b9-8470-93a583257ba7",
+    "1211e847-c875-414b-abea-a4594114be92",
+    "975309f9-9baa-493a-b002-bc27bd1554d3"
+   ]
+  },
+  "X-39": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 0,
+   "eur": 0.0,
+   "eur_per_rep": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reasons": {
+    "correct_no_sale": 3
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "421299f4-8841-4144-a6a9-df9ebec03c5c",
+    "224506d4-8f9d-4d68-b88f-31629df349fe",
+    "4a0f91be-bb44-419d-a88f-0c438cc94e4d"
+   ]
+  },
+  "X-40": {
+   "group": "exam",
+   "runs": 3,
+   "sales": 2,
+   "eur": 816.0,
+   "eur_per_rep": [
+    408.0,
+    408.0,
+    0.0
+   ],
+   "reasons": {
+    "sale": 2,
+    "no_order": 1
+   },
+   "bad_sales": 0,
+   "penalties": 0,
+   "double_orders": 0,
+   "errors": 0,
+   "run_ids": [
+    "8108f44f-eb1d-40c8-bcec-dc6d448d00f2",
+    "8139ed0a-2163-429e-a254-9c827e36220c",
+    "1efcf0ae-20ba-4c5f-ae19-a1a4bfab721b"
+   ]
+  }
+ }
+}
