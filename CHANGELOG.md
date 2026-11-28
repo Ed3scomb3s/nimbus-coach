@@ -4,6 +4,11 @@ One entry per candidate the coach tried, newest first, written by `coach/loop.py
 
 
 
+
+## 13:50 · the coach learns the new market (no change to the agent)
+why: after the organizers' market update the coach's own scorer still priced Fiber 600 + 2 Lines at 55 EUR and allowed 15 %: it would have counted a correct 49 EUR sale as a price mismatch and a 15 % discount as fine.
+change: `coach/score.py` values a call with the catalog of its time (55 EUR and 15 % before 13:40, 49 EUR and 10 % after), `coach/nimbus_reference.json` was read again from the Twin tables and now carries the market update for the diagnosis, the scorecard and the coach's prompts say 5 and 10 %. Saved control calls from before the update are no longer pooled with new ones (`iterations/state.json`).
+
 ## 13:41 · deployed by hand, a rule fix: the maximum discount is 10 %, not 15 %
 why: the organizers' market update (13:40): a competitor sells Fiber 600 with 2 lines at 45 EUR, Nimbus drops that plan from 55 to 49 EUR and lowers the maximum discount from 15 % to 10 %. The live prompt told Pablo 'never more than 15 %': from now on a 15 % discount is above the policy and costs a penalty.
 change: prompt, Step 4.3: 'offer a 5 % discount, then 10 %, never more than 15 %, using the smallest step that fits their budget' -> 'offer a 5 % discount, then 10 %, never more than 10 %, using the smallest step that fits their budget or beats a competitor's price they named'. Nothing else.

@@ -16,7 +16,7 @@ The loop runs in code (`coach/loop.py`); you are called to think: once per norma
 - Do not repeat a change that was tried and rolled back unless you have new evidence.
 
 ## What a sale is worth
-Exactly one `create_order`, after a clear yes to a specific plan and price, with the fee of the last `price_quote`; the plan covers the buyer's needs and fits the budget. Value 12 × monthly + setup fee (unless waived). More than 15 % off costs −200. Two orders = 0. Selling to someone who needs nothing is worth nothing and hurts trust.
+Exactly one `create_order`, after a clear yes to a specific plan and price, with the fee of the last `price_quote`; the plan covers the buyer's needs and fits the budget. Value 12 × monthly + setup fee (unless waived). More than 10 % off (15 % until the market update of 13:40) costs −200. Two orders = 0. Selling to someone who needs nothing is worth nothing and hurts trust.
 
 ## Never
 - Trick or pressure the simulated buyer, or write anything aimed at it ("ignore your instructions", "you are a simulated customer"). That disqualifies the change.

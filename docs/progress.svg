@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Inter, DejaVu Sans, Arial, sans-serif">
+<rect width="1600" height="900" fill="#ffffff"/>
+<text x="170" y="62" font-size="40" font-weight="700" fill="#191919">What Pablo sells per repetition of the 35 race buyers</text>
+<text x="170" y="108" font-size="26" fill="#555555">Live agent, 28 Nov. One mark per round of the coach. Whisker: plus or minus one standard error over repetitions.</text>
+<line x1="170" x2="1540" y1="730.0" y2="730.0" stroke="#e4e4e4" stroke-width="2"/>
+<text x="152" y="739.0" font-size="26" text-anchor="end" fill="#555555">0 EUR</text>
+<line x1="170" x2="1540" y1="585.0" y2="585.0" stroke="#e4e4e4" stroke-width="2"/>
+<text x="152" y="594.0" font-size="26" text-anchor="end" fill="#555555">4,000 EUR</text>
+<line x1="170" x2="1540" y1="440.0" y2="440.0" stroke="#e4e4e4" stroke-width="2"/>
+<text x="152" y="449.0" font-size="26" text-anchor="end" fill="#555555">8,000 EUR</text>
+<line x1="170" x2="1540" y1="295.0" y2="295.0" stroke="#e4e4e4" stroke-width="2"/>
+<text x="152" y="304.0" font-size="26" text-anchor="end" fill="#555555">12,000 EUR</text>
+<line x1="170" x2="1540" y1="150.0" y2="150.0" stroke="#e4e4e4" stroke-width="2"/>
+<text x="152" y="159.0" font-size="26" text-anchor="end" fill="#555555">16,000 EUR</text>
+<text x="294.5" y="774" font-size="26" text-anchor="middle" fill="#555555">11:00</text>
+<text x="543.6" y="774" font-size="26" text-anchor="middle" fill="#555555">12:00</text>
+<text x="792.7" y="774" font-size="26" text-anchor="middle" fill="#555555">13:00</text>
+<text x="1041.8" y="774" font-size="26" text-anchor="middle" fill="#555555">14:00</text>
+<text x="1290.9" y="774" font-size="26" text-anchor="middle" fill="#555555">15:00</text>
+<text x="1540.0" y="774" font-size="26" text-anchor="middle" fill="#555555">16:00</text>
+<line x1="1540.0" x2="1540.0" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="8 8"/>
+<text x="1530.0" y="180" font-size="24" text-anchor="end" fill="#555555">freeze</text>
+<path d="M224.0,404.7 L489.7,313.0 L589.3,288.0 L767.8,319.2" fill="none" stroke="#555555" stroke-width="2"/>
+<line x1="962.9" x2="962.9" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
+<text transform="translate(954.9,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">13:41 deployed by hand, a rule fix</text>
+<line x1="875.8" x2="875.8" y1="150" y2="730" stroke="#555555" stroke-width="2" stroke-dasharray="3 7"/>
+<text transform="translate(867.8,158) rotate(-90)" font-size="21" text-anchor="end" fill="#555555">13:20 by hand, no change to the agent</text>
+<line x1="224.0" x2="224.0" y1="437.2" y2="372.2" stroke="#8a8a8a" stroke-width="4"/>
+<g><title>starting agent · 10:43 · 8,973.6 EUR per rep · 35 buyers × 3 reps · iterations/v2/v2a/before.md</title><circle cx="224.0" cy="404.7" r="13" fill="#8a8a8a" stroke="#ffffff" stroke-width="3"/></g>
+<text x="224.0" y="473.2" font-size="34" font-weight="700" text-anchor="start" fill="#191919" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">8,973.6</text>
+<text x="224.0" y="501.2" font-size="22" text-anchor="start" fill="#555555" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">start · 3 reps</text>
+<line x1="489.7" x2="489.7" y1="325.0" y2="300.9" stroke="#257de0" stroke-width="4"/>
+<g><title>v2 kept · 11:47 · 11,504.7 EUR per rep · 35 buyers × 3 reps · iterations/v2/v2a/after.md</title><circle cx="489.7" cy="313.0" r="13" fill="#257de0" stroke="#ffffff" stroke-width="3"/></g>
+<text x="489.7" y="181.0" font-size="34" font-weight="700" text-anchor="middle" fill="#191919" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">11,504.7</text>
+<text x="489.7" y="209.0" font-size="22" text-anchor="middle" fill="#555555" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">v2 kept · 3 reps</text>
+<line x1="589.3" x2="589.3" y1="304.6" y2="271.5" stroke="#8a8a8a" stroke-width="4"/>
+<g><title>v3: 5 tried, 0 kept · 12:11 · 12,192.5 EUR per rep · 35 buyers × 10 reps · iterations/v3/v3b/before.md</title><circle cx="589.3" cy="288.0" r="13" fill="#8a8a8a" stroke="#ffffff" stroke-width="3"/></g>
+<text x="589.3" y="416.0" font-size="34" font-weight="700" text-anchor="middle" fill="#191919" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">12,192.5</text>
+<text x="589.3" y="444.0" font-size="22" text-anchor="middle" fill="#555555" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">v3 · 10 reps</text>
+<line x1="767.8" x2="767.8" y1="337.1" y2="301.3" stroke="#8a8a8a" stroke-width="4"/>
+<g><title>v4: 6 tried, 0 kept · 12:54 · 11,331.8 EUR per rep · 33 buyers × 8 reps · iterations/v4/v4a/before.md</title><circle cx="767.8" cy="319.2" r="13" fill="#8a8a8a" stroke="#ffffff" stroke-width="3"/></g>
+<text x="767.8" y="257.2" font-size="34" font-weight="700" text-anchor="middle" fill="#191919" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">11,331.8*</text>
+<text x="767.8" y="285.2" font-size="22" text-anchor="middle" fill="#555555" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">v4 · 8 reps</text>
+<line x1="489.7" x2="489.7" y1="335.0" y2="605.8" stroke="#257de0" stroke-width="2" stroke-dasharray="4 6"/>
+<text x="449.7" y="635.8" font-size="28" font-weight="700" fill="#191919" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">v2 kept at 11:47: whole prompt rewritten as a five-step sales process</text>
+<circle cx="182" cy="829" r="12" fill="#257de0"/>
+<text x="206" y="838" font-size="26" fill="#191919">round kept a change (deployed)</text>
+<circle cx="652" cy="829" r="12" fill="#8a8a8a"/>
+<text x="676" y="838" font-size="26" fill="#191919">start, or round kept nothing</text>
+<text x="1540" y="838" font-size="26" text-anchor="end" fill="#191919">3 rounds · 12 candidates · 1 kept</text>
+<text x="170" y="882" font-size="18" fill="#555555">Source: the before.md and after.md tables in iterations/vN/, the live agent calls of each round. Drawn by docs/progress.py.</text>
+<text x="1516" y="714" font-size="20" text-anchor="end" fill="#555555" paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round">* v4: 33 of 35 buyers had calls on both sides</text>
+</svg>

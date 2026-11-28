@@ -2,7 +2,7 @@
 
 The coach is a Python program that makes Pablo, the Nimbus Telecom sales agent on HappyRobot, sell more without a person editing him. Each round it reads Pablo's lost practice calls, asks Claude for a diagnosis and up to six candidate changes, and races each candidate on its own HappyRobot branch against the live agent on the simulated buyers. Python decides with one fixed statistic on EUR; a candidate is merged and deployed through a pull request only if fresh calls confirm its gain, and every candidate gets a `CHANGELOG.md` entry with its numbers.
 
-Claude Community × HappyRobot hackathon, Madrid, 28 Nov 2026. Three-minute demo: [`docs/demo.md`](docs/demo.md). Progress chart: [`docs/progress.svg`](docs/progress.svg).
+Claude Community × HappyRobot hackathon, Madrid, 28 Nov 2026. Three-minute demo: [`docs/demo.md`](docs/demo.md). Progress chart: [`docs/progress.svg`](docs/progress.svg) (refresh: `uv run python docs/progress.py`). Replay of one round: [`docs/loop-round.mp4`](docs/loop-round.mp4).
 
 ## Run it
 
@@ -80,5 +80,6 @@ Code: `coach/loop.py` (the round), `coach/rule.py` (the statistic), `coach/chang
 - **One run is noise.** A true +10 % cannot be told from luck at any size we can afford (about 40 reps per arm, `coach/RULE.md`). A true +20 % needs about 9 reps.
 - **First heats flatter.** In round v4 three lanes were nominated at z +0.93 to +1.98 and all fell to z -0.79 to -0.03 on fresh calls. That is why only fresh calls decide.
 - **One kept change so far**, and it was a seeded lane (a full rewrite from an earlier explorer run), decided by the rule in force at 11:47. Rounds v3 and v4 kept nothing.
+- **Hand changes are logged, not hidden.** Two `CHANGELOG.md` entries are marked "by hand": the 13:20 restore of the tool settings, and the 13:41 fix after the organizers' market update (maximum discount 10 %). Only coach changes count for the loop.
 - **Hidden buyers.** The coach cannot see them. On our 40 exam buyers v2 gained 1,360.92 EUR per rep, but the 95 % interval runs from -1,989.96 to +4,744.33 (`iterations/exams/exam0-start-vs-exam1-v2.json`).
 - **What the coach cannot see.** Only transcripts, tool calls and grades of bench calls reach it. It cannot see the organizers' hidden buyers, or why a buyer hangs up without saying so.

@@ -22,7 +22,7 @@ CHECKS = ["a_intro", "b_needs_first", "c_short_turns", "d_quoted_prices", "e_ter
           "g_clean_order", "h_discount", "x_no_push_after_no", "quote_discount_explicit"]
 JUDGED = ["a_intro", "b_needs_first", "e_terms_fact", "f_asks_decision", "x_no_push_after_no",
           "clear_yes", "order_right_after_yes", "setup_objection"]
-STEPS = (0, 5, 10, 15)
+STEPS = (0, 5, 10)  # the discount steps since the market update of 13:40 (15 % before)
 PRICE = re.compile(r"(?:€\s*(\d+(?:[.,]\d{1,2})?))|(\d+(?:[.,]\d{1,2})?)\s*(?:€|euros?\b|eur\b|(?:a|per|/)\s*month)", re.I)
 _usage_lock = threading.Lock()
 

@@ -36,6 +36,12 @@ NORTHSTAR_PREFIX = "Order only after"
 WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "a": 1, "an": 1}
 
 
+def before_market_change(raw: dict) -> bool:
+    """True for a call made on the morning's catalog (55 EUR for Fiber 600 + 2 Lines, 15 % limit)."""
+    at = str((raw.get("meta") or {}).get("created_at") or "")
+    return bool(at) and at < MARKET_CHANGE
+
+
 def group_of(code: str) -> str:
     """practice, check, exam or other for a test code."""
     if code in SPLIT["excluded"]:
