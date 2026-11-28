@@ -2,6 +2,13 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## claude-v9 · never hang up, keep selling · HappyRobot branch `claude/v9-never-hang-up` (from v8; not merged, not deployed) · NEW BEST
+made by:  Claude Code (direction from the team: pushing costs 0, only an order or the buyer hanging up end a call)
+evidence: earlier versions ended calls themselves after a no or "I need nothing" (accepting outcome 4)
+change:   goal section with the outcome ranking; never say goodbye / never end the call; after a no ask a follow-up and try another angle; "need nothing" -> ask what they have and pay, look for something better; if they agreed and then leave, order what they last agreed to in that turn; exactly one order
+result:   public only, 2 reps, current catalog: 8,246 EUR per pass (95 % CI 6,338 .. 10,153), 26/40 sales, 0 penalties; vs v8 +1,308 (CI -877 .. +3,494, z 1.17). Trap buyers P-005 / P-019: still no order (0 bad sales). Not tested: holdout.
+declined: a prompt line telling buyers "your budget + what you pay today is your total budget" (a false argument to talk the simulated buyer past its stated limit; CLAUDE.md: never trick the simulated buyer)
+
 ## claude-v8 · related product info · HappyRobot branch `claude/v8-related-info` (from v7; not merged, not deployed) · RECOMMENDED
 made by:  Claude Code
 evidence: v7 H-04 lost: buyer asked if the mesh reaches the garden office, agent said "I can't confirm"; v3/v4 lost TV-pack buyers the same way
