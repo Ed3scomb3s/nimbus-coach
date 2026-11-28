@@ -2,6 +2,9 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## 15:41 · same-batch race on the public set (2 reps each, current catalog)
+result:   live development-branch (v9 prompt, deployed 15:05) 8,337 EUR per pass · v11 7,879 (vs live -458, CI -2,114 .. +1,197) · v11 on gpt-5.6-luna-low (branch `claude/v11-luna-low`) 8,875, 29/40 sales (vs live +537, CI -1,313 .. +2,387, z 0.57; vs v11 on luna +996, z 1.14). Nothing significant: no deploy recommended over the live v9 on this evidence.
+
 ## claude-v11 · v9 + the team's ideas from development-branch · HappyRobot branch `claude/v11-team-ideas` (from v9; not merged, not deployed) · BEST, RECOMMENDED
 made by:  Claude Code, reading Etienne's deployed prompt (coach-loop agent/prompt.md, deploys 14:27 / 14:34)
 change:   opening line asks what they need (fiber, lines or both); a correction changes one detail and keeps the rest; competitor objection (BlueWave): no "cannot compare", one Nimbus fact + number; every objection = concrete argument + one number; no unasked discount, never lower an accepted price, keep a needed extra at the smallest discount step; re-quote before ordering if anything changed; a question is not a yes. Not taken: "cheapest plan that covers the needs" and "if no need, thank them and end" (both conflict with v9's lead).
