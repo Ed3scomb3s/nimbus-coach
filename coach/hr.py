@@ -39,7 +39,13 @@ def _token() -> str:
     tok = os.environ.get("HR_MCP_TOKEN")
     if tok:
         return tok
-    data = json.loads(CREDS.read_text())
+    if CREDS.exists():
+        data = json.loads(CREDS.read_text())
+    else:  # macOS keeps Claude Code's credentials in the keychain, not in a file
+        import subprocess
+        out = subprocess.run(["security", "find-generic-password", "-s", "Claude Code-credentials", "-w"],
+                             capture_output=True, text=True)
+        data = json.loads(out.stdout or "{}")
     for entry in data.get("mcpOAuth", {}).values():
         if entry.get("serverName") == "happyrobot":
             return entry["accessToken"]
