@@ -13,7 +13,8 @@ A coach that makes Pablo, the Nimbus Telecom sales agent on HappyRobot, sell mor
  heat 1: every lane 2 reps on all 35 buyers, the live agent 4 reps (6 after a deploy) in the same batch
          z = gain in EUR per rep summed over buyers / its noise (coach/RULE.md); best 2 with z >= 0 go on
                                       │
- heat 2: +4 reps, then +3 for finalists and the live agent; keep at z >= 2.0 (1.645 with 3 lanes or fewer),
+ heat 2: +4 reps, then +3 for finalists and the live agent; the keep counts only these new calls on both sides:
+         keep at z >= 1.645,
          drop below 0.8; more bad events (penalty, needless sale, double order) drop only at z >= 2 on their rate
                                       │
  decide (coach/config.json, coach/rule.py) ──► best keeper: PR, approve, merge, deploy, verify · every lane: CHANGELOG with z and calls on each side

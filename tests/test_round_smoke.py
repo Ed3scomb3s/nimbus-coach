@@ -54,10 +54,17 @@ def stubbed(tmp_path, monkeypatch):
     monkeypatch.setattr(loop, "measure_all", measure_all)
     monkeypatch.setattr(loop.measure, "load_summary", lambda label: base)
 
-    def fake_calls(label):  # 35 buyers; control sells 30 % of calls, a lane 80 %
-        n, rate = reps_of.get(label, 0), (0.3 if label.endswith("-control") else 0.8)
-        return {f"P-{i:03d}": [{"eur": 600.0 if (k + i) % 10 < rate * 10 else 0.0, "sale": (k + i) % 10 < rate * 10,
-                                "penalty": False, "bad": False, "persona": "x"} for k in range(n)] for i in range(35)}
+    def fake_calls(label, after=0):  # 35 buyers; control sells 30 % of calls, a lane 80 %; a "lucky" lane 100 % in heat 1, then 30 %
+        n = reps_of.get(label, 0)
+
+        def rate(k):
+            if label.endswith("-control"):
+                return 0.3
+            if any(x in label for x in calls.get("lucky", ())):
+                return 1.0 if k < 2 else 0.3
+            return 0.8
+        return {f"P-{i:03d}": [{"eur": 600.0 if (k + i) % 10 < rate(k) * 10 else 0.0, "sale": (k + i) % 10 < rate(k) * 10,
+                                "penalty": False, "bad": False, "persona": "x"} for k in range(after, n)] for i in range(35)}
     monkeypatch.setattr(loop, "load_raws", fake_calls)
     monkeypatch.setattr(loop.rule, "calls", lambda raws: raws)
     monkeypatch.setattr(loop.rule, "ceiling_of", lambda persona: 600.0)
@@ -117,3 +124,21 @@ def test_question_stays_open_when_another_lane_wins():
     q = {"id": "q8"}
     lane = {"variant": {"value": "gpt-5.6-terra"}, "status": "not merged", "summary": None}
     assert "stays open" in loop.close_question(q, [lane], {"id": "v4f"}, dry_run=True)
+
+
+def test_a_lane_lucky_in_heat_1_is_not_kept_on_its_nomination_calls(stubbed):
+    """Best of six on 2 reps, then judged again on those same calls: the hole the RULE.md review found."""
+    stubbed["lucky"] = ["needs"]
+    st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 1}
+    st = loop.race(st, dry_run=False, mode="normal")
+    assert not stubbed["shipped"]
+    lane = [t for t in st["tried"] if t["change_summary"] == "c"][0]
+    assert lane["outcome"] == "dropped" and "nominated at z +" in lane["result"] and "fresh: z" in lane["result"]
+
+
+def test_a_kept_lane_shows_nomination_and_fresh_calls(stubbed):
+    st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 1}
+    st = loop.race(st, dry_run=False, mode="normal")
+    r = st["tried"][0]["result"]
+    assert stubbed["shipped"] and r.startswith("nominated at z +") and "(70 vs 210 calls)" in r
+    assert "fresh: z +" in r and "140 calls vs 140 control calls" in r  # reps 3-6 of the lane vs reps 7-10 of the control

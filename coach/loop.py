@@ -62,9 +62,10 @@ def save_state(st: dict) -> None:
     STATE.write_text(json.dumps(st, indent=2, ensure_ascii=False) + "\n")
 
 
-def load_raws(label: str) -> list[dict]:
-    """All saved raw runs of a measurement."""
-    return [json.loads(p.read_text()) for p in sorted((measure.RUNS / label).glob("*_r*.json"))]
+def load_raws(label: str, after: int = 0) -> list[dict]:
+    """Saved calls of a label; with `after`, only reps above it (the calls made after a lane was nominated)."""
+    raws = [json.loads(p.read_text()) for p in sorted((measure.RUNS / label).glob("*_r*.json"))]
+    return [r for r in raws if int(r.get("rep") or 0) > after] if after else raws
 
 
 # -- evidence for Claude --------------------------------------------------------
@@ -281,13 +282,14 @@ def control_calls(st: dict, ctrl: dict) -> tuple[dict, str]:
     return rule.merge(fresh, saved), f"control: {nf} fresh + {ns} saved calls (agree, z {z:+.2f})"
 
 
-def judge_lane(c: dict, control: dict, ctrl_note: str) -> None:
-    """z of the lane against the control (coach/RULE.md), the bad-event guard and the check-group guard."""
-    cand = rule.calls(load_raws(c["label"]))
+def judge_lane(c: dict, control: dict, ctrl_note: str, after: int = 0, prefix: str = "") -> None:
+    """z of the lane against the control (coach/RULE.md), the bad-event guard and the check-group guard; with `after`,
+    only the lane's calls above that rep (the control given must then be the same batches' calls)."""
+    cand = rule.calls(load_raws(c["label"], after))
     g, se, z = rule.gain_z(cand, control)
     na, nb = sum(map(len, cand.values())), sum(len(control[b]) for b in cand if b in control)
-    c.update(z=z, gain=g, se=se, calls=na)
-    c["reason"] = f"z {z:+.2f} (gain {g:+.0f} EUR per rep, SE {se:.0f}; {na} calls vs {nb} control calls; {ctrl_note})"
+    c.update(z=z, gain=g, se=se, calls=na, control_calls=nb)
+    c["reason"] = prefix + f"z {z:+.2f} (gain {g:+.0f} EUR per rep, SE {se:.0f}; {na} calls vs {nb} control calls; {ctrl_note})"
     bz = rule.bad_z(cand, control)
     if bz >= RACE["bad_z"]:
         c.update(status="drop", reason=c["reason"] + f": bad events up, z {bz:+.2f}")
@@ -486,7 +488,7 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
 
     rc = RACE
     q_finalists = {**RACE, **((question or {}).get("race") or {})}["finalists"]  # q7: every model lane with z >= 0
-    threshold = rc["z_keep"] if len(live) >= 4 else rc["z_keep_small"]
+    threshold = rc["z_keep"]  # on fresh calls only
     ctrl = {"id": f"{tag}0", "label": f"{tag}-control", "branch_id": hr.DEV_BRANCH, "control": True,
             "reps": rc["control_reps"] if st.get("control_labels") else rc["control_reps_after_keep"]}
     winner = None
@@ -505,6 +507,10 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         for c in live:
             if not c["status"] and c not in finalists:
                 c.update(status="out in heat 1", reason=c["reason"] + (": z below 0" if c["z"] < 0 else f": not in the best {rc['finalists']}"))
+        # the keep decision counts only calls made after nomination, against the control calls of those same batches
+        for c in finalists:
+            c["nominated_at"], c["nomination"] = c["reps"], f"nominated at z {c['z']:+.2f} ({c['calls']} vs {c['control_calls']} calls)"
+        ctrl_at = ctrl["reps"]
         for step, add in enumerate(rc["add_reps"]):  # heat 2a (+4), heat 2b (+3)
             if not finalists:
                 break
@@ -512,23 +518,28 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
                 c["reps"] += add
             ctrl["reps"] += add
             measure_all(finalists + [ctrl], 0, "race")
-            control, note = control_calls(st, ctrl)
+            control = rule.calls(load_raws(ctrl["label"], ctrl_at))
             last = step == len(rc["add_reps"]) - 1
             for c in finalists:
                 if not drop_failed(c):
-                    judge_lane(c, control, note)
+                    judge_lane(c, control, "fresh calls only, control from the same batches", after=c["nominated_at"],
+                               prefix=f"{c['nomination']} · fresh: ")
                 c["runs"] = c["reps"]
                 log(f"{c['id']} at {c['reps']} reps: {c['reason']}")
             passed = sorted([c for c in finalists if not c["status"] and c["z"] >= threshold], key=lambda c: -c["z"])
             if passed:
                 winner = passed[0]
-                winner.update(status="keep", reason=winner["reason"] + f": z >= {threshold}")
+                winner.update(status="keep", reason=winner["reason"] + f": fresh z >= {threshold}")
                 for c in passed[1:]:
                     c.update(status="not merged", reason=c["reason"] + f": passed z >= {threshold}, but {winner['id']} is higher")
+                for c in finalists:
+                    if not c["status"]:
+                        c.update(status="rolled back", reason=c["reason"] + f": {winner['id']} passed first")
                 break
             for c in finalists:
                 if not c["status"] and (last or c["z"] < rc["z_drop"]):
-                    c.update(status="drop", reason=c["reason"] + (f": below {threshold} after {c['reps']} reps" if last else f": below {rc['z_drop']}"))
+                    c.update(status="drop", reason=c["reason"] + (f": below {threshold} after {c['reps']} reps, closed" if last
+                                                                  else f": below {rc['z_drop']}, closed"))
             finalists = [c for c in finalists if not c["status"]]
         ctrl_summary = measure.load_summary(ctrl["label"])
         for c in live:
