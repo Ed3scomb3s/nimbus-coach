@@ -443,6 +443,30 @@ def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str
     return diag, cands
 
 
+def preflight(lanes: list[dict]) -> None:
+    """A few calls per model lane on its own side branch before it takes a place on the bench. Seen in round v3:
+    gpt-6.1-sol never replied, gemini-3.8-flash-low called get_catalog and then said nothing in 28 of 35 calls."""
+    if not lanes:
+        return
+    pf = RACE["preflight"]
+    tests = {t["code"]: t for t in measure.list_tests(hr.DEV_BRANCH)}
+    picks = [tests[code] for code in pf["tests"] if code in tests]
+
+    def one(c):
+        raws = measure.run_jobs([(t, 1) for t in picks], c["branch_id"], measure.RUNS / f"{c['label']}-preflight", len(picks))
+        return c, sum(measure.failed(r) for r in raws) + len(picks) - len(raws)
+    with ThreadPoolExecutor(max_workers=len(lanes)) as pool:
+        for c, bad in pool.map(one, lanes):
+            if bad > pf["max_failed"]:
+                c.update(status="no lane: model failed preflight",
+                         reason=f"preflight: in {bad} of {len(picks)} calls on its side branch Pablo did not speak after the "
+                                f"opening (or the call failed); {c['agent']['model']} gets no lane")
+            else:
+                log(f"{c['id']} preflight: {len(picks) - bad} of {len(picks)} calls answered")
+            if c["status"]:
+                log(f"{c['id']}: {c['reason']}")
+
+
 def clear_leftovers(tag: str) -> list[str]:
     """A round that died midway left runs/<tag>?-*/ (saved calls that run_one would reuse as if new) and maybe
     iterations/<tag>/. Move them to runs/.stale/ with the time appended; nothing is deleted."""
@@ -485,6 +509,8 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         c["branch"], c["branch_id"] = hrctl.fresh_branch(c["branch"])
         c["pushed"] = hrctl.push_agent(c["branch_id"], c["agent"], base=agent)
         hrctl.commit(c["branch_id"], f"coach {c['id']}: {c['spec'].get('change_summary', '')}"[:200])
+    preflight([c for c in live if c["agent"].get("model")])  # a model Pablo cannot play gets no lane
+    live = [c for c in live if not c["status"]]
 
     rc = RACE
     q_finalists = {**RACE, **((question or {}).get("race") or {})}["finalists"]  # q7: every model lane with z >= 0

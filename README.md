@@ -8,14 +8,14 @@ A coach that makes Pablo, the Nimbus Telecom sales agent on HappyRobot, sell mor
  watchdog + spend guard ──► read Pablo, the tools' real code, the practice calls
                                       │
    one bench of up to 6 lanes: the open question's variants (Claude-written, a model swap, or a seeded branch),
-   last round's runner-ups, then single-behaviour changes from one diagnosis to fill the rest
+   last round's runner-ups, then single-behaviour changes from one diagnosis to fill the rest;
+   a model lane first gets 3 preflight calls on its side branch, and a model Pablo cannot play gets no lane
                                       │
  heat 1: every lane 2 reps on all 35 buyers, the live agent 4 reps (6 after a deploy) in the same batch
          z = gain in EUR per rep summed over buyers / its noise (coach/RULE.md); best 2 with z >= 0 go on
                                       │
  heat 2: +4 reps, then +3 for finalists and the live agent; the keep counts only these new calls on both sides:
-         keep at z >= 1.645,
-         drop below 0.8; more bad events (penalty, needless sale, double order) drop only at z >= 2 on their rate
+         keep at z >= 1.645, closed below 0.8; more bad events (penalty, needless sale, double order) drop only at z >= 2 on their rate
                                       │
  decide (coach/config.json, coach/rule.py) ──► best keeper: PR, approve, merge, deploy, verify · every lane: CHANGELOG with z and calls on each side
 ```

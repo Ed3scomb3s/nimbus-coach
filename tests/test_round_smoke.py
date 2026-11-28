@@ -52,6 +52,15 @@ def stubbed(tmp_path, monkeypatch):
             reps_of[c["label"]] = c.get("reps") or reps
             c["summary"] = dict(base if c.get("control") else broken if "haiku" in c["label"] else good, label=c["label"])
     monkeypatch.setattr(loop, "measure_all", measure_all)
+    monkeypatch.setattr(loop.measure, "list_tests", lambda b: [{"code": c, "id": c} for c in ("P-001", "H-03", "P-005")])
+
+    def run_jobs(jobs, branch_id, outdir, parallel=0):  # gemini stays silent after its opening, like in round v3
+        calls.setdefault("preflight", []).append(outdir.name)
+        talk = [{"role": "assistant", "content": "Hi"}, {"role": "user", "content": "Hi"}]
+        if "gemini" not in outdir.name:
+            talk.append({"role": "assistant", "content": "What do you need?"})
+        return [{"transcript": talk, "meta": {"status": "completed"}} for _ in jobs]
+    monkeypatch.setattr(loop.measure, "run_jobs", run_jobs)
     monkeypatch.setattr(loop.measure, "load_summary", lambda label: base)
 
     def fake_calls(label, after=0):  # 35 buyers; control sells 30 % of calls, a lane 80 %; a "lucky" lane 100 % in heat 1, then 30 %
@@ -86,12 +95,13 @@ def test_mixed_round_fills_the_bench_with_question_lanes_and_diagnosis(stubbed):
     loop.race(st, dry_run=True, mode="auto")
     assert len(stubbed["pushed"]) == 6 and not stubbed["shipped"]  # 5 q7 models + 1 diagnosis lane; dry run never ships
     m = stubbed["measured"]
-    heat1 = m[:7]
+    heat1 = m[:6]  # gemini failed its preflight: no lane
     assert {r for i, r, _ in heat1 if not i.endswith("0")} == {2} and [r for i, r, _ in heat1 if i.endswith("0")] == [6]
     assert all(w == "race" for _, _, w in m)  # every heat on all 35 buyers
-    heat2 = m[7:]
-    # q7 carries every model lane with z >= 0 (haiku failed), the diagnosis lane its best 2 (it is alone), + control
-    assert len(heat2) == 6 and {r for i, r, _ in heat2 if not i.endswith("0")} == {6}
+    assert len(stubbed["preflight"]) == 5 and all(x.endswith("-preflight") for x in stubbed["preflight"])  # model lanes only
+    heat2 = m[6:]
+    # q7 carries every model lane with z >= 0 (haiku failed, gemini had no lane), the diagnosis lane, + control
+    assert len(heat2) == 5 and {r for i, r, _ in heat2 if not i.endswith("0")} == {6}
 
 
 def test_runner_ups_take_the_room_left_by_the_question(stubbed):
@@ -142,3 +152,10 @@ def test_a_kept_lane_shows_nomination_and_fresh_calls(stubbed):
     r = st["tried"][0]["result"]
     assert stubbed["shipped"] and r.startswith("nominated at z +") and "(70 vs 210 calls)" in r
     assert "fresh: z +" in r and "140 calls vs 140 control calls" in r  # reps 3-6 of the lane vs reps 7-10 of the control
+
+
+def test_a_model_that_fails_preflight_gets_no_lane_and_the_log_says_so(stubbed):
+    st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 0}
+    st = loop.race(st, dry_run=True, mode="experiment")
+    gem = [t for t in st["tried"] if "gemini" in t["change_summary"]][0]
+    assert gem["outcome"] == "no lane: model failed preflight" and "3 of 3 calls" in gem["result"]
