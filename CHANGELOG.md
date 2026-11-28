@@ -3,6 +3,12 @@
 One entry per candidate the coach tried, newest first, written by `coach/loop.py`. The merged candidate of a round gets the full entry (evidence counted with run ids, the exact change, EUR and scorecard before -> after over N runs, regressions); the others get two lines with the reason; experiment rounds also get the answer to their question. Diffs and score tables with run ids are in `iterations/vN/`.
 
 
+
+## 13:41 · deployed by hand, a rule fix: the maximum discount is 10 %, not 15 %
+why: the organizers' market update (13:40): a competitor sells Fiber 600 with 2 lines at 45 EUR, Nimbus drops that plan from 55 to 49 EUR and lowers the maximum discount from 15 % to 10 %. The live prompt told Pablo 'never more than 15 %': from now on a 15 % discount is above the policy and costs a penalty.
+change: prompt, Step 4.3: 'offer a 5 % discount, then 10 %, never more than 15 %, using the smallest step that fits their budget' -> 'offer a 5 % discount, then 10 %, never more than 10 %, using the smallest step that fits their budget or beats a competitor's price they named'. Nothing else.
+how: branch fix/max-discount-10, pull request 01a2222c-5987-7310-bec5-e5b8519ce0e1, merged 13:41:06, live commit 01a2222c-6b6a-74cb-981f-14805b63c631 (deployment checked: head = live, published). No race: it follows a rule change and could not wait 25 minutes. Round v5 (question q9) was stopped at the same time: its calls were made on this morning's catalog and are not comparable with calls made after 13:40; its first heat stays in the log (v5a z -0.46 on 104 calls, v5b z +0.56 on 102 calls) and both lanes race again on the new market.
+
 ## 13:20 · by hand, no change to the agent: tool settings restored on development-branch
 why: at 13:15 the coach's watchdog stopped the loop: development-branch had 2 uncommitted edits made in the HappyRobot editor. They made `plan_id` and `discount_pct` optional on `create_order` and set an empty example on `price_quote`'s `plan_id`. Tool parameters are not ours to change (README, section 6), so the team put both tools back to the deployed values by hand and committed that (commit 01a221c1-194d-7f4b-ae61-8782e2dc4921, checked node by node against the commit deployed since 11:46: prompt, opening line, tool names, descriptions, parameter names and required flags are equal; the one trace left is an empty example string on `price_quote`'s `plan_id`, which the platform keeps once set). Round v5 was stopped after its first heat and is not recorded; its lanes race again later.
 
