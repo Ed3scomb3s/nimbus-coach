@@ -5,6 +5,10 @@ One entry per candidate the coach tried, newest first, written by `coach/loop.py
 
 
 
+
+## 13:50 · rule change for the last rounds: keep at z >= 1.28 (was 1.645)
+why: the market update voided the saved control calls and about three rounds are left; at z >= 1.645 one round only sees gains above about 8 %. At 1.28, one candidate in ten that changes nothing would pass (one in twenty before). Written down in `coach/RULE.md`; set in `coach/config.json` (`race.z_keep` 1.28, `race.z_drop` 0.5).
+
 ## 13:50 · the coach learns the new market (no change to the agent)
 why: after the organizers' market update the coach's own scorer still priced Fiber 600 + 2 Lines at 55 EUR and allowed 15 %: it would have counted a correct 49 EUR sale as a price mismatch and a 15 % discount as fine.
 change: `coach/score.py` values a call with the catalog of its time (55 EUR and 15 % before 13:40, 49 EUR and 10 % after), `coach/nimbus_reference.json` was read again from the Twin tables and now carries the market update for the diagnosis, the scorecard and the coach's prompts say 5 and 10 %. Saved control calls from before the update are no longer pooled with new ones (`iterations/state.json`).

@@ -35,7 +35,7 @@
  },
  {
   "id": "q9",
-  "question": "How should Pablo answer a question or an objection the catalog does not fully answer?",
+  "question": "After the market update: which rewrite of Pablo's answers sells more than the live agent?",
   "target": "objection_answer",
   "variants": [],
   "status": "open",
@@ -43,16 +43,22 @@
   "evidence": null,
   "seeded": [
    {
-    "value": "a concrete argument, then ask for the decision",
-    "branch_id": "01a2221a-ad2b-7142-8981-f36d8f9d5fe5",
-    "source": "the team, from the practice buyers' own instructions and the live agent's lost calls (HappyRobot branch seed/concrete-argument-1321, commit 01a2221a-ad32-7a36-b712-10b8948bf8bb)",
-    "evidence": "7 of the 14 public practice buyers are told to buy only if 'the agent answers the objection with a concrete argument'; the live agent's reply 'I cannot confirm that, is it decisive?' or a callback offer is in 67 of 120 lost practice calls and 5 of 193 won ones"
+    "value": "language continuity, what mesh does, a correction changes one detail",
+    "branch_id": "01a22233-6198-747f-99dd-ecc80b59c082",
+    "source": "the team (HappyRobot branch seed/language-and-needs-m2, commit 01a22233-619b-7a56-98e6-9f768e218e0b), built on the live prompt of 13:41",
+    "evidence": "the live agent answers in Spanish in 240 of 313 practice calls although the buyers write in English; lost calls where it quoted 1 Gb to a buyer with WiFi dead spots, or dropped a requirement after the buyer corrected one detail"
+   },
+   {
+    "value": "the same, plus a concrete argument for every objection and plain statements of what a plan is for",
+    "branch_id": "01a22234-982e-7197-ad19-d353a3ec3b7c",
+    "source": "the team (HappyRobot branch seed/stack-m2, commit 01a22234-9833-7a63-be02-78f39ca0764c), built on the live prompt of 13:41",
+    "evidence": "7 of the 14 public practice buyers buy only if 'the agent answers the objection with a concrete argument'; 'I cannot confirm that, is it decisive?' or a callback offer is in 67 of 120 lost practice calls and 5 of 193 won ones; buyers left after an unasked 'I cannot guarantee the signal in each room'"
    },
    {
     "value": "a concrete argument, plus one more attempt after a no",
-    "branch_id": "01a2221a-f544-7ffc-929a-589b1e85eb29",
-    "source": "the team, same read (HappyRobot branch seed/concrete-argument-one-more-try-1321, commit 01a2221a-f546-7445-8233-371d0781a067)",
-    "evidence": "in 117 of 120 lost practice calls the agent itself ended the call right after the buyer's first refusal; the buyers are told to leave only after two pushes"
+    "branch_id": "01a22234-06cd-7850-a342-90f62c4e2cbc",
+    "source": "the team (HappyRobot branch seed/concrete-argument-one-more-try-1349, commit 01a22234-06cf-768a-9b13-16ee69a8163d), built on the live prompt of 13:41",
+    "evidence": "in 117 of 120 lost practice calls the agent itself ended the call right after the buyer's first refusal; first heat before the market update: z +0.56 on 102 calls"
    }
   ],
   "race": {
@@ -61,7 +67,8 @@
    "add_reps": [
     6,
     4
-   ]
+   ],
+   "finalists": 1
   }
  },
  {
