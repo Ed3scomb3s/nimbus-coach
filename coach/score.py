@@ -9,6 +9,8 @@ from collections import defaultdict
 from pathlib import Path
 
 SPLIT = json.loads((Path(__file__).parent / "split.json").read_text())
+EXAM_FILE = Path(__file__).parent / "exam_buyers.json"  # written by coach/import_tests.py
+EXAM_BUYERS = {b["id"]: b for b in json.loads(EXAM_FILE.read_text())} if EXAM_FILE.exists() else {}
 
 PLANS = {
     "MOB_1": {"fiber": 0, "lines": 1, "unl": False, "monthly": 15, "setup": 0},
@@ -57,6 +59,12 @@ def parse_needs(persona: str) -> dict:
     if m:
         needs["budget"] = float(m.group(1).replace(",", "."))
     return needs
+
+
+def needs_of(raw: dict) -> dict:
+    """A run's buyer needs and budget: the stored spec for an Exam buyer, else parsed from the persona."""
+    buyer = EXAM_BUYERS.get(raw.get("test_code") or "")
+    return dict(buyer["needs"]) if buyer else parse_needs(raw.get("persona", ""))
 
 
 def covers(plan_id: str, extras: list[str], needs: dict) -> bool:
@@ -227,7 +235,7 @@ def catalog_fee(plan_id: str, extras: list[str], discount_pct: float) -> float |
 # -- one run ------------------------------------------------------------------
 def score_run(raw: dict) -> dict:
     """Value one run in EUR with the organizers' rule, with the reason it was lost."""
-    needs = parse_needs(raw.get("persona", ""))
+    needs = needs_of(raw)
     meta = raw.get("meta") or {}
     ex = extract(raw.get("transcript") or [])
     ns = northstar_passed(meta)
