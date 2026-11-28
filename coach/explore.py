@@ -1,7 +1,6 @@
-"""Explorer v2: several targeted fixes on top of the live agent, raced at once, judged paired, checked on the exam.
+"""Explorer v2: several targeted fixes on top of the live agent, raced at once, screened per buyer, handed to the coach.
 
 uv run python -m coach.explore                 # full round (about 15 min)
-uv run python -m coach.explore --no-exam       # skip the exam check
 uv run python -m coach.explore --dry           # build and guard the candidates, run nothing
 
 One round:
@@ -16,9 +15,10 @@ One round:
 5. Stage 2: the best two get `--reps - 1` more runs each, at the same time.
 6. Decision, paired per buyer: gain on race buyers above max(3 %, 1.3 x its noise), check buyers not clearly worse
    (2 x noise), no new penalty, bad sale or double order.
-7. Exam: the winner and the live agent on the X- buyers nobody reads (branches forked from tests/exam); the winner
-   must not be clearly worse there.
-8. A winner is handed over, never shipped: HANDOFF.md in iterations/explore-HHMM/ names the branch for a seeded lane.
+7. A screened-in candidate is handed over, never shipped or finally judged here: HANDOFF.md names its HappyRobot
+   branch, and the coach races it against live Pablo on fresh calls (seeded lane) and decides.
+Never uses the exam buyers (X-): they stay the team's only honest check for the hidden buyers.
+At most --parallel (default 50) test calls at once: the coach loop shares the bench.
 """
 
 from __future__ import annotations
@@ -35,10 +35,7 @@ from coach import hr, hrctl, loop, measure, score
 from coach.measure import log
 
 ROOT = Path(__file__).resolve().parent.parent
-EXAM_BRANCH = "01a221b0-f0bf-72dc-ae50-c74d4b5c831f"   # tests/exam (40 X- buyers); by id: names only resolve for branches we made
 GAIN_K, CHECK_K, MIN_GAIN_PCT = 1.3, 2.0, 3.0
-# exam branches fork from tests/exam, whose opening line cannot be read back: always push ours
-FORCE_INITIAL = {"initial_message": "\x00"}
 
 BRIEF = """You are the coach of Pablo, the outbound sales agent of Nimbus Telecom (fiber and mobile, Spain), on
 HappyRobot. Pablo already follows a five-step sales process that works. Your job in this call: find where he still
@@ -227,7 +224,7 @@ def finish_none(tag, out, live, cands) -> int:
 def resume(a) -> int:
     """Finish a stopped round from what it saved: live runs, candidate runs, candidate branches on HappyRobot."""
     hrctl.LIVE_CHANGES_ALLOWED = False
-    tag, cap = a.resume, measure.MAX_PARALLEL
+    tag, cap = a.resume, a.parallel
     out = loop.ITER / tag
     out.mkdir(parents=True, exist_ok=True)
     agent = hrctl.read_agent()
@@ -269,28 +266,8 @@ def resume(a) -> int:
 
 def finish(a, tag, out, agent, live, cap, winner, cands) -> int:
     """Exam check, then save result.json, every candidate agent and HANDOFF.md."""
-    if not a.no_exam:
-        exam_tests = measure.select(measure.list_tests(EXAM_BRANCH), "exam")
-        if len(exam_tests) >= 10:
-            bl = hrctl.new_branch(f"miguel/{tag}-exam-live", from_branch=EXAM_BRANCH)
-            hrctl.push_agent(bl, agent, base=FORCE_INITIAL)
-            hrctl.commit(bl, f"explorer {tag}: live agent on the exam buyers")
-            bw = hrctl.new_branch(f"miguel/{tag}-exam-{winner['id']}", from_branch=EXAM_BRANCH)
-            hrctl.push_agent(bw, winner["agent"], base=FORCE_INITIAL)
-            hrctl.commit(bw, f"explorer {tag}: {winner['id']} on the exam buyers")
-            ex_live, ex_win = run_many([(bl, exam_tests, range(1, a.exam_reps + 1), f"{tag}-exam-live"),
-                                        (bw, exam_tests, range(1, a.exam_reps + 1), f"{tag}-exam-{winner['id']}")], cap)
-            g, se, lvl = per_rep_gain(ex_live, ex_win, [c for c in ex_live["tests"] if c in ex_win["tests"]])
-            winner["exam"] = f"exam {lvl:.0f} -> {lvl + g:.0f} EUR per rep ({g:+.0f}, noise {se:.0f}) on {len(exam_tests)} buyers"
-            log(f"  exam: {winner['exam']}")
-            if g < -CHECK_K * se:
-                winner["accepted"], winner["decision"] = False, f"clearly worse on the exam: {winner['exam']}"
-                log(f"{tag}: winner dropped: {winner['decision']}")
-                winner = None
-        else:
-            log(f"  exam skipped: only {len(exam_tests)} X- buyers on tests/exam")
     keep = ("id", "slug", "reason", "evidence", "kind", "target", "change_summary", "expected", "refused",
-            "branch_id", "stage1_gain", "accepted", "decision", "exam")
+            "branch_id", "stage1_gain", "accepted", "decision")
     result = {"tag": tag, "live": live["label"], "winner": winner["id"] if winner else None,
               "candidates": [{k: c.get(k) for k in keep} for c in cands]}
     (out / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
@@ -301,11 +278,11 @@ def finish(a, tag, out, agent, live, cap, winner, cands) -> int:
         (out / "HANDOFF.md").write_text(
             f"# {tag}: winner {winner['id']} {winner['slug']}\n\n"
             f"HappyRobot branch `miguel/{tag}-{winner['id']}-{winner['slug']}` (id {winner['branch_id']}), forked from the "
-            f"head of development-branch, committed, never merged: ready for a seeded lane.\n\n"
+            f"head of development-branch, committed, never merged: ready for a seeded lane. The explorer's rule only screened it: the coach races it against live Pablo on fresh calls and decides.\n\n"
             f"- reason: {winner.get('reason')}\n- evidence: {winner.get('evidence')}\n- change ({winner.get('kind')} {winner.get('target')}): "
-            f"{winner.get('change_summary')}\n- decision: {winner['decision']}\n- {winner.get('exam', 'exam not run')}\n"
+            f"{winner.get('change_summary')}\n- decision: {winner['decision']}\n"
             f"- full agent: iterations/{tag}/{winner['id']}/\n")
-    log(f"{tag}: {'WINNER ' + winner['id'] + ' ' + winner['slug'] + ': ' + winner['decision'] if winner else 'no winner this round'}")
+    log(f"{tag}: {'SCREENED IN (send the branch to the coach) ' + winner['id'] + ' ' + winner['slug'] + ': ' + winner['decision'] if winner else 'no winner this round'}")
     print(json.dumps(result, indent=1, ensure_ascii=False))
     return 0
 
@@ -315,9 +292,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--k", type=int, default=5, help="candidates")
     ap.add_argument("--reps", type=int, default=3, help="runs per buyer for the live agent and the finalists")
     ap.add_argument("--finalists", type=int, default=2)
-    ap.add_argument("--exam-reps", type=int, default=2)
-    ap.add_argument("--no-exam", action="store_true")
     ap.add_argument("--live", help="reuse a saved measurement of the live agent (label)")
+    ap.add_argument("--parallel", type=int, default=50, help="test calls at once (shared bench: the coach loop runs too)")
     ap.add_argument("--dry", action="store_true", help="build and guard the candidates, run nothing on candidates")
     ap.add_argument("--resume", help="finish a round that stopped (e.g. explore-1159): reuse its saved runs and branches")
     a = ap.parse_args(argv)
@@ -325,7 +301,7 @@ def main(argv: list[str]) -> int:
         return resume(a)
 
     hrctl.LIVE_CHANGES_ALLOWED = False        # the explorer never merges or deploys
-    cap = measure.MAX_PARALLEL
+    cap = a.parallel
     tag = "explore-" + time.strftime("%H%M")
     out = loop.ITER / tag
     out.mkdir(parents=True, exist_ok=True)

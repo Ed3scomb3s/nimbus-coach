@@ -64,13 +64,12 @@ def test_whole_round_offline(tmp_path, monkeypatch):
 
     monkeypatch.setattr(measure, "run_jobs", fake_run_jobs)
     monkeypatch.setattr(measure, "list_tests", lambda b: exam if b == "exam-src" else tests)
-    monkeypatch.setattr(explore, "EXAM_BRANCH", "exam-src")
     monkeypatch.setattr(loop, "load_raws", lambda label: saved.get(label, []))
     monkeypatch.setattr(score, "summarize", fake_summarize)
     monkeypatch.setattr(explore, "evidence", lambda label, max_runs=22: "(runs)")
     monkeypatch.setattr(hrctl, "tool_reality", lambda *a: "(tools)")
     monkeypatch.setattr(hrctl, "branch_agent", lambda b: {"prompt": agent["prompt"]})
-    names = iter(["b-e1", "b-e3", "exam-live", "exam-win"])
+    names = iter(["b-e1", "b-e3"])
     monkeypatch.setattr(hrctl, "new_branch", lambda name, from_branch=None: next(names))
     pushed = []
     monkeypatch.setattr(hrctl, "push_agent", lambda bid, a, base=None: pushed.append((bid, base)) or ["prompt"])
@@ -88,8 +87,8 @@ def test_whole_round_offline(tmp_path, monkeypatch):
     res = json.loads((out / "result.json").read_text())
     assert res["winner"] == "e1"
     assert "trick" in json.dumps(res) and any(c.get("refused") for c in res["candidates"])
-    assert (out / "HANDOFF.md").exists() and "exam" in (out / "HANDOFF.md").read_text()
-    assert ("exam-live", explore.FORCE_INITIAL) in pushed   # the opening line is always pushed to exam branches
+    assert (out / "HANDOFF.md").exists() and "seeded lane" in (out / "HANDOFF.md").read_text()
+    assert not any(b.startswith("exam") for b, _ in pushed)   # never touches the exam buyers
     assert hrctl.LIVE_CHANGES_ALLOWED is False
 
 
