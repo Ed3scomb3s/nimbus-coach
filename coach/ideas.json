@@ -16,6 +16,14 @@
   "test": "One lane: one sentence in the price step. Evidence: a waived setup fee simply takes 49 EUR off the sale (no penalty, no bonus), and three of the eight counted sales in one scoring run had it waived."
  },
  {
+  "id": "S3",
+  "kind": "pablo",
+  "source": "read of the live agent's 334 practice calls by buyer segment (28 Nov, 12:53)",
+  "status": "open",
+  "idea": "Do not end the call after the first no. When the buyer refuses, hesitates or asks for time, never offer a callback and never call end_conversation at once: give one more concrete answer to the reason they gave (the documented fact for an open question, or the next cheaper package that still covers every need, or the next discount step) and ask for the decision once more. End the call only after a second clear no. One more attempt, never a third.",
+  "test": "One lane: the rule for when the call ends. Evidence: in 117 of 120 lost practice calls Pablo himself ended the call right after the buyer's first refusal or 'let me think', at a median of 4 to 5 of his turns, while every persona allows 5 to 12 turns and only 1 lost call had used them up. Calls where he says he cannot confirm a detail and then asks whether it is decisive or offers a callback sold 5 of 72; the other calls sold 188 of 241. Several buyers end the call after two pushes, so the extra attempt is one, with new content."
+ },
+ {
   "id": "R6",
   "kind": "pablo",
   "source": "team review of v2's lost calls on public buyers (28 Nov, 12:05)",
