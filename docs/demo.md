@@ -4,7 +4,7 @@ The organizers ask for three things: the loop working, a live call with Pablo, a
 
 ## 1. The loop working (0:00 to 1:00)
 
-Show `docs/loop-round.mp4` (the loop's own log of round v4, replayed at 20 times speed), or `runs/loop.log` scrolled to round v4. Point at these lines, in this order.
+Show `docs/loop-round.mp4` (the loop's own log of round v4, replayed at 20 times speed), or `runs/loop.log` scrolled to round v4. The video pins the key lines at the top while every call result scrolls below; it was made from the log with `uv run --with pillow python docs/replay.py --log runs/loop.log --round v4 --speed 20` (needs ffmpeg; any later complete round works too). Point at these lines, in this order.
 
 | Log line (shortened) | What to say |
 |---|---|

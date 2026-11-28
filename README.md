@@ -2,7 +2,7 @@
 
 The coach is a Python program that makes Pablo, the Nimbus Telecom sales agent on HappyRobot, sell more without a person editing him. Each round it reads Pablo's lost practice calls, asks Claude for a diagnosis and up to six candidate changes, and races each candidate on its own HappyRobot branch against the live agent on the simulated buyers. Python decides with one fixed statistic on EUR; a candidate is merged and deployed through a pull request only if fresh calls confirm its gain, and every candidate gets a `CHANGELOG.md` entry with its numbers.
 
-Claude Community × HappyRobot hackathon, Madrid, 28 Nov 2026. Three-minute demo: [`docs/demo.md`](docs/demo.md). Progress chart: [`docs/progress.svg`](docs/progress.svg).
+Claude Community × HappyRobot hackathon, Madrid, 28 Nov 2026. Three-minute demo: [`docs/demo.md`](docs/demo.md). Progress chart: [`docs/progress.svg`](docs/progress.svg) (refresh: `uv run python docs/progress.py`). Replay of one round: [`docs/loop-round.mp4`](docs/loop-round.mp4).
 
 ## Run it
 
