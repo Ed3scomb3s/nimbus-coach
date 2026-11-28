@@ -177,3 +177,10 @@ finalist is closed below z 0.5 after its first extra repetitions (0.8 before). E
 only calls made after nomination, against control calls of the same batches; bad events and the check buyers still drop a
 candidate. The price is stated, not hidden: about one keep in ten would be luck if a candidate did nothing.
 
+
+## Reverting a kept change
+`race.rollback_check` in `coach/config.json`, off until the team switches it on. With the keep line at z >= 1.28, about one
+keep in ten can be luck, so a kept change gets one more look. In the round after a keep the control arm is the new agent;
+its heat-1 calls are compared with the control calls of the agent it replaced (same buyers, same statistic, `rule.gain_z`).
+At z <= -1.28 (`race.rollback_z`) the old prompt, opening line and tool descriptions go back through `hrctl.ship()`, the
+round ends and the CHANGELOG says "rolled back"; otherwise one line says it stays. Across the market change it is skipped.
