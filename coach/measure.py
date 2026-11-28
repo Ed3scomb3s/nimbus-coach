@@ -96,10 +96,12 @@ def _find_run(test_id: str, branch_id: str, run_id: str) -> dict | None:
     return None
 
 
+UNGRADED = (None, "", "waiting", "generating", "pending", "running")
+
+
 def _graded(r: dict) -> bool:
-    if r.get("result_state") not in (None, "waiting", "pending", "running"):
-        return True
-    return r.get("audit_status") in ("completed", "failed", "error")
+    # result_state goes waiting -> generating -> passed | inconclusive | failed
+    return r.get("result_state") not in UNGRADED
 
 
 def fetch_transcript(target_run_id: str) -> list[dict]:
@@ -108,10 +110,31 @@ def fetch_transcript(target_run_id: str) -> list[dict]:
     return (out.get("transcript") or {}).get("messages", []) if isinstance(out, dict) else []
 
 
+def _refresh(raw: dict, test: dict, branch_id: str, path: Path) -> dict:
+    """A saved run that was not graded yet (or has no transcript): wait for it again."""
+    t0 = time.time()
+    meta = raw.get("meta") or {}
+    while not _graded(meta) and time.time() - t0 < GRADE_GRACE_S:
+        meta = _find_run(test["id"], branch_id, raw["scenario_run_id"]) or meta
+        if not _graded(meta):
+            time.sleep(POLL_S)
+    raw["meta"] = {k: v for k, v in meta.items() if k != "adversarial_input_snapshot"}
+    if not raw.get("transcript") and meta.get("target_run_id"):
+        try:
+            raw["transcript"] = fetch_transcript(meta["target_run_id"])
+        except hr.HRError as e:
+            log("transcript error", test["code"], raw.get("rep"), e)
+    path.write_text(json.dumps(raw, indent=1, ensure_ascii=False))
+    return raw
+
+
 def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
     path = outdir / f"{test['code']}_r{rep}.json"
     if path.exists():
-        return json.loads(path.read_text())
+        raw = json.loads(path.read_text())
+        if raw.get("transcript") and _graded(raw.get("meta") or {}):
+            return raw
+        return _refresh(raw, test, branch_id, path)
     started = hr.call("run_adversarial_test", {"testId": test["id"], "useCaseId": hr.USE_CASE, "branchId": branch_id})
     run_id = started.get("scenarioRunId") or started.get("id") or (started.get("run") or {}).get("id")
     if not run_id:

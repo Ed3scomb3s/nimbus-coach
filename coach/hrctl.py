@@ -1,0 +1,243 @@
+"""HappyRobot mutations: branch, push the agent files, commit, PR, approve, merge, deploy, verify.
+
+Never changes tool names or parameters: update_tool is always sent the tool's current parameters.
+uv run python -m coach.hrctl verify      # is development running the head of development-branch?
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+from pathlib import Path
+
+from coach import hr
+from coach.measure import log, remember_branch
+
+ROOT = Path(__file__).resolve().parent.parent
+AGENT = ROOT / "agent"
+DEV_ENV = "development"
+
+
+def target(branch_id: str) -> dict:
+    return {"type": "branch", "use_case_id": hr.USE_CASE, "branch_id": branch_id}
+
+
+def _find_id(obj, *keys):
+    """Find the first value for one of keys anywhere in a nested result."""
+    if isinstance(obj, dict):
+        for k in keys:
+            if isinstance(obj.get(k), str):
+                return obj[k]
+        for v in obj.values():
+            found = _find_id(v, *keys)
+            if found:
+                return found
+    elif isinstance(obj, list):
+        for v in obj:
+            found = _find_id(v, *keys)
+            if found:
+                return found
+    return None
+
+
+# -- agent files --------------------------------------------------------------
+def read_agent(folder: Path = AGENT) -> dict:
+    return {"prompt": (folder / "prompt.md").read_text().rstrip() + "\n",
+            "tools": json.loads((folder / "tools.json").read_text()),
+            "initial_message": (folder / "initial_message.txt").read_text().strip()}
+
+
+def write_agent(agent: dict, folder: Path = AGENT) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "prompt.md").write_text(agent["prompt"].rstrip() + "\n")
+    (folder / "tools.json").write_text(json.dumps(agent["tools"], indent=2, ensure_ascii=False) + "\n")
+    (folder / "initial_message.txt").write_text(agent["initial_message"].strip() + "\n")
+
+
+def node_values(branch_id: str, node_id: str) -> dict:
+    out = hr.call("get_node_schema", {"target": target(branch_id), "node_id": node_id})
+    return out.get("current_values", {})
+
+
+# -- branch and push ----------------------------------------------------------
+def new_branch(name: str, from_branch: str = hr.DEV_BRANCH) -> str:
+    out = hr.call("create_branch", {"use_case_id": hr.USE_CASE, "branch_id": from_branch, "name": name})
+    bid = _find_id(out, "branch_id", "id")
+    if not bid:
+        raise hr.HRError(f"create_branch returned no id: {str(out)[:300]}")
+    remember_branch(name, bid)
+    log(f"branch {name} = {bid}")
+    return bid
+
+
+def push_agent(branch_id: str, agent: dict, base: dict | None = None) -> list[str]:
+    """Push prompt, tool descriptions and initial message where they differ. Returns what changed."""
+    changed = []
+    cur_prompt = node_values(branch_id, hr.PROMPT_NODE).get("prompt", "")
+    if cur_prompt.strip() != agent["prompt"].strip():
+        hr.call("update_prompt", {"target": target(branch_id), "prompt_node_id": hr.PROMPT_NODE,
+                                  "newMarkdown": agent["prompt"], "summary": "coach: new prompt"})
+        changed.append("prompt")
+    for tool, desc in agent["tools"].items():
+        node = hr.TOOL_NODES[tool]
+        cur = node_values(branch_id, node)
+        if cur.get("name") != tool:
+            raise hr.HRError(f"tool node {node} is {cur.get('name')!r}, expected {tool!r}")
+        if (cur.get("description") or "").strip() == desc.strip():
+            continue
+        msg = cur.get("message") or {}
+        params = [{"name": p["name"], "description": p.get("description") or "", "required": bool(p.get("required"))}
+                  for p in cur.get("parameters") or []]
+        hr.call("update_tool", {"target": target(branch_id), "tool_node_id": node, "description": desc,
+                                "messageType": msg.get("type") or "none",
+                                "messageDescription": (msg.get("description") or "") if msg.get("type") == "ai" else "",
+                                "messageExample": msg.get("example") or "", "parameters": params,
+                                "summary": f"coach: new description for {tool}"})
+        after = node_values(branch_id, node)
+        if after.get("name") != tool or [p["name"] for p in after.get("parameters") or []] != [p["name"] for p in params]:
+            raise hr.HRError(f"update_tool changed {tool}'s name or parameters: refusing")
+        changed.append(f"tool:{tool}")
+    base_initial = (base or read_agent())["initial_message"]
+    if agent["initial_message"].strip() != base_initial.strip():
+        hr.call("set_initial_message", {"target": target(branch_id), "prompt_node_id": hr.PROMPT_NODE,
+                                        "initialMessage": agent["initial_message"],
+                                        "summary": "coach: new initial message"})
+        changed.append("initial_message")
+    log(f"pushed to {branch_id}: {changed or 'nothing'}")
+    return changed
+
+
+def commit(branch_id: str, message: str) -> str | None:
+    out = hr.call("commit_branch", {"use_case_id": hr.USE_CASE, "branch_id": branch_id, "message": message})
+    cid = (out.get("commit") or {}).get("id") if isinstance(out, dict) else None
+    log(f"committed {branch_id}: {cid}")
+    return cid
+
+
+# -- PR, merge, deploy --------------------------------------------------------
+def open_pr(source_branch_id: str, title: str, description: str) -> str:
+    out = hr.call("create_pull_request", {"use_case_id": hr.USE_CASE, "source_branch_id": source_branch_id,
+                                          "target_branch_id": hr.DEV_BRANCH, "title": title[:200],
+                                          "description": description[:4000]})
+    pr = _find_id(out, "pull_request_id", "id")
+    if not pr:
+        raise hr.HRError(f"create_pull_request returned no id: {str(out)[:300]}")
+    log(f"PR {pr}")
+    return pr
+
+
+def approve(pr: str) -> None:
+    hr.call("review_pull_request", {"use_case_id": hr.USE_CASE, "pull_request_id": pr, "type": "approve"})
+
+
+def get_pr(pr: str) -> dict:
+    return hr.call("get_pull_request", {"use_case_id": hr.USE_CASE, "pull_request_id": pr})
+
+
+def _blockers(pr_info: dict) -> list:
+    b = _deep_get(pr_info, "merge_blockers")
+    return b if isinstance(b, list) else ([] if not b else [b])
+
+
+def _deep_get(obj, key):
+    if isinstance(obj, dict):
+        if key in obj:
+            return obj[key]
+        for v in obj.values():
+            r = _deep_get(v, key)
+            if r is not None:
+                return r
+    elif isinstance(obj, list):
+        for v in obj:
+            r = _deep_get(v, key)
+            if r is not None:
+                return r
+    return None
+
+
+def merge(pr: str, wait_s: int = 300) -> None:
+    t0 = time.time()
+    while True:
+        blockers = _blockers(get_pr(pr))
+        if not blockers:
+            break
+        if time.time() - t0 > wait_s:
+            raise hr.HRError(f"PR {pr} still blocked: {json.dumps(blockers)[:500]}")
+        log(f"PR {pr} blocked: {json.dumps(blockers)[:200]}")
+        time.sleep(15)
+    hr.call("merge_pull_request", {"use_case_id": hr.USE_CASE, "pull_request_id": pr})
+    log(f"merged PR {pr}")
+
+
+def dev_target() -> dict:
+    out = hr.call("get_deployment_targets", {"use_case_id": hr.USE_CASE})
+    for t in out.get("targets", []):
+        if t.get("environment") == DEV_ENV:
+            return t
+    raise hr.HRError("no development deployment target")
+
+
+def deploy(wait_s: int = 480, nudge_after_s: int = 120) -> dict:
+    """A merge into development-branch auto-deploys (onPullRequestMerge). Wait for it; only call
+    create_deployment if the live commit still is not the branch head after nudge_after_s."""
+    t0 = time.time()
+    nudged = False
+    while time.time() - t0 < wait_s:
+        time.sleep(15)
+        ok, info = verify_deployed()
+        if ok:
+            return info
+        status = (dev_target().get("latest_deployment") or {}).get("status")
+        log(f"deploy status {status}: {info}")
+        if status in ("failed", "checks_failed", "error"):
+            raise hr.HRError(f"deployment failed: {status}")
+        if not nudged and time.time() - t0 > nudge_after_s and info.get("latest_commit") != info.get("head_commit"):
+            t = dev_target()
+            out = hr.call("create_deployment", {"use_case_id": hr.USE_CASE, "target_id": t["id"]})
+            log(f"no auto-deploy seen: deployment requested: {str(out)[:200]}")
+            nudged = True
+    raise hr.HRError("deployment did not publish in time")
+
+
+def verify_deployed() -> tuple[bool, dict]:
+    """True when development runs the head of development-branch and nothing is uncommitted."""
+    t = dev_target()
+    head = t.get("head_commit_id")
+    main = next((d for d in t.get("live", []) if d.get("is_main")), {})
+    latest = t.get("latest_deployment") or {}
+    hist = hr.call("get_commit_history", {"use_case_id": hr.USE_CASE, "branch_id": hr.DEV_BRANCH, "limit": 1})
+    hist_head = (hist.get("commits") or [{}])[0].get("id")
+    info = {"head_commit": head, "history_head": hist_head, "live_commit": main.get("commit_id"),
+            "latest_status": latest.get("status"), "latest_commit": latest.get("commit_id"),
+            "uncommitted": hist.get("uncommitted_changes")}
+    ok = (head == hist_head == main.get("commit_id") and latest.get("status") == "published"
+          and latest.get("commit_id") == head and not hist.get("uncommitted_changes"))
+    return ok, info
+
+
+def ship(branch_id: str, title: str, description: str) -> dict:
+    """PR -> approve -> merge -> deploy -> verify. Returns the verify info."""
+    pr = open_pr(branch_id, title, description)
+    try:
+        approve(pr)
+    except hr.HRError as e:
+        log(f"approve: {e}")  # may already be approved or not required
+    merge(pr)
+    info = deploy()
+    info["pull_request_id"] = pr
+    return info
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[0] if argv else "verify"
+    if cmd == "verify":
+        ok, info = verify_deployed()
+        print(json.dumps({"ok": ok, **info}, indent=2))
+        return 0 if ok else 1
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
