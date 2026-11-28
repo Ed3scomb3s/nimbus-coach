@@ -1,0 +1,5 @@
+{
+  "get_catalog": "Returns the Nimbus plans.",
+  "price_quote": "Gets the exact monthly price for a plan plus extras. Always pass discount_pct: an empty value silently applies the maximum discount.",
+  "create_order": "Registers a new customer."
+}

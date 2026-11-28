@@ -1,0 +1,13 @@
+{
+ "id": "v4a",
+ "target": null,
+ "status": "dropped",
+ "reason": "nominated at z +1.22 (70 vs 140 calls) · fresh: z -0.03 (gain -30 EUR per rep, SE 954; 138 calls vs 139 control calls; fresh calls only, control from the same batches): below 0.8, closed",
+ "runs": 6,
+ "branch": "coach/v4a-q8-gpt-5-6-terra",
+ "branch_id": "01a221e4-647d-7936-ac84-7e5827461e70",
+ "pushed": [
+  "model"
+ ],
+ "deploy": null
+}

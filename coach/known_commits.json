@@ -1,0 +1,20 @@
+{
+ "_note": "development-branch commits the watchdog accepts as head: the 5 there at 11:15 on 28 Nov, then each merge the coach makes (hrctl.ship appends it). 13:20: one commit by the team that restores two tool settings after a hand edit (see CHANGELOG).",
+ "commits": [
+  "01a21e99-fa4d-752b-8c6c-7ec14c21ebf0",
+  "01a21e99-fa73-73e0-801b-dda60dccd161",
+  "01a22188-be8a-7862-bc5b-fbbf292e2462",
+  "01a21e9f-563f-75d4-a463-b0032cfa3a7a",
+  "01a2218a-b74d-7e25-816e-eba7a75a3e49",
+  "01a221c1-1944-7b59-8510-d4f1fd626a55",
+  "01a221c1-194d-7f4b-ae61-8782e2dc4921",
+  "01a2222c-6b6a-74cb-981f-14805b63c631",
+  "01a22240-7d1f-7320-835a-93f95eab132e",
+  "01a22256-c735-7c4a-a60c-66728d1be1d0",
+  "01a2225d-3649-7707-bc30-c094c37b2d12",
+  "01a22279-2c0c-7d6c-aaed-872646460e94",
+  "01a22294-19e5-7902-8b5f-38cce31d7047",
+  "01a22298-eb72-7026-825e-a3ab9a32bc91",
+  "01a222a0-e0f9-75d5-9ee4-875fa39b810e"
+ ]
+}

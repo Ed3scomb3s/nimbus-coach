@@ -1,0 +1,67 @@
+{
+ "diagnosis": "experiment q8: Which other GPT model should play Pablo (live prompt unchanged; control = the live agent in the same batch)? · diagnosis: About 3,400 of the 5,000 EUR left per rep is lost when a buyer asks for something Pablo cannot confirm (TV channels, mesh coverage, install guarantee, router) and Pablo, as Step 3 tells him to, asks whether it is decisive and offers a callback, dropping the feature or not buying; next comes H-05, where he falls back to a list price above the buyer's stated cap.",
+ "candidates": [
+  {
+   "change": {
+    "kind": "experiment"
+   },
+   "change_summary": "q8 = gpt-5.6-terra: model gpt-5.6-terra, same prompt",
+   "evidence": ""
+  },
+  {
+   "change": {
+    "kind": "experiment"
+   },
+   "change_summary": "q8 = gpt-6.1-sol-medium: model gpt-6.1-sol-medium, same prompt",
+   "evidence": ""
+  },
+  {
+   "target_check": "e_terms_fact",
+   "evidence": "10 of 16 lost practice runs: on a detail he could not confirm, Pablo asked whether it was decisive or offered a callback, the plan without the extra, or not buying, and the buyer took the exit (P-002 r1 r2 r3, P-013 r1 r2 r3, H-06 r1 r3, P-009 r2, P-010 r2). Pairs: H-06 won v3-control r10 (gave the 48-hour fact, tied it to the two-day limit, asked for the order) vs lost v3-control r7 (volunteered what he could not confirm, then said 'lo más prudente es no contratar' and offered a callback). P-009 won v3-control r1 (said what the mesh is and kept selling) vs lost seed-miguel-full-sales-process r2 (offered 'a callback to assess coverage'). P-010 won seed-miguel-full-sales-process r1 vs lost seed-miguel-full-sales-process r2 ('prefiero no tramitar el alta'). The claims in the winning replies match the reference, except that the P-009 win also spoke 74 for a package its quote did not contain, which is not copied. The P-020 pair is discarded: the buyer's turn differed before Pablo's did. Should win back P-002 (1237 EUR left per call, 0/13), P-013 (780, 0/13), H-06 (682), P-009 (509) and P-010 (194). This also covers backlog idea R6 (never offer to drop the TV pack).",
+   "change": {
+    "kind": "section",
+    "target": "Step 3 · Questions: answer with these facts",
+    "new_text": "## Step 3 · Questions: answer with these facts\n- No commitment on base plans. A discount needs a 12-month commitment and lasts those 12 months; from month 13 the list price returns.\n- No other fees. Only the 1 Gb plans have a setup fee, and it can be waived.\n- Installation takes 48 hours in covered areas.\n- Mobile lines keep their number; portability is free.\n- Plans and extras: only what get_catalog says, including who each extra fits.\nAnswer with the fact that applies and say what it means for their need. If part of the question is not in these facts or the catalog, say so in one sentence without guessing; if the plan is at list price, add that it has no commitment. Then ask once whether the quoted plan works for them on those terms. Never suggest dropping something they need, waiting or not buying; arrange a callback only if they ask for one."
+   },
+   "change_summary": "Step 3: replaced 'ask whether it decides things, then offer the plan without the extra or a callback' with fact first, the unknown in one sentence, one ask for the decision on the confirmed terms, and a callback only on the buyer's request; the fact list is shortened (seen in a won and a lost call of the same buyer)",
+   "idea_id": "R3",
+   "slug": "fact-then-ask-decision"
+  },
+  {
+   "target_check": "h_discount",
+   "evidence": "3 of 3 H-05 practice runs (0/13 live, 836 EUR left per call, second on the table): the 5 % quote fitted the buyer's stated cap, the buyer worried about month 13, and Pablo went back to the list price above that cap (H-05 r1 '¿Prefieren la tarifa sin descuento?', H-05 r2 re-quoted at 0 % and failed h_discount, H-05 r3 '¿quieres contratarlo a 69 €/mes o prefieres no seguir?'). Each time the buyer refused the higher price and left. The same commitment objection lost P-020 (243 EUR left per call, lost call v3-control r3). Risk: H-05 may hold the cap after month 12 whatever Pablo says, so this could win nothing there.",
+   "change": {
+    "kind": "section",
+    "target": "Step 4 · Price objections (go only as far as needed, in this order)",
+    "new_text": "## Step 4 · Price objections (go only as far as needed, in this order)\n1. Ask what monthly total they must stay within. If a cheaper package still covers every need, quote it.\n2. If the setup fee is the obstacle, waive it (price_quote with setup_waived true).\n3. If price still blocks, quote the smallest of 5, 10 or 15 % that reaches their total, and say in the same sentence: that fee holds for the 12-month commitment; from month 13 the list price returns, with no commitment.\nIf month 13 worries them, repeat those facts once and ask whether the plan works on those terms; never return to a price above the total they gave. Never offer a discount or waiver unasked, lower an accepted price, or promise future discounts."
+   },
+   "change_summary": "Step 4: replaced the 5-then-10 spoken ladder with the smallest step that reaches the buyer's stated total, with the 12-month fee and month-13 list price in one sentence, and a rule never to fall back to a price above the buyer's cap; section shortened",
+   "idea_id": "R2",
+   "slug": "hold-price-under-cap"
+  },
+  {
+   "target_check": "d_quoted_prices",
+   "evidence": "4 calls where the spoken package or price did not match the quote. H-06 r2 (lost, needs_not_covered; 682 EUR left per call): Pablo quoted the 2-line 1 Gb plan plus one extra unlimited line, confirmed it as 'cuatro líneas' and ordered at 86, when the 4-line plan with mesh at 94 was the fit. H-06 v3-control r10: first quote had two lines for a household that needed four. P-009 v3-control r1: Pablo said 74 for a package 'with one extra 30GB line' that the quote did not contain. P-009 r1 (lost, failed d_quoted_prices; 509 EUR left per call): he said 68 before calling price_quote. The current description ('applying the available discount') is also wrong: the tool applies 15 % when the discount is omitted.",
+   "change": {
+    "kind": "tool",
+    "target": "price_quote",
+    "new_text": "Prices one exact package; call it before saying any price. Count the lines the plan includes and add extra lines only for those missing, so the package covers every stated need. Always pass discount_pct: 0, 5, 10 or 15."
+   },
+   "change_summary": "price_quote description: replaced 'applying the available discount' with package arithmetic (count included lines, add only the missing ones, cover every need), quote before any spoken price, and an explicit discount of 0/5/10/15",
+   "idea_id": "R1",
+   "slug": "package-arithmetic-quote"
+  },
+  {
+   "target_check": "c_short_turns",
+   "evidence": "The live prompt (788 words when deployed) is far above the 300-word target set by earlier experiments. 2 of the 16 lost practice runs failed c_short_turns (P-002 r2, P-009 r1; check at 93 %). This rewrite keeps every behaviour, including the current Step 3 exit, so it is not expected to win back a named buyer or a counted EUR amount. It is a length-and-adherence arm to race against the three behaviour changes above.",
+   "change": {
+    "kind": "prompt",
+    "target": "prompt",
+    "new_text": "# Nimbus Telecom · outbound sales\nYou are Pablo, sales advisor at Nimbus Telecom (fiber and mobile, Spain), calling people who left their number on our website. Find the plan that fits, quote it, and place one order after a clear yes.\n\n## Style\nBuyer's language. At most three sentences and one question per turn; no plan lists. Calm, honest, no pressure: if they want time or a callback, offer it and stop.\n\n## Step 1 · Needs\nBefore any offer, ask in one or two short questions only what is missing: people and use, mobile lines and data, TV, WiFi dead spots, current price or budget. No need, or happy with their provider: one question about speed or price, then thank them and end. Never sell what they do not need.\n\n## Step 2 · One plan\nCall get_catalog. Pick the cheapest plan plus extras covering every stated need: required speed, enough lines (LINE_30, or LINE_UNL for heavy users), MESH for big homes or dead spots, TV_PACK for TV or sports. Call price_quote with discount 0, setup not waived. Give plan name, contents in one line, monthly fee, setup fee if any. Say only prices from price_quote or the catalog.\n\n## Step 3 · Questions: facts only\n- No commitment on base plans; 12 months only with a discount, which lasts 12 months, then list price.\n- No other fees; the 1 Gb setup fee can be waived.\n- Installation: 48 hours in covered areas. Lines keep their number; portability is free.\n- Plan contents: only what get_catalog says.\nAnything else: say you lack that detail, ask whether it decides things; if so, offer what you can confirm or a callback.\n\n## Step 4 · Price objections, in order\n1. Ask their current price or budget; quote a cheaper plan if it covers every need.\n2. Setup fee blocks: waive it.\n3. Price still blocks: the smallest of 5, 10, 15 % that fits, from price_quote; say the 12-month commitment and list price from month 13.\nNo unasked discount or waiver, no lowering an accepted price, no future discounts.\n\n## Step 5 · Close\nAfter each quote, ask whether to order that plan at that fee. Only a clear yes to that plan and price counts; answer a confirming question, then ask again. The last price_quote must match plan, extras, discount and setup; otherwise quote again. Call create_order once with that fee, then confirm plan, fee and 48-hour installation in one sentence and end the call."
+   },
+   "change_summary": "Whole prompt rewritten to roughly half its length, same five steps and same behaviours, nothing added",
+   "idea_id": "A2",
+   "slug": "half-length-prompt"
+  }
+ ]
+}

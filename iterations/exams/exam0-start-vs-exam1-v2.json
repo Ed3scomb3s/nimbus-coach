@@ -1,0 +1,50 @@
+{
+ "from": "exam0-start",
+ "to": "exam1-v2",
+ "buyers": 40,
+ "gain_eur_per_rep": 1360.92,
+ "by_family": {
+  "template-twins": {
+   "buyers": 8,
+   "from": 673.2,
+   "to": 312.0,
+   "gain": -361.2
+  },
+  "budget-edges": {
+   "buyers": 8,
+   "from": 0.0,
+   "to": 1732.27,
+   "gain": 1732.27
+  },
+  "terms-trust": {
+   "buyers": 8,
+   "from": 416.0,
+   "to": 644.33,
+   "gain": 228.33
+  },
+  "composite-needs": {
+   "buyers": 8,
+   "from": 1767.48,
+   "to": 924.67,
+   "gain": -842.81
+  },
+  "hard-conversations": {
+   "buyers": 8,
+   "from": 772.33,
+   "to": 1376.67,
+   "gain": 604.33
+  }
+ },
+ "best_buyer": "X-10",
+ "best_buyer_gain": 843.87,
+ "gain_without_best_buyer": 517.05,
+ "interval_95": [
+  -1989.96,
+  4744.33
+ ],
+ "draws": 2000,
+ "seed": 28,
+ "draws_above_zero": 0.784,
+ "families_up": 3,
+ "verdict": "The gain holds without the best buyer and in 3 of 5 families."
+}

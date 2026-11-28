@@ -1,0 +1,17 @@
+{
+ "status": "dry run: would roll back",
+ "reason": "training EUR 15651 -> 12048 (needs +3%); holdout EUR 11269.8 -> 9874.8 (down more than 3%)",
+ "branch": "coach/dry-v2-confirm-nimbus-terms",
+ "deploy": null,
+ "rule": {
+  "min_train_gain_pct": 3,
+  "min_train_gain_eur": 0,
+  "max_holdout_drop_pct": 3,
+  "min_public_gain_pct": null,
+  "spread_k": 0,
+  "max_new_bad_sales": 0,
+  "max_new_penalties": 0,
+  "max_new_double_orders": 0
+ },
+ "reps": 3
+}

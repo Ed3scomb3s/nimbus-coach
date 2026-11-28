@@ -1,0 +1,13 @@
+{
+ "id": "v3c",
+ "target": null,
+ "status": "dropped",
+ "reason": "z -2.02 (gain -2171 EUR per rep, SE 1073; 70 calls vs 210 control calls; control: 210 fresh calls): check buyers down, z -2.55",
+ "runs": 0,
+ "branch": "coach/v3c-q7-claude-haiku-5-5-1200",
+ "branch_id": "01a221d0-53e0-7e47-8c80-9615811848d5",
+ "pushed": [
+  "model"
+ ],
+ "deploy": null
+}
