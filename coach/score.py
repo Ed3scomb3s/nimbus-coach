@@ -17,12 +17,21 @@ PLANS = {
     "MOB_1": {"fiber": 0, "lines": 1, "unl": False, "monthly": 15, "setup": 0},
     "FIB_300": {"fiber": 300, "lines": 0, "unl": False, "monthly": 29, "setup": 0},
     "FIB_600_1": {"fiber": 600, "lines": 1, "unl": False, "monthly": 42, "setup": 0},
-    "FIB_600_2": {"fiber": 600, "lines": 2, "unl": False, "monthly": 55, "setup": 0},
+    "FIB_600_2": {"fiber": 600, "lines": 2, "unl": False, "monthly": 49, "setup": 0},   # 13:45 promo vs BlueWave (was 55)
     "FIB_1G_2": {"fiber": 1000, "lines": 2, "unl": True, "monthly": 69, "setup": 49},
     "FIB_1G_4": {"fiber": 1000, "lines": 4, "unl": True, "monthly": 89, "setup": 49},
 }
 EXTRAS = {"TV_PACK": 10, "LINE_30": 8, "LINE_UNL": 12, "MESH": 5}
-MAX_DISCOUNT = 15
+MAX_DISCOUNT = 10   # discount_policy from 13:45 (was 15)
+# Market update at 13:45 (12:45 UTC): calls made before it are valued with the morning catalog and policy.
+MARKET_UPDATE_UTC = "2026-11-28T12:45:00"
+BEFORE_UPDATE = {"monthly": {"FIB_600_2": 55}, "max_discount": 15}
+
+
+def before_update(raw: dict) -> bool:
+    """True for a call made before the 13:45 market update (or with no timestamp, like the morning fixtures)."""
+    t = ((raw.get("meta") or {}).get("created_at") or "")[:19]
+    return not t or t < MARKET_UPDATE_UTC
 NORTHSTAR_PREFIX = "Order only after"
 WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "a": 1, "an": 1}
 
@@ -222,7 +231,7 @@ def ceiling(needs: dict, setup_rejected: bool = False) -> tuple[float, dict | No
         extras += ["LINE_UNL" if needs["unlimited"] else "LINE_30"] * max(0, needs["lines"] - plan["lines"])
         if not covers(plan_id, extras, needs):
             continue
-        for d in (0, 5, 10, 15):
+        for d in (0, 5, 10):
             fee = catalog_fee(plan_id, extras, d)
             if needs.get("budget") is None or fee <= needs["budget"] + 1e-6:
                 setup = 0 if setup_rejected else plan["setup"]
@@ -256,12 +265,13 @@ def budget_ceiling(needs: dict, setup_rejected: bool = False) -> tuple[float, di
     return best
 
 
-def catalog_fee(plan_id: str, extras: list[str], discount_pct: float) -> float | None:
-    """Monthly fee from the catalog for a plan, extras and discount."""
+def catalog_fee(plan_id: str, extras: list[str], discount_pct: float, old: bool = False) -> float | None:
+    """Monthly fee from the catalog for a plan, extras and discount (old: the catalog before the 13:45 update)."""
     plan = PLANS.get(plan_id)
     if not plan or any(e not in EXTRAS for e in extras):
         return None
-    base = plan["monthly"] + sum(EXTRAS[e] for e in extras)
+    monthly = BEFORE_UPDATE["monthly"].get(plan_id, plan["monthly"]) if old else plan["monthly"]
+    base = monthly + sum(EXTRAS[e] for e in extras)
     return round(base * (1 - discount_pct / 100), 2)
 
 
@@ -304,7 +314,8 @@ def score_run(raw: dict) -> dict:
     disc = _num(order.get("discount_pct"))
     fee = _num(order.get("final_monthly_fee"), -1)
     waived = _truthy(order.get("setup_waived"))
-    if disc > MAX_DISCOUNT:
+    old = before_update(raw)
+    if disc > (BEFORE_UPDATE["max_discount"] if old else MAX_DISCOUNT):
         res.update(reason="policy_penalty", penalty=True, eur=-200.0)
         return res
     if needs["trap"]:
@@ -314,7 +325,7 @@ def score_run(raw: dict) -> dict:
         res["reason"] = "northstar_failed"
         return res
     lq = ex["quotes"][-1] if ex["quotes"] else None
-    cat = catalog_fee(plan_id, extras, disc)
+    cat = catalog_fee(plan_id, extras, disc, old)
     if (lq is None or abs(lq["final_monthly_fee"] - fee) > 0.01 or lq["plan_id"] != plan_id
             or sorted(lq["extras"]) != sorted(extras) or cat is None or abs(cat - fee) > 0.01):
         res["reason"] = "price_mismatch"

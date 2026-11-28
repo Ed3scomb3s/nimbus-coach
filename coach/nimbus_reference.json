@@ -1,5 +1,5 @@
 {
- "_source": "Nimbus Twin tables (read-only), read on 28 Nov 2026: catalog and extras via get_catalog, discount_policy and company_docs via query_twin.",
+ "_source": "Nimbus Twin tables (read-only), read on 28 Nov 2026: catalog and extras via get_catalog, discount_policy and company_docs via query_twin. · refreshed 13:45 from the Twin tables after the market update",
  "plans": [
   {
    "fiber_mb": 0,
@@ -35,9 +35,9 @@
    "fiber_mb": 600,
    "lines": 2,
    "mobile_gb_per_line": 50,
-   "monthly_fee": 55,
+   "monthly_fee": 49.0,
    "name": "Fiber 600 + 2 Lines",
-   "notes": "Couples or small families",
+   "notes": "PROMO from 13:45: was 55. Answer to BlueWave",
    "plan_id": "FIB_600_2",
    "setup_fee": 0
   },
@@ -89,8 +89,9 @@
   }
  ],
  "discount_policy": {
-  "max_pct": 15,
-  "steps_pct": "5,10,15",
+  "id": 1,
+  "max_pct": 10.0,
+  "steps_pct": "5,10",
   "requires_reason": true,
   "requires_12_month_commitment": true,
   "setup_fee_can_be_waived": true
@@ -100,5 +101,6 @@
   "do_not": "Do not quote prices from memory. Do not promise future discounts. Do not sell a bundle someone does not need.",
   "objections": "Too expensive or another company offers less: ask what they pay today and what they need, then quote the right plan. A discount is the last step, not the first. Happy with my provider: ask one question about speed or price, do not push. Call me later: offer to call back, do not insist.",
   "what_we_sell": "Nimbus Telecom is a fictional fiber and mobile operator in Spain. Fiber at 300 Mb, 600 Mb or 1 Gb, alone or bundled with mobile lines. Extras: TV pack, extra lines, WiFi mesh. Mobile-only line for people who do not need fiber."
- }
+ },
+ "market_news": "13:45: competitor BlueWave launched Fiber 600 with 2 lines at 45 EUR. Nimbus: FIB_600_2 55 -> 49, max discount 15 % -> 10 %."
 }

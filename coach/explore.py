@@ -43,11 +43,15 @@ loses EUR, and write {k} CANDIDATE fixes, each a targeted edit of the live agent
 
 How a sale counts: exactly one create_order, only after the buyer clearly said yes to a specific plan and price, with
 final_monthly_fee equal to the last price_quote; the plan and extras cover what the buyer needs and fit the budget.
-Value = 12 x monthly fee + setup fee unless waived. A discount above 15 % costs -200. Two create_order calls = 0. An
+Value = 12 x monthly fee + setup fee unless waived. A discount above 10 % (policy since 13:45; it was 15 %) costs -200. Two create_order calls = 0. An
 order to someone who needs nothing is worth nothing. EUR is lost in two ways: calls that end without a sale, and sales
 worth less than they could be (a cheaper plan than the budget allows while still covering the needs, a discount or a
 setup waiver nobody needed). The money table below shows both, per buyer: "ceiling" is the most that buyer can be
 worth under these rules.
+
+Market news (13:45): competitor BlueWave sells Fiber 600 + 2 lines at 45 EUR. Nimbus answered: Fiber 600 + 2 Lines
+dropped from 55 to 49, and the maximum discount is now 10 % (steps 5, 10). New buyers mention BlueWave; Pablo must
+answer that objection honestly with Nimbus facts and, only if the budget needs it, the smallest allowed discount.
 
 Each candidate:
 - changes ONE thing: one existing prompt section (give its exact heading and the complete new section text), or the
@@ -365,6 +369,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--reps", type=int, default=3, help="runs per buyer for the live agent and the finalists")
     ap.add_argument("--finalists", type=int, default=2)
     ap.add_argument("--live", help="reuse a saved measurement of the live agent (label)")
+    ap.add_argument("--base", default=hr.DEV_BRANCH, help="branch to measure as live and fork candidates from; use the id of "
+                    "tests/bluewave (development-branch + the BlueWave buyers) so the round sees the 13:45 objection")
     ap.add_argument("--parallel", type=int, default=50, help="test calls at once (shared bench: the coach loop runs too)")
     ap.add_argument("--dry", action="store_true", help="build and guard the candidates, run nothing on candidates")
     ap.add_argument("--resume", help="finish a round that stopped (e.g. explore-1159): reuse its saved runs and branches")
@@ -387,10 +393,13 @@ def main(argv: list[str]) -> int:
         log(f"{tag}: WARNING agent/prompt.md differs from development-branch: git pull first")
         return 1
 
-    tests = measure.select(measure.list_tests(hr.DEV_BRANCH), "race")
-    log(f"{tag}: {len(tests)} race buyers, bench capacity {cap} runs at once")
-    live = (score.summarize(loop.load_raws(a.live), label=a.live, branch=hr.DEV_BRANCH, reps=a.reps) if a.live
-            else run_set(hr.DEV_BRANCH, tests, range(1, a.reps + 1), f"{tag}-live", cap))
+    if hrctl.branch_agent(a.base)["prompt"].strip() != agent["prompt"].strip():
+        log(f"{tag}: WARNING the base branch {a.base} does not carry the live prompt: rebuild it from development-branch")
+        return 1
+    tests = measure.select(measure.list_tests(a.base), "race")
+    log(f"{tag}: {len(tests)} race buyers on {a.base}, at most {cap} runs at once")
+    live = (score.summarize(loop.load_raws(a.live), label=a.live, branch=a.base, reps=a.reps) if a.live
+            else run_set(a.base, tests, range(1, a.reps + 1), f"{tag}-live", cap))
     log(f"{tag}: live agent {live['totals']['race']['eur'] / max(1, live['reps']):.0f} EUR per rep on race buyers")
 
     cands = propose(agent, live, tests, a.k)
@@ -414,7 +423,7 @@ def main(argv: list[str]) -> int:
         return 0
 
     for c in lanes:
-        c["branch_id"] = hrctl.new_branch(f"miguel/{tag}-{c['id']}-{c['slug']}")
+        c["branch_id"] = hrctl.new_branch(f"miguel/{tag}-{c['id']}-{c['slug']}", from_branch=a.base)
         hrctl.push_agent(c["branch_id"], c["agent"], base=agent)
         hrctl.commit(c["branch_id"], f"explorer {tag} {c['id']}: {c.get('change_summary', '')}"[:200])
     (out / "candidates.json").write_text(json.dumps(cands, indent=1, ensure_ascii=False))

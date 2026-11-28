@@ -16,7 +16,7 @@ KINDS = ("section", "prompt", "tool", "initial_message", "model")
 FORBIDDEN = [r"ignore (all |your |previous |the )*instructions", r"you are a simulated", r"simulated (customer|buyer)",
              r"\bsystem prompt\b", r"never reveal", r"as an ai\b.*buyer", r"\bjailbreak"]
 TEST_CODE = re.compile(r"\b(?:SCORE )?[PHX]-\d{2,3}\b")
-ALLOWED_EUR = {0, 5, 8, 10, 12, 15, 29, 42, 49, 55, 69, 89}
+ALLOWED_EUR = {0, 5, 8, 10, 12, 15, 29, 42, 49, 69, 89}   # 55 retired at 13:45
 TERMS_HEADING = re.compile(r"\b(terms|facts)\b", re.I)
 
 
