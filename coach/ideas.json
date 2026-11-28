@@ -278,5 +278,68 @@
   "idea": "Diagnose from matched pairs: a counted sale and a lost call of the same practice buyer at the same valid price. Find the first reply where Pablo diverged after comparable buyer input, check the winning reply against Nimbus facts, and require a second practice buyer showing the same difference before proposing the edit.",
   "test": "Show the pairs to the diagnosis each round and see whether its candidates pass the keep rule more often than before.",
   "status": "open"
+ },
+ {
+  "id": "G1",
+  "kind": "pablo",
+  "source": "https://www.anthropic.com/engineering/claude-think-tool",
+  "idea": "Give the agent an unspoken scratchpad (a no-op think/note tool, or a required 'checks' text parameter on price_quote and create_order) where it writes needs, budget, objection, the buyer's exact yes words and whether the package covers every need before quoting or ordering.",
+  "test": "One arm versus control; drop it if tool latency or leaked reasoning appears in transcripts."
+ },
+ {
+  "id": "G2",
+  "kind": "coach",
+  "source": "https://quesma.com/blog/tau2-benchmark-improving-results-smaller-models",
+  "idea": "Reserve one slot per round for a format-only rewrite: the writer restructures the current prompt into a numbered checklist/decision tree with yes/no branches, exact tool names and a 'Critical reminders' block of the three costliest mistakes, without adding or removing any fact (code checks numbers and ids are preserved).",
+  "test": "One arm per round versus incumbent."
+ },
+ {
+  "id": "G3",
+  "kind": "measurement",
+  "source": "https://arxiv.org/pdf/2406.12045",
+  "idea": "Before any LLM diagnosis, deterministically diff create_order arguments against the last price_quote and the quoted package against the buyer's stated needs, tagging lost calls as wrong argument, missed need or no order, and pass these tags to the writer.",
+  "test": "Run on the last round's lost calls and check the tag distribution; no race needed."
+ },
+ {
+  "id": "G4",
+  "kind": "coach",
+  "source": "https://www.artiverse.ca/learned-guidelines-push-gpt-41-to-the-top-of-retail-agent-tests/",
+  "idea": "Freeze the core prompt and let most candidates only add, merge or delete bullets in a capped (about 15) 'Lessons' list appended after it, each bullet carrying the count of distinct practice buyers it fixed; the lowest-support bullet is evicted when full.",
+  "test": "Race an appendix of 5 bullets against one of 15."
+ },
+ {
+  "id": "G5",
+  "kind": "pablo",
+  "source": "https://arxiv.org/html/2602.05302v1",
+  "idea": "Every price spoken must be copied from the latest price_quote result; the agent never computes or estimates totals itself and re-quotes whenever the package changes.",
+  "test": "One arm versus control, also counting tool calls per call."
+ },
+ {
+  "id": "G6",
+  "kind": "pablo",
+  "source": "https://developers.openai.com/api/docs/guides/voice-prompting",
+  "idea": "Give each stage of the staged prompt a concrete 'Exit when' condition (discover ends when needs and budget are known or budget is refused; quote ends when the tool price has been said; close ends on a clear yes with one order or a clear no).",
+  "test": "Add to the staged prompt as one arm."
+ },
+ {
+  "id": "G7",
+  "kind": "pablo",
+  "source": "https://elevenlabs.io/docs/eleven-agents/best-practices/prompting-guide",
+  "idea": "Put the three costliest rules under a '# Guardrails' heading, mark the closing rule 'This step is important.' and repeat it once at the end of the prompt.",
+  "test": "One cheap arm versus control."
+ },
+ {
+  "id": "G8",
+  "kind": "measurement",
+  "source": "https://arxiv.org/html/2503.06416v3",
+  "idea": "Log turns to first quote and total turns per arm and, once confirmed on our logs that length predicts lost sales, drop heat-1 candidates that lengthen calls by 25 percent or more without a EUR gain.",
+  "test": "Correlate call length with sale on existing logs before using it as a rule."
+ },
+ {
+  "id": "G9",
+  "kind": "measurement",
+  "source": "https://arxiv.org/abs/2509.23124",
+  "idea": "Build a small stress set by cloning practice buyers with one non-collaborative behaviour each (impatient, digressing, incomplete answers, asking for unavailable items) and keep a change only if it does not lose there.",
+  "test": "Only if custom personas can be created; run the kept candidate and incumbent on the stress set once."
  }
 ]
