@@ -48,8 +48,24 @@
     "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-medium."
    },
    {
+    "value": "gpt-6.1-terra-medium",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-terra-medium."
+   },
+   {
+    "value": "gpt-5.6-luna-high",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-5.6-luna-high."
+   },
+   {
     "value": "gpt-6-astra-medium",
     "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-astra-medium."
+   },
+   {
+    "value": "gpt-6.1-sol-high",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6.1-sol-high."
+   },
+   {
+    "value": "gpt-6-luna-medium",
+    "instruction": "Same prompt, tools and opening line; Pablo played by gpt-6-luna-medium."
    },
    {
     "value": "gpt-6-astra",
@@ -66,7 +82,7 @@
   "race": {
    "finalists": 99
   },
-  "_note": "12:10 probe, one call each on P-001 and H-03: all five answer normally. gpt-6.1-sol without an effort suffix answered nothing in round v3; gpt-6.1-terra also answers but was not asked for."
+  "_note": "12:10 probe, one call each on P-001 and H-03: all five answer normally. gpt-6.1-sol without an effort suffix answered nothing in round v3; gpt-6.1-terra also answers but was not asked for. 12:16: the platform's model list (116 names, read from the prompt node's schema) has no 6.2 model; the newest GPT options are gpt-6.1-sol, gpt-6.1-terra, gpt-6-astra, gpt-6-luna and gpt-6-sol, each with effort levels. Added gpt-6.1-terra-medium, gpt-5.6-luna-high (the live model with more thinking), gpt-6.1-sol-high and gpt-6-luna-medium."
  },
  {
   "id": "q1",

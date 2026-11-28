@@ -730,8 +730,9 @@ def _git(root: Path, *args: str, **kw) -> subprocess.CompletedProcess:
 
 def merge_conflict(path: str, upstream: str, mine: str) -> str:
     """One file the round wrote that conflicts with the moved remote: keep both sides where they mean different things.
-    questions.json: the remote list (new questions kept) with this round's status/answer/evidence; config.json: the
-    remote file with this round's targets; ideas.json: the remote ideas with this round's statuses; else this round's."""
+    questions.json: the remote list (new questions and variants kept) with this round's status/answer/evidence and the
+    variants it raced; config.json: the remote file with this round's targets; ideas.json: the remote ideas with this
+    round's statuses; else this round's."""
     try:
         up, me = json.loads(upstream), json.loads(mine)
     except ValueError:
@@ -739,8 +740,15 @@ def merge_conflict(path: str, upstream: str, mine: str) -> str:
     if path.endswith("questions.json"):
         mq = {q["id"]: q for q in me}
         for q in up:
-            if q["id"] in mq and mq[q["id"]].get("status") != "open":
+            if q["id"] not in mq:
+                continue
+            if mq[q["id"]].get("status") != "open":
                 q.update({k: mq[q["id"]].get(k) for k in ("status", "answer", "evidence")})
+            lanes = lambda x: list(x.get("variants") or []) + list(x.get("seeded") or [])
+            raced = {v["value"]: v["raced"] for v in lanes(mq[q["id"]]) if v.get("raced")}
+            for v in lanes(q):  # a question that stays open must not race the same variant twice
+                if v["value"] in raced:
+                    v["raced"] = raced[v["value"]]
         up += [q for q in me if q["id"] not in {x["id"] for x in up}]
         return json.dumps(up, indent=1, ensure_ascii=False) + "\n"
     if path.endswith("config.json"):

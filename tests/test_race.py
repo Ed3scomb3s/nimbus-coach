@@ -250,3 +250,12 @@ def test_a_push_that_cannot_rebase_keeps_the_commit_locally(tmp_path, monkeypatc
     loop.git_commit_push("Coach v3", root=a)
     import subprocess
     assert "Coach v3" in subprocess.run(["git", "log", "-1", "--format=%s"], cwd=a, capture_output=True, text=True).stdout
+
+
+def test_a_question_that_stays_open_keeps_what_it_raced_when_the_remote_moved():
+    """The remote added variants to an open question during the round: the merge keeps them and marks the raced ones."""
+    remote = [{"id": "q8", "status": "open", "variants": [{"value": "a"}, {"value": "b"}, {"value": "new"}]}]
+    mine = [{"id": "q8", "status": "open", "variants": [{"value": "a", "raced": "v4a: dropped"}, {"value": "b"}]}]
+    merged = json.loads(loop.merge_conflict("coach/questions.json", json.dumps(remote), json.dumps(mine)))
+    assert merged[0]["variants"] == [{"value": "a", "raced": "v4a: dropped"}, {"value": "b"}, {"value": "new"}]
+    assert merged[0]["status"] == "open"
