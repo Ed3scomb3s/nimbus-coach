@@ -237,6 +237,62 @@ def finish_none(tag, out, live, cands) -> int:
     return 0
 
 
+def combine(a) -> int:
+    """Stack several screened candidates (each changing a different part) into one agent and race it against a fresh
+    measurement of the live agent in the same batch. Small real gains add up; one race, one deploy."""
+    hrctl.LIVE_CHANGES_ALLOWED = False
+    src, ids = a.combine[0], a.combine[1:]
+    cap = a.parallel
+    agent = hrctl.read_agent()
+    if hrctl.branch_agent(hr.DEV_BRANCH)["prompt"].strip() != agent["prompt"].strip():
+        log("WARNING agent/prompt.md differs from development-branch: git pull first (a new version went live?)")
+        return 1
+    cands = {c["id"]: c for c in json.loads((loop.ITER / src / "candidates.json").read_text())}
+    stacked, parts = json.loads(json.dumps(agent)), []
+    for i in ids:
+        c = cands[i]
+        part = (c.get("kind"), (c.get("target") or "").strip())
+        if part in parts:
+            raise SystemExit(f"{i} changes the same part as an earlier one ({part}): cannot stack")
+        parts.append(part)
+        ch = {"kind": c["kind"], "target": c.get("target") or "", "tool": c.get("target"), "new_text": c["new_text"]}
+        refused = unit.guard(ch, stacked)
+        if refused:
+            raise SystemExit(f"{i}: {refused}")
+        stacked = unit.apply(stacked, ch)
+    size = unit.size_problems(stacked, agent)
+    if size:
+        raise SystemExit("; ".join(size))
+    tag = "combo-" + time.strftime("%H%M")
+    slug = "-".join(ids)
+    out = loop.ITER / tag
+    out.mkdir(parents=True, exist_ok=True)
+    bid = hrctl.new_branch(f"miguel/{tag}-{src}-{slug}")
+    hrctl.push_agent(bid, stacked, base=agent)
+    hrctl.commit(bid, f"explorer {tag}: {src} {' + '.join(ids)} stacked"[:200])
+    tests = measure.select(measure.list_tests(hr.DEV_BRANCH), "race")
+    log(f"{tag}: {' + '.join(ids)} from {src} stacked on branch {bid}; racing a fresh live measurement, {a.reps} runs per buyer")
+    live, st = run_many([(hr.DEV_BRANCH, tests, range(1, a.reps + 1), f"{tag}-live"),
+                         (bid, tests, range(1, a.reps + 1), f"{tag}-{slug}")], cap)
+    ok, why = decide(live, st)
+    log(f"{tag}: {'SCREENED IN (send the branch to the coach)' if ok else 'not proven'}: {why}")
+    hrctl.write_agent(stacked, out / "agent")
+    res = {"tag": tag, "source": src, "stacked": ids, "branch": f"miguel/{tag}-{src}-{slug}", "branch_id": bid,
+           "live": live["label"], "accepted": ok, "decision": why,
+           "parts": [{"id": i, "kind": cands[i]["kind"], "target": cands[i].get("target"), "change": cands[i].get("change_summary"),
+                      "reason": cands[i].get("reason"), "evidence": cands[i].get("evidence")} for i in ids]}
+    (out / "result.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    if ok:
+        (out / "HANDOFF.md").write_text(
+            f"# {tag}: {src} {' + '.join(ids)} stacked\n\nHappyRobot branch `{res['branch']}` (id {bid}), forked from the head of "
+            f"development-branch, committed, never merged: ready for a seeded lane. The explorer only screened it; the coach "
+            f"races it against live Pablo on fresh calls and decides.\n\n- decision: {why}\n"
+            + "".join(f"- {p['id']} ({p['kind']} {p['target']}): {p['change']}\n  reason: {p['reason']}\n  evidence: {p['evidence']}\n" for p in res["parts"])
+            + f"- full agent: iterations/{tag}/agent/\n")
+    print(json.dumps(res, indent=1, ensure_ascii=False))
+    return 0
+
+
 def resume(a) -> int:
     """Finish a stopped round from what it saved: live runs, candidate runs, candidate branches on HappyRobot."""
     hrctl.LIVE_CHANGES_ALLOWED = False
@@ -312,9 +368,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--parallel", type=int, default=50, help="test calls at once (shared bench: the coach loop runs too)")
     ap.add_argument("--dry", action="store_true", help="build and guard the candidates, run nothing on candidates")
     ap.add_argument("--resume", help="finish a round that stopped (e.g. explore-1159): reuse its saved runs and branches")
+    ap.add_argument("--combine", nargs="+", metavar=("ROUND", "ID"),
+                    help="stack candidates of a round that change different parts, e.g. --combine explore-1227 e2 e5; "
+                         "the stack races a fresh measurement of the live agent, same batch")
     a = ap.parse_args(argv)
     if a.resume:
         return resume(a)
+    if a.combine:
+        return combine(a)
 
     hrctl.LIVE_CHANGES_ALLOWED = False        # the explorer never merges or deploys
     cap = a.parallel

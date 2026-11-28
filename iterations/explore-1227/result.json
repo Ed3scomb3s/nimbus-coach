@@ -1,0 +1,82 @@
+{
+ "tag": "explore-1227",
+ "live": "explore-1227-live",
+ "winner": null,
+ "candidates": [
+  {
+   "id": "e1",
+   "slug": "confirmed-then-ask",
+   "reason": "8 of the 11 lost practice runs shown ended right after a question Pablo could not answer: he asked whether the detail was decisive or offered a callback or dropping the order himself, and the buyer took that exit.",
+   "evidence": "8 of 11 lost runs shown: P-002 r1, P-002 r2, P-013 r1, P-013 r2 (TV channels), P-004 r1, P-004 r2 (calls/SMS), P-010 r1 (calls, upload speed), P-009 r3 (mesh guarantee). In 7 of them Pablo asked 'is it decisive?' and the buyer said yes (all except P-002 r1, where he offered the callback straight away). In 6 Pablo proposed the callback, leaving it pending or not ordering (P-002 r1, P-002 r2, P-013 r1, P-013 r2, P-004 r1, P-009 r3). In P-004 r1 the buyer had already said yes to the price and Pablo said he preferred not to place the order. P-002 and P-013 are 0 of 3 sales each, the two biggest gaps (1237 + 780 EUR per rep).",
+   "kind": "section",
+   "target": "Step 3 · Questions: answer with these facts",
+   "change_summary": "Step 3: replace 'ask whether it decides, offer a callback' with: say what is confirmed, admit the gap once, state the no-commitment fact, ask once; a callback only if the buyer asks for it.",
+   "expected": "P-002 (ceiling 1237), P-013 (780), P-004 (180), P-010 (504), P-009: these lose about 2300 EUR per rep to this pattern today; if a third to a half of those calls close, +800 to +1200 EUR per rep. No change expected for P-005.",
+   "refused": null,
+   "branch_id": "01a221ef-f99e-767a-ab47-e311fa0ac4a6",
+   "stage1_gain": -294.2666666666664,
+   "accepted": null,
+   "decision": null
+  },
+  {
+   "id": "e2",
+   "slug": "always-ask-needs",
+   "reason": "In 5 of the 11 lost runs shown Pablo quoted without asking a single needs question, while all 6 won contrast runs include one, so in those lost runs he never learned how the buyer uses the service or what they pay today.",
+   "evidence": "Lost with no needs question before the quote: P-004 r1, P-004 r2, P-010 r1, P-016 r3, P-020 r1 (5 of 11; in each the buyer listed products and Pablo went straight to get_catalog and price_quote). Won with a needs question first: P-001 r1, P-004 r3, P-009 r1, P-010 r2, P-016 r1, P-020 r2 (6 of 6). In P-010 r2 the buyer gave their current bill and accepted a lower quote; in P-020 r2 the budget was known and the smallest discount closed, while in P-020 r1 it was offered blind and refused.",
+   "kind": "section",
+   "target": "Step 1 · Needs",
+   "change_summary": "Step 1: one needs turn (use plus current bill or budget) is always asked before the first quote, instead of skipping it when the buyer names products.",
+   "expected": "P-004, P-010, P-016, P-020 (each loses 1 or 2 of 3 runs after an instant quote; about 725 EUR per rep of gap between them): roughly +300 to +500 EUR per rep. Knowing the budget should also cut unneeded discounts.",
+   "refused": null,
+   "branch_id": "01a221f0-28c4-7d63-a06b-95855cbe207b",
+   "stage1_gain": 1277.333333333334,
+   "accepted": false,
+   "decision": "race 11287 -> 11918 EUR per rep (+631, needs +1362: 3% or 1.3 x noise 1048)"
+  },
+  {
+   "id": "e3",
+   "slug": "price-final-facts",
+   "reason": "In the 3 runs shown where the buyer asked whether the price stays fixed, Pablo had no rule for the answer: he lost once after adding his own caveat about future changes, and won once only by inventing a promise.",
+   "evidence": "3 runs with a 'will the price stay the same?' question: P-016 r3 lost (Pablo added 'I cannot confirm it stays frozen indefinitely; any future change would have to be communicated', buyer said they would think about it); P-016 r1 won but with the invented 'no rises during the service'; P-010 r2 won with facts only ('the current list price, with no discount or commitment, no fixed contract period, no other fees'). P-016 gap: 220 EUR per rep.",
+   "kind": "section",
+   "target": "Step 5 · Close",
+   "change_summary": "Step 5: add a fixed, facts-only answer for 'is the price final / can it go up?' (list price, no other fees, no promotional period without a discount), with no invented promise and no volunteered caveat.",
+   "expected": "P-016 (+up to 220 EUR per rep) and other buyers who want 'no surprises' (P-010, P-020): about +150 to +300 EUR per rep, and it removes the invented promise seen in P-016 r1.",
+   "refused": "only adds sentences to the section: replace the behaviour instead",
+   "branch_id": null,
+   "stage1_gain": null,
+   "accepted": null,
+   "decision": null
+  },
+  {
+   "id": "e4",
+   "slug": "quote-tool-defaults",
+   "reason": "Three buyers whose best order is a 1 Gb plan at list price with the 49 setup fee bought in all 9 runs but earned below the ceiling every rep, which matches the setup fee being waived or a discount given when the sale did not need it; the price_quote description ('applying the available discount') invites that.",
+   "evidence": "Money table: P-012 3 sales, earned 828 vs ceiling 877 (828 = 12 x 69, so the setup fee is missing in all 3); P-015 3 sales, 828 vs 877, same; P-003 3 sales, 818 vs 877. That is 9 of 9 sales under the ceiling, 157 EUR per rep. I inferred the cause from the amounts: these transcripts were not in the material. The tool code confirms that an empty discount_pct applies the 15 % maximum and that setup_waived=true sets the setup fee due to 0.",
+   "kind": "tool",
+   "target": "price_quote",
+   "change_summary": "price_quote description: from 'applying the available discount' to what the tool really returns, discount 0 and setup not waived by default, and the exact condition for each concession.",
+   "expected": "P-003, P-012, P-015 (+49 to +59 EUR each per rep, about +150 in total) and any 1 Gb buyer in the check set; lower risk of an accidental 15 % quote.",
+   "refused": "price_quote description is 158 words, limit 80",
+   "branch_id": null,
+   "stage1_gain": null,
+   "accepted": null,
+   "decision": null
+  },
+  {
+   "id": "e5",
+   "slug": "follow-buyer-language",
+   "reason": "Pablo switched to Spanish while the buyer was still speaking English in 13 of the 17 runs shown, against the Style rule; 10 of the 11 lost runs shown were held in Spanish after such a switch, while both runs that stayed in English and reached a price question were won.",
+   "evidence": "Switch to Spanish while the buyer's messages were in English: P-002 r1, P-002 r2, P-004 r1, P-004 r2, P-004 r3, P-009 r1, P-009 r3, P-010 r1, P-013 r1, P-013 r2, P-016 r1, P-016 r3, P-020 r1, P-020 r2 partly (13 to 14 of 17). Lost runs in Spanish: 10 of 11 (all except P-001 r2). Stayed in English: P-001 r1 and P-010 r2 (both won), P-001 r2 (lost). The buyer also had to answer the opening twice in P-002 r1, P-009 r1, P-013 r1 and P-016 r1 after the language changed mid-call. This is a correlation, not a proven cause: weaker evidence than the other candidates.",
+   "kind": "section",
+   "target": "Style",
+   "change_summary": "Style: replace the vague 'speak the buyer's language' with a concrete rule (language of the buyer's last message, the call starts in English, never switch first).",
+   "expected": "A small gain spread over all buyers, from fewer repeated or crossed turns at the start of the call: roughly +100 to +300 EUR per rep, uncertain; no downside expected for buyers who speak Spanish first.",
+   "refused": null,
+   "branch_id": "01a221f0-55a3-728a-b387-503cf2df52b9",
+   "stage1_gain": 1894.7333333333336,
+   "accepted": false,
+   "decision": "race 11287 -> 12377 EUR per rep (+1090, needs +1365: 3% or 1.3 x noise 1050)"
+  }
+ ]
+}
