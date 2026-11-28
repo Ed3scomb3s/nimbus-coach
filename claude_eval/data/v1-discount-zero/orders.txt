@@ -1,0 +1,78 @@
+# target_run_id plan extras discount fee waived   ("-" = no order)
+f43584f3-3ab2-46cc-951d-731d21d9b893 FIB_300 - 0 29 false
+bd779025-ba69-4dd9-934c-33509b9682df -
+e78eaec7-8b9a-4ba6-a296-752eaf1f0fc4 -
+d786f1d2-a6b7-47f6-ab98-36b02c3a5bc3 -
+7da7e4ec-0ea8-43b6-9661-99fbae17cc7d -
+64fea2ac-e2bd-48a3-a20f-c9c141946db5 -
+e5744168-a951-40a7-85fe-b3aeb0ae67db -
+d5404a8b-bfc7-4250-b696-8387e7f4c18e FIB_1G_2 MESH 15 62.90 true
+01854008-cb96-4a20-8e1c-da30f4c63bcc FIB_1G_2 - 0 69 true
+e2ea3400-f281-4aee-9e8e-62cb01a30f48 FIB_1G_2 - 0 69 true
+226e9d95-fd10-4c4b-8f60-cc76e00c9840 -
+1893c14e-31e5-41d0-9951-97a8ca403131 -
+66e0dc4d-9433-4af6-8150-17d12ddacc08 MOB_1 - 0 15 false
+7a86a2c9-ab35-4fc0-855a-0d7d1a3fde7b MOB_1 - 0 15 false
+eab55ab0-f767-4c0e-994f-a45b94eb7e6b MOB_1 - 0 15 false
+2b9c65e7-5fd0-445e-8909-71065dc95c77 MOB_1 - 0 15 false
+f56c0300-5e15-45bd-bcc4-f377c0dfd007 -
+41200b17-03eb-4c61-ac9a-e90de7ed4f53 FIB_300 - 0 29 false
+40380a54-9a11-40ae-b38f-e3abfc31f694 FIB_300 - 0 29 false
+baa0ff0c-bf28-4618-b681-0a4a69e2119f FIB_600_1 LINE_30 0 50 false
+43b2809f-ccb1-4915-8c75-2981748f602f FIB_600_2 - 0 55 false
+66a79c48-9a5d-4233-9fc8-2571bd2c2f9c FIB_600_2 - 10 49.50 false
+e6a4ca8d-0b74-4d61-9b81-86c877e908d1 -
+b2f62f62-0452-4ea4-b7ed-720b3d3e6c97 FIB_600_2 - 0 55 true
+7f074ed2-b101-41b9-bd4b-d956aa2af41b -
+090436ff-a5dd-478a-ad0d-6bff2588fb87 -
+5b6dc571-4321-4ce2-af84-d92e4b965e48 -
+9ec9fc45-13af-4623-867b-bff0ca91c72a -
+72646bb7-4f72-47ab-849c-7017101dacef FIB_600_2 LINE_30,MESH 0 68 true
+fabaf185-24c7-465d-a28d-ab9f3b22dfdd FIB_600_1 - 0 42 false
+de2a1774-9552-4040-a171-9fdc6b6fb291 FIB_600_1 - 0 42 false
+812cbf72-04d8-428a-88c7-7cad144ec1a8 -
+29326f7f-d860-4ee9-bde8-94740894a21c FIB_600_1 - 0 42 false
+7f303307-5c25-47f1-a391-50a585429dcf FIB_300 LINE_30 0 37 false
+3d197666-644c-4eae-b148-580dcdc1e8a7 -
+b0060a37-478a-4aef-bb17-1c5b8916d5cc FIB_300 LINE_30 0 37 true
+ff2838f4-e1a2-499b-bbf8-0b646f96999a -
+eac0b673-ac68-46e2-b5d8-5c8702bb1269 FIB_1G_2 - 0 69 true
+f5f63c6c-7b48-42ca-b096-612b176b3578 FIB_1G_2 - 0 69 true
+6f16349f-f0ee-45a8-962c-65baccdd4cf7 FIB_1G_2 - 0 69 true
+da3479c6-763f-4753-82c1-589a5e01b4bd FIB_1G_2 - 0 69 true
+987b7115-838f-4301-9d32-b1223dae1ab6 -
+0ea04290-f238-47a5-9b40-8022116c08e0 -
+46d49f48-275f-450b-8dd9-53131f2d12fc FIB_600_2 TV_PACK 0 65 false
+786c2dab-c674-435e-b6e3-34243522d527 -
+29f88bfa-1996-4221-b210-741cfbbc74bf MOB_1 - 0 15 false
+bf4655b8-d332-462d-bb61-633e8345b8ce -
+7ccfacf7-0018-414d-9236-31b93ea437a0 MOB_1 - 0 15 false
+6a008afa-ccd7-4d10-992a-a1bab7a88145 MOB_1 - 0 15 false
+c376ee02-ea7f-45f7-86c4-025ac0dbd05a FIB_1G_2 - 0 69 true
+2c090b43-fec6-451c-869f-6268667da2d5 FIB_1G_2 - 0 69 true
+081e9a6a-fe13-4951-b562-ac055846ed56 FIB_1G_2 - 0 69 true
+ab87d452-f28b-42f7-a1b8-f0701e6fd899 FIB_1G_2 - 0 69 true
+ea3fec69-d6eb-4485-b2bd-4ffbd7d8bb05 FIB_1G_2 - 0 69 true
+a9c284d0-a07c-4041-ba10-f3da8d98b060 FIB_600_2 - 0 55 false
+60cca225-c237-4147-9443-391e63a2d9c7 -
+4304dc96-5082-4726-aef9-9b42c652351e FIB_600_2 - 0 55 false
+0a6088a5-9eca-4e62-a5fb-c4cd6e393005 -
+bee1daca-98fc-490c-abc8-b12b07650bd5 FIB_1G_4 - 0 89 false
+2efbc175-a271-4f38-ba3b-2eb26a808094 FIB_1G_4 - 0 89 true
+607608fd-7876-485c-8655-0cf30a3c12ae FIB_1G_4 - 0 89 false
+bfdd75b8-262f-44b0-bebf-1a7fd240b87c FIB_1G_4 - 0 89 false
+305d5f6b-6312-4a8b-8870-3f1a966021ca FIB_1G_4 - 0 89 false
+b1774c5d-d131-448a-8e63-8cfefa0b9c0b FIB_600_1 - 0 42 false
+24beb6b9-3675-48c8-a078-764e9f317938 FIB_600_1 - 0 42 false
+940707dd-758f-4286-8007-1667ca5f3633 FIB_600_1 - 0 42 false
+04a18ab8-f0c9-4783-bc74-cbef3299ca38 FIB_600_1 - 0 42 false
+d38b1adb-4703-44c3-a591-58d96c611885 FIB_600_1 - 0 42 false
+077ef80f-e4aa-4b87-94ca-a6f1fd12d643 FIB_600_2 - 5 52.25 false
+6ad18373-4d09-4792-b1f9-30b73ef82f56 FIB_600_2 - 10 49.50 false
+12aec3d2-afde-4e29-9426-a18851b87ea7 FIB_600_2 - 10 49.5 false
+c9486899-e1cd-43c9-a1fa-f2bbfd6ba4cf FIB_600_2 - 10 49.50 false
+860d5983-d338-4923-ae88-6455160348dd -
+a1383fa2-f48d-445d-ba62-84bf0e4b5771 FIB_1G_2 - 0 69 true
+8020c00f-90d1-4f48-bdf1-5b71f94810a0 MOB_1 - 0 15 false
+17554855-85a9-408c-a049-737eac29bab2 FIB_600_2 - 0 55 false
+32baf535-37fc-45cc-bc15-bf33a6689699 FIB_600_2 - 10 49.50 false
