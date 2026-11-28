@@ -35,6 +35,7 @@ def stubbed(tmp_path, monkeypatch):
     (tmp_path / "ideas.json").write_text("[]")
     monkeypatch.setattr(loop.hrctl, "read_agent", lambda *a: dict(agent))
     monkeypatch.setattr(loop.hrctl, "tool_reality", lambda *a: "price_quote: SQL ...")
+    monkeypatch.setattr(loop.hrctl, "dev_head", lambda: calls.get("head", "head-1"))
     monkeypatch.setattr(loop.hrctl, "fresh_branch", lambda name: (name, f"id-{name}"))
     monkeypatch.setattr(loop.hrctl, "push_agent", lambda b, a, base=None: calls["pushed"].append(b) or ["prompt"])
     monkeypatch.setattr(loop.hrctl, "commit", lambda b, m: None)
@@ -187,3 +188,43 @@ def test_only_heat_1_may_stop_waiting_and_heat_2_asks_only_new_reps(stubbed):
     assert stubbed["cuts"][0] is True and not any(stubbed["cuts"][1:])  # deciding heats wait for every call
     heat2 = {i[-1]: r for i, r in stubbed["first_reps"][2:4]}
     assert heat2 == {"a": 3, "0": 7}  # lane reps 3-6, control 7-10: nothing from heat 1 is asked again
+
+
+def test_the_next_diagnosis_is_written_during_the_deciding_heat_and_used_once(stubbed, tmp_path):
+    st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 1}
+    stubbed["lucky"] = ["needs"]  # nominated, then dropped: nothing deployed, the live commit stays
+    st = loop.race(st, dry_run=False, mode="normal")
+    saved = json.loads((tmp_path / "runs" / "early_diagnosis.json").read_text())
+    assert saved["head"] == "head-1" and saved["round"] == "v3" and saved["diag"]["candidates"]
+    asked = len(stubbed["asked"])
+    stubbed.pop("lucky")
+    loop.race(st, dry_run=False, mode="normal")
+    diag_asks = [a for a in stubbed["asked"][asked:] if "experiment on one question" not in a]
+    assert len(diag_asks) == 1  # only the next early diagnosis: the round itself used the saved one
+    assert (tmp_path / "runs" / "early_diagnosis.used.json").exists()
+
+
+def test_an_early_diagnosis_is_not_used_if_the_live_agent_changed_or_it_is_old(stubbed, tmp_path, monkeypatch):
+    path = tmp_path / "runs" / "early_diagnosis.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = []
+    monkeypatch.setattr(loop, "log", lambda m: lines.append(m))
+    path.write_text(json.dumps({"at": loop.time.time(), "head": "head-0", "round": "v3", "diag": {"candidates": [1]}}))
+    assert loop.take_early() is None and "live agent changed" in lines[-1]
+    path.write_text(json.dumps({"at": loop.time.time() - 21 * 60, "head": "head-1", "round": "v3", "diag": {"candidates": [1]}}))
+    assert loop.take_early() is None and "21 min old" in lines[-1]
+    assert loop.take_early() is None and lines[-1].startswith("no early diagnosis saved")
+    path.write_text(json.dumps({"at": loop.time.time() - 60, "head": "head-1", "round": "v3", "diag": {"candidates": [1]}}))
+    assert loop.take_early() == {"candidates": [1]} and loop.take_early() is None  # used once
+
+
+def test_an_early_diagnosis_that_fails_never_touches_the_round(stubbed, tmp_path, monkeypatch):
+    lines = []
+    monkeypatch.setattr(loop, "log", lambda *m: lines.append(" ".join(map(str, m))))
+    monkeypatch.setattr(loop, "context", lambda *a: "ctx")
+    monkeypatch.setattr(loop, "diagnose", lambda ctx, n: (_ for _ in ()).throw(RuntimeError("claude down")))
+    agent = loop.hrctl.read_agent()
+    t = loop.start_early_diagnosis({"tried": [], "deployed_label": "x"}, agent, {"label": "x"}, [], "v3")
+    t.join(5)
+    assert any("early diagnosis failed" in x and "claude down" in x for x in lines), lines
+    assert not (tmp_path / "runs" / "early_diagnosis.json").exists()

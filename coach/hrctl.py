@@ -338,6 +338,12 @@ def remember_commit(commit_id: str) -> None:
         KNOWN.write_text(json.dumps(data, indent=1) + "\n")
 
 
+def dev_head() -> str | None:
+    """The commit id at the head of development-branch (what the live agent is built from)."""
+    hist = hr.call("get_commit_history", {"use_case_id": hr.USE_CASE, "branch_id": hr.DEV_BRANCH, "limit": 1})
+    return ((hist.get("commits") or [{}])[0]).get("id")
+
+
 def watchdog() -> str | None:
     """None if development-branch is safe to build on; else what was found (also written to ALERT)."""
     hist = hr.call("get_commit_history", {"use_case_id": hr.USE_CASE, "branch_id": hr.DEV_BRANCH, "limit": 1})

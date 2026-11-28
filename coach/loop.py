@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -440,7 +441,57 @@ def spec_lane(spec: dict, agent: dict, cid: str, runner_up: bool = False) -> dic
     return c
 
 
-def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str, fill: bool = True) -> tuple[dict, list[dict]]:
+def early_file() -> Path:
+    measure.RUNS.mkdir(parents=True, exist_ok=True)
+    return measure.RUNS / "early_diagnosis.json"
+
+
+def start_early_diagnosis(st: dict, agent: dict, before: dict, cands: list[dict], tag: str) -> threading.Thread:
+    """While the deciding heat is measured, ask the next round's diagnosis now (same brief, same context, with this
+    round's lanes listed as tried with their status so far). Saved with the live commit; any error is one log line."""
+    def work():
+        try:
+            head = hrctl.dev_head()
+            now = [{"change_summary": c["spec"].get("change_summary", ""), "outcome": c["status"] or "racing now",
+                    "result": f"round {tag}, not finished when this was written"} for c in cands]
+            ctx = context({**st, "tried": st["tried"] + now}, agent, before, hrctl.tool_reality())
+            d = diagnose(ctx, n_candidates())
+            early_file().write_text(json.dumps({"at": time.time(), "head": head, "round": tag, "diag": d}, ensure_ascii=False))
+            log(f"{tag}: early diagnosis for the next round saved ({len(d.get('candidates') or [])} candidates)")
+        except Exception as e:  # noqa: BLE001 - never touches the running round
+            log(f"{tag}: early diagnosis failed, the next round diagnoses as usual: {type(e).__name__}: {str(e)[:200]}")
+    t = threading.Thread(target=work, daemon=True, name="early-diagnosis")
+    t.start()
+    return t
+
+
+def take_early() -> dict | None:
+    """The early diagnosis saved by the last round, if it is younger than the limit and the live commit is unchanged;
+    used once. Otherwise None and one log line saying why."""
+    path = early_file()
+    if not path.exists():
+        log("no early diagnosis saved: diagnosing now")
+        return None
+    try:
+        e = json.loads(path.read_text())
+        path.rename(path.with_name("early_diagnosis.used.json"))
+        age = time.time() - e["at"]
+        if age > RACE["early_diagnosis"]["max_age_s"]:
+            log(f"early diagnosis from {e['round']} not used: {age / 60:.0f} min old: diagnosing now")
+            return None
+        head = hrctl.dev_head()
+        if head != e["head"]:
+            log(f"early diagnosis from {e['round']} not used: the live agent changed ({e['head']} -> {head}): diagnosing now")
+            return None
+    except Exception as err:  # noqa: BLE001
+        log(f"early diagnosis not used: {type(err).__name__}: {str(err)[:200]}: diagnosing now")
+        return None
+    log(f"using the early diagnosis written during {e['round']} ({age / 60:.0f} min old, same live commit)")
+    return e["diag"]
+
+
+def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str, fill: bool = True,
+            early: bool = False) -> tuple[dict, list[dict]]:
     """Fill the bench (up to n_candidates lanes) in this order: the open question's lanes (all of them, or the
     question waits), last round's runner-ups rebuilt on the live agent, then candidates from one diagnosis."""
     slots = n_candidates()
@@ -461,7 +512,7 @@ def propose(st: dict, agent: dict, before: dict, question: dict | None, tag: str
     diag = {"diagnosis": "", "candidates": [c["spec"] for c in cands]}
     room = slots - len(cands)
     if fill and room > 0:
-        d = diagnose(ctx, room)
+        d = (take_early() if early else None) or diagnose(ctx, room)
         for spec in (d.get("candidates") or [])[:room]:
             cands.append(spec_lane(spec, agent, f"{tag}{LETTERS[len(cands)]}"))
             diag["candidates"].append(spec)
@@ -525,7 +576,7 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     before = deployed_measurement(st, 1)  # practice runs for the diagnosis
     log(f"{tag}: deployed {st['deployed_label']}: {score_line(before, 'race')}"
         + (f" · experiment {question['id']}: {question['question']}" if question else ""))
-    diag, cands = propose(st, agent, before, question, tag, fill=mode != "experiment" or not question)
+    diag, cands = propose(st, agent, before, question, tag, fill=mode != "experiment" or not question, early=not dry_run)
     log(f"{tag}: {diag.get('diagnosis')}")
     for c in cands:
         if c["status"]:
@@ -544,7 +595,7 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     threshold = rc["z_keep"]  # on fresh calls only
     ctrl = {"id": f"{tag}0", "label": f"{tag}-control", "branch_id": hr.DEV_BRANCH, "control": True,
             "reps": rc["control_reps"] if st.get("control_labels") else rc["control_reps_after_keep"]}
-    winner = None
+    winner = early = None
     if live:  # heat 1: every lane 2 reps on all 35 buyers, the current agent beside them in the same batch
         for c in live:
             c["reps"] = rc["heat1_reps"]
@@ -572,6 +623,8 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         for step, add in enumerate(rc["add_reps"]):  # heat 2a (+4), heat 2b (+3)
             if not finalists:
                 break
+            if step == 0 and not dry_run:
+                early = start_early_diagnosis(st, agent, before, cands, tag)
             for c in finalists + [ctrl]:  # only the new reps run; heat-1 calls left out are not asked again
                 c["first_rep"] = c["reps"] + 1
                 c["reps"] += add
@@ -642,6 +695,8 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
             record_history(tag, winner["after"])
     git_commit_push(f"Coach {tag}: {winner['status'] + ' ' + winner['id'] if winner else 'nothing merged'}: "
                     f"{len(cands)} candidates" + (f", experiment {question['id']}" if q_cands else ""))
+    if early is not None and early.is_alive() and not (winner and winner["status"] == "deployed"):
+        early.join(RACE["early_diagnosis"]["wait_at_end_s"])  # after the record is pushed; the next round runs in a new process
     return st
 
 
