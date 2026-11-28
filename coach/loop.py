@@ -90,7 +90,11 @@ def evidence(label: str, max_lost: int = 18, max_won: int = 2) -> str:
 # -- Claude -------------------------------------------------------------------
 def ask_claude(prompt: str) -> dict:
     """Run claude -p headless (billed to ANTHROPIC_API_KEY when set) and parse the JSON object it returns."""
-    cmd = ["claude", "-p", "--output-format", "json", "--model", MODEL, "--max-turns", "1"]
+    # No tools, no MCP servers, no personal or project settings: the answer depends on the prompt alone, and a
+    # call does not carry (or pay for) the settings of whoever runs the coach.
+    cmd = ["claude", "-p", "--output-format", "json", "--model", MODEL, "--max-turns", "1", "--tools", "",
+           "--strict-mcp-config", "--safe-mode", "--no-session-persistence",
+           "--system-prompt", "You answer with one JSON object and nothing else. You have no tools."]
     for attempt in range(3):
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=ROOT, timeout=900)
         try:
@@ -98,7 +102,7 @@ def ask_claude(prompt: str) -> dict:
             text = out.get("result") or ""
             m = re.search(r"\{.*\}", text, re.S)
             if out.get("is_error") or not m:
-                raise ValueError(f"no JSON in answer: {text[:300]}")
+                raise ValueError(f"no JSON in answer ({out.get('subtype')}): {text[:300]}")
             ans = json.loads(m.group(0))
             spend.add(out.get("total_cost_usd") or 0, f"claude -p {MODEL}")
             return ans
