@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## claude-v10 · first-year value · branch `claude/v10-year-value` (from v9) · not better
+made by:  Claude Code (team idea: trade the 49 setup waiver for an extra worth more over 12 months)
+change:   "What a sale is worth" section: 12 x monthly + setup paid; prefer higher monthly within budget; one fitting extra before the order; cheapest concession first; setup waiver for an extra on 1 Gb plans; never over budget
+result:   public 2 reps: 7,560 EUR per pass (CI 6,438 .. 8,682), 26/40 sales; vs v9 -685 (CI -2,899 .. +1,528). Few extras sold (3 MESH in 26 orders). Not kept.
+
+## Handoff check · v9 vs today's development-branch (Etienne's merges 13:03-13:34 UTC)
+result:   development-branch now: 5,827 EUR per pass (CI 4,111 .. 7,543), 19/40 sales · v9: 8,246, 26/40 · v9 - dev = +2,418 (CI -148 .. +4,985, z 1.85), public only, 2 reps, same catalog. A merge conflicts on the whole Prompt, create_order and price_quote (one side wins per object).
+
 ## claude-v9 · never hang up, keep selling · HappyRobot branch `claude/v9-never-hang-up` (from v8; not merged, not deployed) · NEW BEST
 made by:  Claude Code (direction from the team: pushing costs 0, only an order or the buyer hanging up end a call)
 evidence: earlier versions ended calls themselves after a no or "I need nothing" (accepting outcome 4)
