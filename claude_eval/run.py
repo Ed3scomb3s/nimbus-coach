@@ -67,6 +67,8 @@ def main() -> None:
     ap.add_argument("--reps", type=int, default=2)
     ap.add_argument("--parallel", type=int, default=40)
     ap.add_argument("--tests", default="", help="comma-separated codes; default all P-")
+    ap.add_argument("--set", default="public", choices=["public", "holdout", "all", "probe"],
+                    help="public = P- tests, holdout = Etienne's H- tests, all = both")
     ap.add_argument("--compare", default="", help="label of an earlier measurement")
     ap.add_argument("--deadline", type=int, default=0,
                     help="seconds; stop waiting then and leave unfinished runs out of the score (biased toward short calls)")
@@ -76,7 +78,7 @@ def main() -> None:
     c = hrmcp.Client(a.session)
     scen = c.call("get_adversarial_tests", {"useCaseId": USE_CASE, "branchId": a.branch_id})["scenarios"]
     want = set(a.tests.split(",")) if a.tests else None
-    tests = sorted([s for s in scen if s.get("enabled", True) and s["name"].startswith("P-")
+    tests = sorted([s for s in scen if s.get("enabled", True) and s["name"].startswith({"public": ("P-",), "holdout": ("H-",), "all": ("P-", "H-"), "probe": ("Q-",)}[a.set])
                     and (want is None or s["name"].split()[0] in want)], key=lambda s: s["name"])
     jobs = [(t, rep) for rep in range(1, a.reps + 1) for t in tests]
     log(f"{len(tests)} tests x {a.reps} reps = {len(jobs)} runs on {a.branch_id}, {a.parallel} at once")

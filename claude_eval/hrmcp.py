@@ -83,9 +83,15 @@ class Client:
         delay, last = 2.0, ""
         for i in range(attempts):
             try:
-                with self._lock:
-                    if self._mcp_session is None:
-                        self._init()
+                try:
+                    with self._lock:
+                        if self._mcp_session is None:
+                            self._init()
+                except HRError as e:  # 5xx during initialize: retry like any other call
+                    last = str(e)[:200]
+                    time.sleep(delay)
+                    delay = min(delay * 2, 30)
+                    continue
                 code, body, ctype, _ = self._post({"jsonrpc": "2.0", "id": self._next(), "method": method, "params": params})
                 if code in (401, 404) and i < attempts - 1:
                     with self._lock:

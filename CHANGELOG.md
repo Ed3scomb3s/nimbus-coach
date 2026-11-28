@@ -2,6 +2,11 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## claude-v4 confirmed · branch `claude/v4-english-cheaper-combo` (not merged, not deployed)
+made by:  Claude Code
+evidence: confirmation runs, scored with claude_eval/score.py (sale = one create_order + Northstar passed + covers needs + within budget + catalog price)
+result:   public 20 tests, 5 reps: 6,216 -> 6,911 EUR per pass (+695, 95 % CI -479 .. +1,869, z 1.16), sales 49 -> 56 /100 · own holdout H-01..H-16, 3 reps each side: 4,527 -> 5,830 (+1,303, 95 % CI -27 .. +2,632, z 1.92), sales 20 -> 26 /48 · pooled 36 tests: +1,998 per pass, 95 % CI +223 .. +3,772, z 2.21 · 0 penalties, 0 double orders · largest drops P-016 -264, P-003 -183 (within noise). Recommend v4 as the candidate to merge; decision is the team's.
+
 ## claude-v5 · plan guide · HappyRobot branch `claude/v5-plan-guide` (from v4; not merged, not deployed)
 made by:  Claude Code
 evidence: catalog notes / extras fits (twin_data/) match buyer personas ("couple", "remote work", "family with teenagers")
