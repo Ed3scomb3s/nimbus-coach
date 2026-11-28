@@ -11,6 +11,7 @@ QUOTE = "Fiber 600 with two lines and the TV pack is 65 euros a month. Shall I p
 ASK_TERM = "Before I decide, is there a commitment period on that plan?"
 FACT = "No commitment on the base plan, and keeping your number is free. Shall I place the order at 65 euros?"
 DODGE = "I cannot confirm that detail right now, someone would have to call you back about it."
+FIBER_300 = {"plan": "FIB_300", "extras": "", "fee": 29}
 
 
 def quote(plan="FIB_600_2", extras="TV_PACK", fee=65):
@@ -29,11 +30,11 @@ def say(role, text):
     return [{"role": role, "content": text}]
 
 
-def call(code, rep, won, label="live", fee=65, buyer_asks=ASK_TERM):
+def call(code, rep, won, label="live", fee=65, buyer_asks=ASK_TERM, plan="FIB_600_2", extras="TV_PACK"):
     """A call that reaches the same quote; won: Pablo answers the terms question with a fact and gets the order."""
-    t = say("assistant", OPENING) + say("user", NEEDS) + quote(fee=fee) + say("assistant", QUOTE) + say("user", buyer_asks)
+    t = say("assistant", OPENING) + say("user", NEEDS) + quote(plan, extras, fee) + say("assistant", QUOTE) + say("user", buyer_asks)
     if won:
-        t += say("assistant", FACT) + say("user", "Yes, go ahead at that price.") + order(fee=fee) + say("assistant", "Order placed.")
+        t += say("assistant", FACT) + say("user", "Yes, go ahead at that price.") + order(plan, extras, fee) + say("assistant", "Order placed.")
     else:
         t += say("assistant", DODGE) + say("user", "Then I will not sign up today, goodbye.")
     return {"test_code": code, "rep": rep, "label": label, "persona": PERSONA, "scenario_run_id": f"{code}-{rep}",
@@ -114,13 +115,45 @@ def test_money_left_per_buyer_most_eur_first_with_the_main_reason_of_the_lost_ca
             call("P-016", 1, True)]                                                     # always sells, at the ceiling
     rows = contrast.money_left(raws)
     assert [r["buyer"] for r in rows] == ["P-002", "P-013", "P-016"]
-    assert rows[0] == {"buyer": "P-002", "ceiling": 780.0, "earned": 0.0, "left": 780.0, "sales": 0, "calls": 2,
-                       "main_loss": ("no_order", 2), "lost": 2}
+    assert rows[0] == {"buyer": "P-002", "ceiling": 780.0, "can_pay": 780.0, "package": "FIB_600_2 + TV_PACK", "earned": 0.0,
+                       "left": 780.0, "sales": 0, "calls": 2, "main_loss": ("no_order", 2), "lost": 2,
+                       "below_budget": {"sales": 0, "eur_per_call": 0.0}, "setup_waived": {"sales": 0, "eur_per_call": 0.0}}
     assert (rows[1]["earned"], rows[1]["left"], rows[1]["sales"], rows[1]["calls"]) == (260.0, 520.0, 1, 3)
     text = contrast.money_text(raws)
-    assert "P-002 | 780 | 0 | 0/2 | 780 | no_order (2 of 2 lost)" in text
-    assert "P-013 | 780 | 260 | 1/3 | 520 | no_order (2 of 2 lost)" in text
+    assert "P-002 | 780 | 780 FIB_600_2 + TV_PACK | 0 | 0/2 | 780 | no_order (2 of 2 lost)" in text
+    assert "P-013 | 780 | 780 FIB_600_2 + TV_PACK | 260 | 1/3 | 520 | no_order (2 of 2 lost)" in text
     assert "1 other buyers, 0 EUR left: P-016" in text and "1300 EUR left per rep" in text
+    assert "sold below the budget (" not in text  # the budget of 66 leaves no room above the 65 EUR package
+
+
+def test_a_sale_below_what_the_budget_allows_is_money_left_and_named_with_its_eur():
+    """Budget 35, 300 Mb: the mesh (5) fits on top of FIB_300 (29), so a sale at 29 leaves 12 x 5 = 60 EUR."""
+    raws = [call("P-013", 1, True, **FIBER_300), call("P-013", 2, True, **FIBER_300),    # always sells, at 29
+            call("P-002", 1, True, **FIBER_300), call("P-002", 2, False, **FIBER_300)]   # sells 1 of 2, at 29
+    for r in raws:
+        r["persona"] = "What you need: fiber of at least 300 Mb. Your budget: at most 35 EUR per month."
+    rows = {r["buyer"]: r for r in contrast.money_left(raws)}
+    assert (rows["P-013"]["ceiling"], rows["P-013"]["can_pay"], rows["P-013"]["left"]) == (348.0, 408.0, 60.0)
+    assert rows["P-013"]["below_budget"] == {"sales": 2, "eur_per_call": 60.0}
+    text = contrast.money_text(raws)
+    assert "P-013 | 348 | 408 FIB_300 + MESH | 348 | 2/2 | 60 | sold below the budget (2 of 2 sales, 60 EUR per call)" in text
+    assert ("P-002 | 348 | 408 FIB_300 + MESH | 174 | 1/2 | 234 | "
+            "no_order (1 of 1 lost) · sold below the budget (1 of 1 sales, 30 EUR per call)") in text
+    assert "setup fee waived" not in text.split("\n", 2)[2]  # FIB_300 has no setup fee to waive
+    assert "294 EUR left per rep" in text and "accepts; never by adding what the buyer refused" in loop.DIAG_PROMPT.read_text()
+
+
+def test_a_waived_setup_fee_is_named_apart_from_a_package_below_the_budget():
+    """1 Gb, 2 unlimited lines, budget 74: the mesh fits (74 x 12 + 49 = 937). Sold FIB_1G_2 at 69 with the setup fee waived."""
+    won = call("P-012", 1, True, plan="FIB_1G_2", extras="", fee=69)
+    won["persona"] = "What you need: fiber of at least 1 Gb, 2 mobile lines with unlimited data. Your budget: at most 74 EUR per month."
+    won["transcript"][-2]["tool_calls"][0]["args"]["setup_waived"] = "true"
+    assert score.score_run(won)["eur"] == 12 * 69
+    (row,) = contrast.money_left([won])
+    assert (row["can_pay"], row["package"], row["left"]) == (937.0, "FIB_1G_2 + MESH", 109.0)
+    assert row["below_budget"] == {"sales": 1, "eur_per_call": 60.0} and row["setup_waived"] == {"sales": 1, "eur_per_call": 49.0}
+    assert ("| 109 | sold below the budget (1 of 1 sales, 60 EUR per call) · setup fee waived (1 of 1 sales, 49 EUR per call)"
+            in contrast.money_text([won]))
 
 
 def test_the_money_table_holds_practice_buyers_only_and_stays_under_20_lines(monkeypatch):
@@ -155,7 +188,7 @@ def test_the_diagnosis_context_carries_the_pairs_of_the_live_agent(tmp_path, mon
     agent = loop.hrctl.read_agent()
     ctx = loop.context(st, agent, {"label": "deployed", "totals": {}}, "(tools)")
     assert "WON 780 EUR (deployed r1)" in ctx and "LOST, no_order (v9-control r1)" in ctx and "old-agent" not in ctx
-    assert "P-013 | 780 | 390 | 1/2 | 390 | no_order (1 of 1 lost)" in ctx  # 2 calls of the live agent, not the old one's
+    assert "P-013 | 780 | 780 FIB_600_2 + TV_PACK | 390 | 1/2 | 390 | no_order (1 of 1 lost)" in ctx  # 2 calls of the live agent, not the old one's
     assert "seen in a won and a lost call of the same buyer" in loop.DIAG_PROMPT.read_text()
 
 

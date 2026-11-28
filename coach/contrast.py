@@ -140,8 +140,10 @@ def pairs_text(raws: list[dict], limit: int = MAX_PAIRS) -> str:
 
 # -- money left on the table --------------------------------------------------------
 def money_left(raws: list[dict]) -> list[dict]:
-    """Per Practice buyer: the most the buyer can pay (score.ceiling), what the agent earned per call, how often it
-    sold, and the commonest reason of its lost calls. Most EUR left first."""
+    """Per Practice buyer: the most the needs alone are worth (score.ceiling), the most the buyer can pay within the
+    stated budget with its package (score.budget_ceiling), what the agent earned per call, how often it sold, the
+    commonest reason of its lost calls, and what its sales left: a package cheaper than the budget allows, a waived
+    setup fee. Most EUR left first."""
     by_buyer: dict[str, list[dict]] = {}
     for raw in only_practice(raws):
         by_buyer.setdefault(raw["test_code"], []).append(raw)
@@ -149,12 +151,47 @@ def money_left(raws: list[dict]) -> list[dict]:
     for code, calls in by_buyer.items():
         scored = [score.score_run(r) for r in calls]
         earned = sum(s["eur"] for s in scored) / len(scored)
-        ceiling = rule.ceiling_of(calls[0].get("persona", ""))
+        persona = calls[0].get("persona", "")
+        can_pay, package = score.budget_ceiling(score.parse_needs(persona), bool(score.SETUP_REJECTED.search(persona)))
         lost = Counter(s["reason"] for s in scored if not s["sale"] and s["reason"] != "correct_no_sale")
-        out.append({"buyer": code, "ceiling": ceiling, "earned": round(earned, 2), "left": round(ceiling - earned, 2),
+        short = [_short(s, can_pay) for s in scored if s["sale"]]
+        out.append({"buyer": code, "ceiling": rule.ceiling_of(persona), "can_pay": can_pay,
+                    "package": _package(package) if package else "",
+                    "earned": round(earned, 2), "left": round(can_pay - earned, 2),
                     "sales": sum(s["sale"] for s in scored), "calls": len(scored),
-                    "main_loss": lost.most_common(1)[0] if lost else None, "lost": sum(lost.values())})
+                    "main_loss": lost.most_common(1)[0] if lost else None, "lost": sum(lost.values()),
+                    "below_budget": _per_call([b for _, b in short], len(scored)),
+                    "setup_waived": _per_call([w for w, _ in short], len(scored))})
     return sorted(out, key=lambda r: (-r["left"], r["buyer"]))
+
+
+def _short(sale: dict, can_pay: float) -> tuple[float, float]:
+    """What one counted sale left of what the buyer can pay: (EUR of a setup fee it waived, EUR of a cheaper package)."""
+    quote = sale["last_quote"]
+    gap = max(can_pay - sale["eur"], 0.0)
+    waived = min(max(score.PLANS[quote["plan_id"]]["setup"] - (sale["eur"] - 12 * quote["final_monthly_fee"]), 0.0), gap)
+    return waived, gap - waived
+
+
+def _per_call(eur: list[float], calls: int) -> dict:
+    """How many sales left EUR for one reason, and what that is per call of the buyer."""
+    left = [e for e in eur if e > 0.005]
+    return {"sales": len(left), "eur_per_call": round(sum(left) / calls, 2)}
+
+
+def _package(order: dict) -> str:
+    """A package in one cell: plan, extras, and the discount when the budget needs one."""
+    off = f", {order['discount_pct']} % off" if order["discount_pct"] else ""
+    return " + ".join([order["plan_id"], *order["extra_ids"]]) + off + (", setup waived" if order["setup_waived"] else "")
+
+
+def _why(r: dict) -> str:
+    """Where a buyer's EUR went: the commonest reason of the lost calls, then what the sales left, each with its EUR."""
+    parts = [f"{r['main_loss'][0]} ({r['main_loss'][1]} of {r['lost']} lost)"] if r["main_loss"] else []
+    for name, key in (("sold below the budget", "below_budget"), ("setup fee waived", "setup_waived")):
+        if r[key]["sales"]:
+            parts.append(f"{name} ({r[key]['sales']} of {r['sales']} sales, {r[key]['eur_per_call']:.0f} EUR per call)")
+    return " · ".join(parts)
 
 
 def money_text(raws: list[dict]) -> str:
@@ -165,10 +202,11 @@ def money_text(raws: list[dict]) -> str:
     open_rows = [r for r in rows if r["left"] > 0.005]
     lines = [f"## Money left on the table per practice buyer (live agent, {sum(r['calls'] for r in rows)} calls; "
              f"{sum(r['left'] for r in open_rows):.0f} EUR left per rep, most first)",
-             "buyer | can pay at most | earned per call | sold | EUR left per call | lost calls, main reason"]
+             "buyer | needs alone | can pay within the budget, with | earned per call | sold | EUR left per call | "
+             "lost calls, main reason · sold below the budget · setup fee waived"]
     for r in open_rows[:TABLE_ROWS]:
-        why = f"{r['main_loss'][0]} ({r['main_loss'][1]} of {r['lost']} lost)" if r["main_loss"] else "sold below the most it can pay"
-        lines.append(f"{r['buyer']} | {r['ceiling']:.0f} | {r['earned']:.0f} | {r['sales']}/{r['calls']} | {r['left']:.0f} | {why}")
+        lines.append(f"{r['buyer']} | {r['ceiling']:.0f} | {r['can_pay']:.0f} {r['package']} | {r['earned']:.0f} | "
+                     f"{r['sales']}/{r['calls']} | {r['left']:.0f} | {_why(r)}")
     rest = open_rows[TABLE_ROWS:] + [r for r in rows if r["left"] <= 0.005]
     if rest:
         lines.append(f"{len(rest)} other buyers, {sum(max(r['left'], 0) for r in rest):.0f} EUR left: " + ", ".join(r["buyer"] for r in rest))
