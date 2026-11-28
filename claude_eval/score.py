@@ -62,7 +62,9 @@ def value(run: dict, order: tuple | None) -> tuple[float, str]:
         if n["trap"]:
             return 0.0, "correct_no_sale"
         return 0.0, "no_order"
-    plan, extras, disc, fee, waived = order
+    plan, extras, disc, fee, waived, n_orders = order
+    if n_orders > 1:
+        return 0.0, "double_order"
     if disc > 15:
         return -200.0, "penalty_discount_over_15"
     if n["trap"]:
@@ -92,10 +94,11 @@ def load(folder: str) -> dict:
         if len(p) == 2:
             orders[p[0]] = None
         else:
-            orders[p[0]] = (p[1], [] if p[2] == "-" else p[2].split(","), float(p[3]), float(p[4]), p[5] == "true")
+            orders[p[0]] = (p[1], [] if p[2] == "-" else p[2].split(","), float(p[3]), float(p[4]), p[5] == "true",
+                            int(p[6]) if len(p) > 6 else 1)
     per = defaultdict(list)
     for r in runs:
-        o = orders.get(r["target_run_id"]) if r["northstar"] in ("passed", "failed", None) else None
+        o = orders.get(r["target_run_id"])
         v, why = value(r, o)
         per[r["test"]].append((v, why))
     return per

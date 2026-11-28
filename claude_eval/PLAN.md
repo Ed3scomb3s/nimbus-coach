@@ -84,3 +84,15 @@ Each line is a probe we can turn into our own adversarial test (`Q-xx`, never ed
 For each change: branch `claude/vN-slug` from development-branch -> edit (Turbo) -> commit ->
 20 x 5 runs -> `score.py baseline vN` -> CHANGELOG entry (git) -> keep or drop.
 Merging / deploying is for the team to decide.
+
+## 6 · Automated measurement (no per-call context)
+
+```
+claude_eval/run.sh --branch-id <uuid> --label <name> --reps 5 --compare baseline
+claude_eval/peek.sh <target_run_id> ...      # compact transcript of a run
+```
+`run.sh` reads the HappyRobot MCP token that Claude Code stored in the macOS Keychain into `HR_MCP_TOKEN`
+for that process only (never printed or saved). `run.py` starts up to 20 tests at once, polls results,
+reads each order from the transcript (`create_order` args), writes `data/<label>/` and prints only the
+headline: EUR per pass with 95 % CI and the difference vs `--compare`. Branch ids: development-branch
+`01a21e99-f916-7c9e-b476-3a36d89b5c80`, claude/v1-discount-zero `01a221b3-7aee-7dc7-8159-b91bb48428d7`.
