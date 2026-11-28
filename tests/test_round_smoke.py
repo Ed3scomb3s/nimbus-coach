@@ -53,8 +53,10 @@ def stubbed(tmp_path, monkeypatch):
 
     reps_of = {}
 
-    def measure_all(cands, reps, which):
+    def measure_all(cands, reps, which, cut=None):
+        calls.setdefault("cuts", []).append(cut is not None)
         for c in cands:
+            calls.setdefault("first_reps", []).append((c["id"], c.get("first_rep", 1)))
             calls.setdefault("measured", []).append((c["id"], c.get("reps") or reps, which))
             reps_of[c["label"]] = c.get("reps") or reps
             c["summary"] = dict(base if c.get("control") else broken if "haiku" in c["label"] else good, label=c["label"])
@@ -177,3 +179,11 @@ def test_a_model_that_fails_preflight_gets_no_lane_and_the_log_says_so(stubbed, 
     st = loop.race(st, dry_run=True, mode="experiment")
     gem = [t for t in st["tried"] if "gemini" in t["change_summary"]][0]
     assert gem["outcome"] == "no lane: model failed preflight" and "3 of 3 calls" in gem["result"]
+
+
+def test_only_heat_1_may_stop_waiting_and_heat_2_asks_only_new_reps(stubbed):
+    st = {"version": 2, "deployed_label": "x", "tried": [], "rounds": 1}
+    loop.race(st, dry_run=True, mode="normal")
+    assert stubbed["cuts"][0] is True and not any(stubbed["cuts"][1:])  # deciding heats wait for every call
+    heat2 = {i[-1]: r for i, r in stubbed["first_reps"][2:4]}
+    assert heat2 == {"a": 3, "0": 7}  # lane reps 3-6, control 7-10: nothing from heat 1 is asked again

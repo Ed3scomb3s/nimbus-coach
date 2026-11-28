@@ -10,7 +10,7 @@ import re
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 from coach import hr, score, scorecard
@@ -141,7 +141,41 @@ def _refresh(raw: dict, test: dict, branch_id: str, path: Path) -> dict:
     return raw
 
 
-def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
+class Abandoned(Exception):
+    """A call no longer waited for (heat 1 closed without it)."""
+
+
+class Cut:
+    """Heat 1 only nominates, so it need not wait for the slowest calls. Shared by every lane of one batch: once
+    `share` of all its calls are back, the batch closes `grace_s` later; a lane then stops waiting as soon as at least
+    `lane_min_share` of its own calls are back. Calls not back are left out (never lost sales) and counted in `left`."""
+
+    def __init__(self, share: float, grace_s: float, lane_min_share: float):
+        self.share, self.grace_s, self.lane_min_share = share, grace_s, lane_min_share
+        self.total = self.back = 0
+        self.t_share: float | None = None
+        self.left: dict[str, int] = {}
+        self.lock = threading.Lock()
+
+    def add(self, n: int) -> None:
+        with self.lock:
+            self.total += n
+
+    def one_back(self) -> None:
+        with self.lock:
+            self.back += 1
+            if self.t_share is None and self.total and self.back >= self.share * self.total:
+                self.t_share = time.time()
+
+    def closed(self) -> bool:
+        with self.lock:
+            return self.t_share is not None and time.time() >= self.t_share + self.grace_s
+
+    def lane_may_leave(self, back: int, total: int) -> bool:
+        return self.closed() and back >= self.lane_min_share * total
+
+
+def run_one(test: dict, branch_id: str, rep: int, outdir: Path, stop: threading.Event | None = None) -> dict:
     """Start one run, wait until it is graded, save and return it (skips runs already saved)."""
     path = outdir / f"{test['code']}_r{rep}.json"
     outdir.mkdir(parents=True, exist_ok=True)
@@ -158,7 +192,10 @@ def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
     done_at = None
     meta = None
     while True:
-        time.sleep(POLL_S)
+        if stop is not None and stop.wait(POLL_S):
+            raise Abandoned(f"{test['code']} r{rep} left out: heat 1 closed")
+        if stop is None:
+            time.sleep(POLL_S)
         meta = _find_run(test["id"], branch_id, run_id) or meta
         if meta and meta.get("status") in FINAL:
             done_at = done_at or time.time()
@@ -185,39 +222,66 @@ def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
 
 
 # -- the whole measurement ----------------------------------------------------
-def run_jobs(jobs: list[tuple[dict, int]], branch_id: str, outdir: Path, parallel: int = 0) -> list[dict]:
-    """Run (test, rep) jobs, at most `parallel` at once; returns the saved raw runs."""
+def run_jobs(jobs: list[tuple[dict, int]], branch_id: str, outdir: Path, parallel: int = 0, cut: Cut | None = None) -> list[dict]:
+    """Run (test, rep) jobs, at most `parallel` at once; returns the saved raw runs. With a Cut (heat 1), stops
+    waiting once the batch has closed and enough of this lane's calls are back; the rest are left out."""
     outdir.mkdir(parents=True, exist_ok=True)
     raws = []
+    stop = threading.Event() if cut else None
+    if cut:
+        cut.add(len(jobs))
     with ThreadPoolExecutor(max_workers=parallel or MAX_PARALLEL) as pool:
         futs = {}
         for t, r in jobs:
-            futs[pool.submit(run_one, t, branch_id, r, outdir)] = (t["code"], r)
+            futs[pool.submit(run_one, t, branch_id, r, outdir, stop)] = (t["code"], r)
             time.sleep(0.3)  # do not burst the API
-        for f in as_completed(futs):
-            code, r = futs[f]
-            try:
-                raw = f.result()
-                raws.append(raw)
-                s = score.score_run(raw)
-                log(f"  {code} r{r}: {'SALE ' + str(s['eur']) if s['sale'] else s['reason']}")
-            except Exception as e:  # noqa: BLE001 - one broken run must not kill the batch
-                log(f"  {code} r{r}: ERROR {e}")
+        pending = set(futs)
+        while pending:
+            done, pending = wait(pending, timeout=2, return_when=FIRST_COMPLETED)
+            for f in done:
+                code, r = futs[f]
+                if cut:
+                    cut.one_back()
+                try:
+                    raw = f.result()
+                    raws.append(raw)
+                    s = score.score_run(raw)
+                    log(f"  {code} r{r}: {'SALE ' + str(s['eur']) if s['sale'] else s['reason']}")
+                except Exception as e:  # noqa: BLE001 - one broken run must not kill the batch
+                    log(f"  {code} r{r}: ERROR {e}")
+            if cut and pending and cut.lane_may_leave(len(futs) - len(pending), len(futs)):
+                stop.set()
+                for f in pending:
+                    f.cancel()
+                with cut.lock:
+                    cut.left[outdir.name] = len(pending)
+                log(f"{outdir.name}: heat 1 closed, {len(pending)} of {len(futs)} calls not back are left out")
+                break
     return raws
 
 
-def measure(branch: str, reps: int, label: str, which: str = "race", parallel: int = 0) -> dict:
-    """Run tests x reps on a branch, save every run and the summary under runs/<label>/."""
+def measure(branch: str, reps: int, label: str, which: str = "race", parallel: int = 0, first_rep: int = 1,
+            cut: Cut | None = None) -> dict:
+    """Run tests x reps first_rep..reps on a branch, save every run under runs/<label>/; the summary covers every
+    saved run of the label. With a Cut, calls not back when heat 1 closes are left out (not failed: 'not_back')."""
     branch_id = resolve_branch(branch)
     outdir = RUNS / label
     tests = select(list_tests(branch_id), which)
-    jobs = [(t, r) for t in tests for r in range(1, reps + 1)]
-    log(f"measure {label}: {len(tests)} tests x {reps} reps on {branch} ({branch_id})")
-    raws = run_jobs(jobs, branch_id, outdir, parallel)
-    broke = len(jobs) - len(raws)  # runs that raised count as failed calls
-    s = save_summary(raws, label, branch, reps)
+    jobs = [(t, r) for t in tests for r in range(first_rep, reps + 1)]
+    log(f"measure {label}: {len(tests)} tests x reps {first_rep}-{reps} on {branch} ({branch_id})")
+    raws = run_jobs(jobs, branch_id, outdir, parallel, cut)
+    left = (cut.left.get(outdir.name, 0) if cut else 0)
+    broke = len(jobs) - len(raws) - left  # runs that raised count as failed calls
+    saved = {(r["test_code"], r["rep"]): r for r in raws}
+    if first_rep > 1:  # the earlier reps of this label count in its summary too
+        for p in outdir.glob("*_r*.json"):
+            r = json.loads(p.read_text())
+            if r.get("rep", 0) < first_rep:
+                saved.setdefault((r["test_code"], r["rep"]), r)
+    s = save_summary(list(saved.values()), label, branch, reps)
     if broke:
         s["runs_total"], s["failed_runs"] = s["runs_total"] + broke, s["failed_runs"] + broke
+    s["not_back"] = left
     return s
 
 

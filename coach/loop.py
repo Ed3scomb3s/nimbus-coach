@@ -267,11 +267,13 @@ def deployed_measurement(st: dict, reps: int) -> dict:
     return measure.measure("development-branch", reps, label, "race")
 
 
-def measure_all(cands: list[dict], reps: int, which: str) -> None:
-    """Measure every lane at once (each to its own c['reps'] if set); each gets an equal share of parallel_runs."""
+def measure_all(cands: list[dict], reps: int, which: str, cut: "measure.Cut | None" = None) -> None:
+    """Measure every lane at once (each to its own c['reps'] if set, from its c['first_rep']); each gets an equal share
+    of parallel_runs. A Cut (heat 1 only) lets the batch stop waiting for its slowest calls."""
     share = max(5, measure.MAX_PARALLEL // max(1, len(cands)))
     with ThreadPoolExecutor(max_workers=max(1, len(cands))) as pool:
-        futs = {pool.submit(measure.measure, c["branch_id"], c.get("reps") or reps, c["label"], which, share): c for c in cands}
+        futs = {pool.submit(measure.measure, c["branch_id"], c.get("reps") or reps, c["label"], which, share,
+                            c.get("first_rep", 1), cut): c for c in cands}
         for f, c in futs.items():
             c["summary"] = f.result()
 
@@ -546,8 +548,13 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
     if live:  # heat 1: every lane 2 reps on all 35 buyers, the current agent beside them in the same batch
         for c in live:
             c["reps"] = rc["heat1_reps"]
-        measure_all(live + [ctrl], 0, "race")
+        hc = rc["heat1_cut"]
+        cut = measure.Cut(hc["share"], hc["grace_s"], hc["lane_min_share"])
+        measure_all(live + [ctrl], 0, "race", cut)
         control, note = control_calls(st, ctrl)
+        if cut.left:
+            note += f"; heat 1 closed with {cut.total - sum(cut.left.values())} of {cut.total} calls"
+            log(f"{tag}: heat 1 closed with {cut.total - sum(cut.left.values())} of {cut.total} calls back; the rest left out")
         for c in live:
             if not drop_failed(c):
                 judge_lane(c, control, note)
@@ -565,9 +572,9 @@ def race(st: dict, dry_run: bool, mode: str = "auto") -> dict:
         for step, add in enumerate(rc["add_reps"]):  # heat 2a (+4), heat 2b (+3)
             if not finalists:
                 break
-            for c in finalists:
+            for c in finalists + [ctrl]:  # only the new reps run; heat-1 calls left out are not asked again
+                c["first_rep"] = c["reps"] + 1
                 c["reps"] += add
-            ctrl["reps"] += add
             measure_all(finalists + [ctrl], 0, "race")
             control = rule.calls(load_raws(ctrl["label"], ctrl_at))
             last = step == len(rc["add_reps"]) - 1
