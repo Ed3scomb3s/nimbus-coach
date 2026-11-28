@@ -75,10 +75,7 @@
       "result": "z -0.57 (gain -726 EUR per rep, SE 1270; 70 calls vs 140 control calls; control: 140 fresh calls (bench moved, z -2.32 against 350 saved)): z below 0"
     }
   ],
-  "control_labels": [
-    "v3-control",
-    "v4-control"
-  ],
+  "control_labels": [],
   "runner_ups": [],
   "rounds": 2
 }

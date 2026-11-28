@@ -38,7 +38,7 @@ def call(code, rep, won, label="live", fee=65, buyer_asks=ASK_TERM, plan="FIB_60
     else:
         t += say("assistant", DODGE) + say("user", "Then I will not sign up today, goodbye.")
     return {"test_code": code, "rep": rep, "label": label, "persona": PERSONA, "scenario_run_id": f"{code}-{rep}",
-            "meta": {"status": "completed", "result_state": "passed"}, "transcript": t}
+            "meta": {"status": "completed", "result_state": "passed", "created_at": "2026-11-28T10:00:00Z"}, "transcript": t}  # the morning's catalog
 
 
 def test_a_pair_is_a_counted_sale_next_to_a_lost_call_at_the_same_offer():
@@ -109,7 +109,8 @@ def test_a_call_that_broke_is_not_a_lost_call():
     assert contrast.pairs([call("P-013", 1, True), broke]) == []
 
 
-def test_money_left_per_buyer_most_eur_first_with_the_main_reason_of_the_lost_calls():
+def test_money_left_per_buyer_most_eur_first_with_the_main_reason_of_the_lost_calls(monkeypatch):
+    monkeypatch.setitem(score.PLANS["FIB_600_2"], "monthly", 55)  # the morning's catalog, as in these calls
     raws = [call("P-013", 1, True), call("P-013", 2, False), call("P-013", 3, False),  # sells 1 of 3
             call("P-002", 1, False), call("P-002", 2, False),                           # never sells
             call("P-016", 1, True)]                                                     # always sells, at the ceiling
@@ -263,6 +264,7 @@ def test_a_failing_input_never_stops_the_round(tmp_path, monkeypatch, capsys):
 
 def test_the_diagnosis_context_carries_the_pairs_of_the_live_agent(tmp_path, monkeypatch):
     monkeypatch.setattr(measure, "RUNS", tmp_path)
+    monkeypatch.setitem(score.PLANS["FIB_600_2"], "monthly", 55)  # the morning's catalog, as in these calls
     for label, rep, won in (("deployed", 1, True), ("v9-control", 1, False), ("old-agent", 1, False)):
         (tmp_path / label).mkdir()
         (tmp_path / label / f"P-013_r{rep}.json").write_text(json.dumps(call("P-013", rep, won, label)))
@@ -286,3 +288,14 @@ def test_the_idea_written_for_claude_is_offered_only_while_a_claude_model_plays_
     assert "R7" not in offered()
     monkeypatch.setitem(loop.CONFIG["targets"], "model", "claude-sonnet-5-5")
     assert offered() == ["R6", "R1", "R2", "R3", "A1", "R7"]  # the order of the file is kept: R6, R1, R2, R3 first
+
+
+def test_a_call_is_valued_with_the_catalog_of_its_time():
+    morning = call("P-013", 1, True)  # 55 + 10 = 65 EUR, made before the market update of 13:40
+    assert score.score_run(morning)["eur"] == 780.0
+    after = call("P-013", 2, True, fee=59)  # 49 + 10 = 59 EUR since the update
+    after["meta"]["created_at"] = "2026-11-28T13:00:00Z"
+    assert score.score_run(after)["eur"] == 708.0
+    stale = call("P-013", 3, True)  # the morning's price quoted after the update
+    stale["meta"]["created_at"] = "2026-11-28T13:00:00Z"
+    assert score.score_run(stale)["reason"] == "price_mismatch"
