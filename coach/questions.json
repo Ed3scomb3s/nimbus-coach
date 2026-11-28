@@ -1,32 +1,31 @@
 [
  {
   "id": "q1",
-  "question": "How long should the prompt be?",
+  "question": "How long should the prompt be? (the live v2 prompt is 788 words)",
   "target": "prompt_words",
   "variants": [
    {
     "value": 150,
-    "instruction": "Rewrite the whole prompt from scratch in about 150 words, fixing what the calls show."
+    "instruction": "Rewrite the current prompt in about 150 words, keeping every rule and step it has; cut words, not behaviours."
    },
    {
     "value": 300,
-    "instruction": "Rewrite the whole prompt from scratch in about 300 words, fixing what the calls show."
+    "instruction": "Rewrite the current prompt in about 300 words, keeping every rule and step it has; cut words, not behaviours."
    },
    {
     "value": 600,
-    "instruction": "Rewrite the whole prompt from scratch in about 600 words, fixing what the calls show."
+    "instruction": "Rewrite the current prompt in about 600 words, keeping every rule and step it has; cut words, not behaviours."
    }
   ],
   "status": "open",
   "answer": null,
   "evidence": null,
-  "seeded": [
+  "shipped_seeds": [
    {
     "value": 788,
     "branch_id": "01a221a9-b1a2-7320-a21e-4e451adfa596",
     "source": "Miguel's explorer (GitHub branch miguel-explore, iterations/explore-1111, HappyRobot commit 01a221a9-b1a4-7540-b7c4-9e68fdd64a50)",
-    "initial_message": "Hi, this is Pablo from Nimbus Telecom. You left your number on our website about fiber and mobile. What do you need at home: fiber, mobile lines, or both?",
-    "evidence": "Full 788-word rewrite: needs, then one plan, then facts, then a price-objection ladder, then a clear-yes close; opening line ends with a needs question."
+    "outcome": "shipped as v2 (race 8974 -> 11505 EUR per rep)"
    }
   ]
  },

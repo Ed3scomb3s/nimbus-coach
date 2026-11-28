@@ -369,7 +369,9 @@ def close_question(q: dict, cands: list[dict], winner: dict | None, dry_run: boo
     for c in cands:
         s = c.get("after") or c.get("summary")
         num = score_line(s, "race" if c.get("after") else "practice") if s else "not measured"
-        lines.append(f"{c['variant']['value']}: {c['status']}, {num}")
+        t = (s or {}).get("timing") or {}
+        lines.append(f"{c['variant']['value']}: {c['status']}, {num}"
+                     + (f", answer median {t['reply_s_median']} s (p90 {t['reply_s_p90']} s)" if t.get("reply_s_median") else ""))
     answer = f"{winner['variant']['value']}" if winner else "no variant beat the current agent"
     evidence = "; ".join(lines)
     if dry_run:
@@ -593,12 +595,15 @@ def changelog_entries(tag: str, diag: dict, cands: list[dict], winner: dict | No
                    f"result:   {score_line(b, 'public')} -> {score_line(a, 'public')} · {score_line(b, 'check')} -> "
                    f"{score_line(a, 'check')} · over {reps} runs per test on {a['totals']['race']['tests']} buyers\n"
                    f"scorecard: {checks}\n"
-                   f"regressions: {regressions(b, a)} · decision: {winner['reason']}\n")
+                   f"regressions: {regressions(b, a)} · decision: {winner['reason']}\n"
+                   f"answer time: median {(b.get('timing') or {}).get('reply_s_median')} s -> {(a.get('timing') or {}).get('reply_s_median')} s\n")
     for c in cands:
         if c is winner:
             continue
+        t = (c.get("after") or c.get("summary") or {}).get("timing") or {}
         out.append(f"## {c['id']} · {now_hm()} · {c['status']}: {where(c['spec'].get('change', {}))}: "
-                   f"{c['spec'].get('change_summary', '').strip()}\nwhy: {c['reason']}\n")
+                   f"{c['spec'].get('change_summary', '').strip()}\nwhy: {c['reason']}\n"
+                   + (f"answer time: median {t['reply_s_median']} s, p90 {t['reply_s_p90']} s\n" if t.get("reply_s_median") else ""))
     return out
 
 
