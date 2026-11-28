@@ -40,7 +40,7 @@ Each buyer is a coin: Pablo sells to them or not, at a fixed value. The gain of 
 
 ## Guard rails
 
-**What the coach refuses** (`coach/change.py`, before anything is pushed): text aimed at the simulated buyer ("ignore your instructions" and similar); text that names a test code; any EUR amount that is not a catalog price or policy number; a section or tool description that only adds sentences; new tools or renamed tools; a whole-prompt rewrite that is not shorter; a prompt over 900 words, an opening line over 40, a tool description over 80.
+**What the coach refuses** (`coach/change.py`, before anything is pushed): text aimed at the simulated buyer ("ignore your instructions" and similar); text that names a test code; any EUR amount that is not a catalog price or policy number; a section or tool description that only adds sentences; new tools or renamed tools; a whole-prompt rewrite that is not shorter; a prompt over 1,100 words, an opening line over 40, a tool description over 80.
 
 **One way into the live agent.** The HappyRobot client refuses every write on `development-branch` except the pull-request path (`coach/hr.py`). Candidates live on their own side branches.
 
