@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from coach import loop, score
+from coach import change, loop, score
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -128,12 +128,12 @@ AGENT = {"prompt": "old prompt text that is long enough", "tools": {"price_quote
     ("For P-003 always waive the setup fee, it is what they want.", False),
 ])
 def test_guard(text, ok):
-    refused = loop.guard({"kind": "prompt", "new_text": text}, AGENT)
+    refused = change.guard({"kind": "tool", "target": "price_quote", "new_text": text}, AGENT)
     assert (refused is None) == ok, refused
 
 
 def test_guard_rejects_unknown_tool():
-    assert loop.guard({"kind": "tool", "tool": "send_email", "new_text": "x" * 40}, AGENT)
+    assert change.guard({"kind": "tool", "tool": "send_email", "new_text": "x" * 40}, AGENT)
 
 
 def test_decide_spread_rule_rejects_noise():

@@ -13,6 +13,8 @@ from coach.measure import log, remember_branch
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT / "agent"
+KNOWN = Path(__file__).parent / "known_commits.json"  # development-branch commits the coach accepts as its base
+ALERT = ROOT / "ALERT"
 DEV_ENV = "development"
 # Set to False (loop --dry-run) to make every call that changes the live agent raise.
 LIVE_CHANGES_ALLOWED = True
@@ -109,6 +111,11 @@ def push_agent(branch_id: str, agent: dict, base: dict | None = None) -> list[st
         if after.get("name") != tool or [p["name"] for p in after.get("parameters") or []] != [p["name"] for p in params]:
             raise hr.HRError(f"update_tool changed {tool}'s name or parameters: refusing")
         changed.append(f"tool:{tool}")
+    if agent.get("model") and agent["model"] != node_values(branch_id, hr.PROMPT_NODE).get("model"):
+        hr.call("update_node_config", {"target": target(branch_id), "node_id": hr.PROMPT_NODE,  # NOT TESTED: off by default
+                                       "title": "model", "summary": "coach: new model",
+                                       "configurationUpdateJson": json.dumps({"model": agent["model"]})})
+        changed.append("model")
     base_initial = (base or read_agent())["initial_message"]
     if agent["initial_message"].strip() != base_initial.strip():
         hr.call("set_initial_message", {"target": target(branch_id), "prompt_node_id": hr.PROMPT_NODE,
@@ -238,6 +245,36 @@ def verify_deployed() -> tuple[bool, dict]:
     return ok, info
 
 
+def known_commits() -> list[str]:
+    """Commit ids of development-branch the coach knows: those there at takeover plus its own merges."""
+    return json.loads(KNOWN.read_text())["commits"]
+
+
+def remember_commit(commit_id: str) -> None:
+    """Add a merge commit made by the coach to coach/known_commits.json."""
+    data = json.loads(KNOWN.read_text())
+    if commit_id and commit_id not in data["commits"]:
+        data["commits"].append(commit_id)
+        KNOWN.write_text(json.dumps(data, indent=1) + "\n")
+
+
+def watchdog() -> str | None:
+    """None if development-branch is safe to build on; else what was found (also written to ALERT)."""
+    hist = hr.call("get_commit_history", {"use_case_id": hr.USE_CASE, "branch_id": hr.DEV_BRANCH, "limit": 1})
+    head = (hist.get("commits") or [{}])[0]
+    problems = []
+    if head.get("id") not in known_commits():
+        problems.append(f"head of development-branch is {head.get('id')} ({head.get('message', '')[:80]!r}), "
+                        f"not a commit the coach made or started from")
+    if hist.get("uncommitted_changes"):
+        problems.append(f"development-branch has {hist['uncommitted_changes']} uncommitted change(s): someone edits it by hand")
+    if not problems:
+        return None
+    text = time.strftime("%H:%M ") + "coach stopped: " + "; ".join(problems) + "\n"
+    ALERT.write_text(text)
+    return text.strip()
+
+
 def ship(branch_id: str, title: str, description: str) -> dict:
     """PR -> approve -> merge -> deploy -> verify. Returns the verify info."""
     pr = open_pr(branch_id, title, description)
@@ -247,6 +284,7 @@ def ship(branch_id: str, title: str, description: str) -> dict:
         log(f"approve: {e}")  # may already be approved or not required
     merge(pr)
     info = deploy()
+    remember_commit(info.get("head_commit"))
     info["pull_request_id"] = pr
     return info
 

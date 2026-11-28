@@ -1,0 +1,10 @@
+{
+ "_note": "development-branch commits the watchdog accepts as head: the 5 there at 11:15 on 28 Nov, then each merge the coach makes (hrctl.ship appends it).",
+ "commits": [
+  "01a21e99-fa4d-752b-8c6c-7ec14c21ebf0",
+  "01a21e99-fa73-73e0-801b-dda60dccd161",
+  "01a22188-be8a-7862-bc5b-fbbf292e2462",
+  "01a21e9f-563f-75d4-a463-b0032cfa3a7a",
+  "01a2218a-b74d-7e25-816e-eba7a75a3e49"
+ ]
+}

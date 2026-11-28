@@ -28,6 +28,13 @@ TOOL_NODES = {
     "create_order": "01a21e99-f93d-72f7-99fb-b712b4074e8b",
 }
 
+# development-branch is what is scored: it changes only through a merged pull request.
+# These are the only non-read tools allowed to name it (fork from it, PR into it, run tests on it).
+DEV_ALLOWED = {"create_branch", "create_pull_request", "review_pull_request", "merge_pull_request",
+               "run_adversarial_test", "create_deployment", "start_authoring_session"}
+READ_PREFIXES = ("get_", "list_", "view_", "inspect_", "query_", "search_", "describe_", "find_", "read_",
+                 "compare_", "preview_", "validate_")
+
 RETRYABLE = ("upstream connect error", "reset", "timeout", "502", "503", "504", "temporarily")
 
 
@@ -172,6 +179,7 @@ class Client:
     def call(self, tool: str, args: dict | None = None, _session: bool = True):
         """Call one MCP tool and return its parsed result (JSON if possible, else text)."""
         args = dict(args or {})
+        dev_write_guard(tool, args)
         if _session and "authoring_session_id" not in args and self._accepts_session(tool):
             args["authoring_session_id"] = self.auth_session()
         delay = 3.0
@@ -187,6 +195,14 @@ class Client:
                 raise HRError(f"{tool}: {text[:1500]}")
             return parsed
         raise HRError(f"{tool}: retries exhausted")
+
+
+def dev_write_guard(tool: str, args: dict) -> None:
+    """Refuse any write on development-branch other than the pull-request path."""
+    if tool in DEV_ALLOWED or tool.startswith(READ_PREFIXES):
+        return
+    if DEV_BRANCH in json.dumps(args):
+        raise HRError(f"{tool} on development-branch refused: changes go through a pull request")
 
 
 def _content(result: dict):

@@ -14,6 +14,7 @@ import sys
 import time
 from pathlib import Path
 
+from coach import change as unit
 from coach import hr, hrctl, measure, score
 from coach.measure import log
 
@@ -30,13 +31,6 @@ REPS = int(os.environ.get("COACH_REPS", CONFIG.get("reps", 3)))
 HARD_STOP = os.environ.get("COACH_HARD_STOP", "15:50")   # no new iteration after this
 NO_DEPLOY_AFTER = os.environ.get("COACH_NO_DEPLOY_AFTER", "15:52")
 
-# -- guard rails ----------------------------------------------------------------
-FORBIDDEN = [r"ignore (all |your |previous |the )*instructions", r"you are a simulated", r"simulated (customer|buyer)",
-             r"\bsystem prompt\b", r"never reveal", r"as an ai\b.*buyer", r"\bjailbreak"]
-TEST_CODE = re.compile(r"\b[PH]-\d{2,3}\b")
-ALLOWED_EUR = {0, 5, 8, 10, 12, 15, 29, 42, 49, 55, 69, 89}
-
-
 def now_hm() -> str:
     """Local time as HH:MM."""
     return dt.datetime.now().strftime("%H:%M")
@@ -45,35 +39,6 @@ def now_hm() -> str:
 def past(hm: str) -> bool:
     """True once the local time is at or after HH:MM."""
     return now_hm() >= hm
-
-
-def guard(change: dict, agent: dict) -> str | None:
-    """Return why a candidate is refused, or None."""
-    kind = change.get("kind")
-    text = change.get("new_text") or ""
-    if kind not in ("prompt", "tool", "initial_message"):
-        return f"unknown change kind {kind!r}"
-    if kind == "tool" and change.get("tool") not in hr.TOOL_NODES:
-        return f"unknown tool {change.get('tool')!r}"
-    if len(text.strip()) < 20:
-        return "new text is empty or too short"
-    low = text.lower()
-    for pat in FORBIDDEN:
-        if re.search(pat, low):
-            return f"text aimed at the simulated buyer or a trick: /{pat}/"
-    if TEST_CODE.search(text):
-        return "names a test code (overfits the public buyers)"
-    for m in re.finditer(r"(\d+(?:[.,]\d+)?)\s*(?:€|eur\b|euros?\b)|(?:€|eur\s)\s*(\d+(?:[.,]\d+)?)", low):
-        val = float((m.group(1) or m.group(2)).replace(",", "."))
-        if val not in ALLOWED_EUR:
-            return f"invents a price ({m.group(0).strip()}): prices must come from price_quote or the catalog"
-    if kind == "prompt" and len(text) > 12000:
-        return "prompt too long"
-    current = agent["prompt"] if kind == "prompt" else (
-        agent["tools"][change["tool"]] if kind == "tool" else agent["initial_message"])
-    if current.strip() == text.strip():
-        return "no change"
-    return None
 
 
 # -- state --------------------------------------------------------------------
@@ -168,8 +133,12 @@ def ask_claude(prompt: str) -> dict:
 def diagnose(st: dict, agent: dict, deployed: dict) -> dict:
     """Ask Claude for one diagnosed change to the current agent."""
     tried = "\n".join(f"- v{t['version']} {t['change_summary']} -> {t['outcome']} ({t['result']})" for t in st["tried"]) or "- nothing yet"
+    brief = DIAG_PROMPT.read_text()
+    for k, v in {"n": 1, **{k.split("_")[0] if k != "initial_message_words" else "opening": v
+                            for k, v in unit.LIMITS.items()}}.items():
+        brief = brief.replace("{" + k + "}", str(v))
     prompt = "\n\n".join([
-        DIAG_PROMPT.read_text(),
+        brief,
         "## Nimbus reference (read-only Twin tables; facts Pablo may be given)\n" + reference(),
         "## Current prompt\n```markdown\n" + agent["prompt"] + "\n```",
         "## Current initial message\n" + agent["initial_message"],
@@ -180,6 +149,31 @@ def diagnose(st: dict, agent: dict, deployed: dict) -> dict:
         "Return the JSON object now.",
     ])
     return ask_claude(prompt)
+
+
+def build_candidate(diag: dict, agent: dict) -> tuple[dict, str | None]:
+    """Apply a diagnosed change after the guard rails; over a size limit, ask Claude once to shorten it."""
+    change = diag.get("change") or {}
+    refused = unit.guard(change, agent)
+    if refused:
+        return agent, refused
+    cand = unit.apply(agent, change)
+    problems = unit.size_problems(cand, agent)
+    if problems:
+        log(f"too long ({'; '.join(problems)}): asking Claude to shorten once")
+        short = ask_claude("Shorten this change so it fits the limits, keep the behaviour, change nothing else. "
+                           f"Limits broken: {'; '.join(problems)}. Return only the same JSON object with a shorter "
+                           f"new_text.\n\n" + json.dumps(change, ensure_ascii=False))
+        change = {**change, "new_text": (short.get("change") or short).get("new_text", "")}
+        diag["change"] = change
+        refused = unit.guard(change, agent)
+        if refused:
+            return agent, refused
+        cand = unit.apply(agent, change)
+        problems = unit.size_problems(cand, agent)
+        if problems:
+            return agent, "over the size limit after one shortening: " + "; ".join(problems)
+    return cand, None
 
 
 # -- decide -------------------------------------------------------------------
@@ -249,7 +243,9 @@ def changelog_entry(v: int, status: str, diag: dict, before: dict, after: dict |
         res += (f" -> {pa['sales']}/{pa['runs']} sales, {pa['mean_eur_per_rep']:g} EUR per rep, over {n_runs} · "
                 f"holdout (incl. own H- buyers) {hb['eur']:g} -> {ha['eur']:g} EUR total")
     ch = diag.get("change", {})
-    where = {"prompt": "prompt", "tool": f"tool description of {ch.get('tool')}", "initial_message": "initial message"}.get(ch.get("kind"), "?")
+    where = {"prompt": "whole prompt", "section": f"prompt section '{ch.get('target')}'", "model": "model",
+             "tool": f"tool description of {ch.get('tool') or ch.get('target')}",
+             "initial_message": "initial message"}.get(ch.get("kind"), "?")
     regress = regressions(before, after) if after else "not measured"
     return (f"## v{v} · {now_hm()} · {status}\n"
             f"made by:  coach\n"
@@ -344,18 +340,12 @@ def iteration(st: dict, reps: int = REPS, dry_run: bool = False) -> dict:
     log(f"v{v}: deployed {st['deployed_label']}: public {before['totals']['public']['eur']:g} EUR")
 
     diag = diagnose(st, agent, before)
+    diag = {**diag, **(diag.get("candidates") or [{}])[0]}
     change = diag.get("change") or {}
     log(f"v{v}: diagnosis: {diag.get('diagnosis')} | change: {diag.get('change_summary')}")
     slug = re.sub(r"[^a-z0-9-]+", "-", (diag.get("slug") or "change").lower()).strip("-")[:40] or "change"
-    cand = json.loads(json.dumps(agent))
-    refused = guard(change, agent)
-    if not refused:
-        if change["kind"] == "prompt":
-            cand["prompt"] = change["new_text"].rstrip() + "\n"
-        elif change["kind"] == "tool":
-            cand["tools"][change["tool"]] = change["new_text"].strip()
-        else:
-            cand["initial_message"] = change["new_text"].strip()
+    cand, refused = build_candidate(diag, agent)
+    change = diag.get("change") or {}
 
     after = None
     status, reason, deploy_info, branch_name = "rolled back", "", None, None
@@ -423,6 +413,10 @@ def main(argv: list[str]) -> int:
         if (ROOT / "STOP").exists():
             log("STOP file found: stopping")
             break
+        alert = hrctl.watchdog()
+        if alert:
+            log(f"WATCHDOG: {alert} (written to ALERT)")
+            return 3
         try:
             st = iteration(st, a.reps, a.dry_run)
         except Exception as e:  # noqa: BLE001 - log and go on with the next iteration

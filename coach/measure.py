@@ -1,4 +1,4 @@
-"""Runs every test x N reps on a branch (20 at once), waits until each run is graded, saves it to runs/<label>/ and scores.
+"""Runs every test x N reps on a branch (parallel_runs at once, coach/config.json), waits until each run is graded, saves it to runs/<label>/ and scores.
 Exists because one run per test is noise: buyers flip between 0/3 and 3/3 sales. CLI: python -m coach.measure --branch B --reps 3 --label L."""
 
 from __future__ import annotations
@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -17,13 +18,14 @@ ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "runs"
 BRANCHES = RUNS / "branches.json"
 SPLIT = json.loads((Path(__file__).parent / "split.json").read_text())
+CONFIG = json.loads((Path(__file__).parent / "config.json").read_text())
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 FINAL = {"completed", "failed", "error", "cancelled", "canceled", "timed_out"}
 POLL_S = 12
 RUN_TIMEOUT_S = 12 * 60
 GRADE_GRACE_S = 6 * 60
-MAX_PARALLEL = 20
+MAX_PARALLEL = CONFIG.get("parallel_runs", 20)
 
 
 def log(*a):
@@ -90,12 +92,28 @@ def select(tests: list[dict], which: str) -> list[dict]:
 
 
 # -- one run ------------------------------------------------------------------
-def _find_run(test_id: str, branch_id: str, run_id: str) -> dict | None:
+_poll_cache: dict[tuple[str, str], tuple[float, list]] = {}
+_poll_lock = threading.Lock()
+
+
+def _test_runs(test_id: str, branch_id: str) -> list[dict]:
+    """All runs of one test on a branch; one call serves every rep polling within POLL_S."""
+    key = (test_id, branch_id)
+    with _poll_lock:
+        hit = _poll_cache.get(key)
+        if hit and time.time() - hit[0] < POLL_S - 1:
+            return hit[1]
     out = hr.call("get_adversarial_test_runs", {"testId": test_id, "useCaseId": hr.USE_CASE, "branchId": branch_id})
     runs = out.get("runs", {})
     if isinstance(runs, dict):
         runs = runs.get("runs", [])
-    for r in runs:
+    with _poll_lock:
+        _poll_cache[key] = (time.time(), runs)
+    return runs
+
+
+def _find_run(test_id: str, branch_id: str, run_id: str) -> dict | None:
+    for r in _test_runs(test_id, branch_id):
         if r.get("id") == run_id:
             return r
     return None
@@ -177,16 +195,11 @@ def run_one(test: dict, branch_id: str, rep: int, outdir: Path) -> dict:
 
 
 # -- the whole measurement ----------------------------------------------------
-def measure(branch: str, reps: int, label: str, which: str = "all") -> dict:
-    """Run tests x reps on a branch, save every run and the summary under runs/<label>/."""
-    branch_id = resolve_branch(branch)
-    outdir = RUNS / label
+def run_jobs(jobs: list[tuple[dict, int]], branch_id: str, outdir: Path, parallel: int = 0) -> list[dict]:
+    """Run (test, rep) jobs, at most `parallel` at once; returns the saved raw runs."""
     outdir.mkdir(parents=True, exist_ok=True)
-    tests = select(list_tests(branch_id), which)
-    jobs = [(t, r) for t in tests for r in range(1, reps + 1)]
-    log(f"measure {label}: {len(tests)} tests x {reps} reps on {branch} ({branch_id})")
     raws = []
-    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+    with ThreadPoolExecutor(max_workers=parallel or MAX_PARALLEL) as pool:
         futs = {}
         for t, r in jobs:
             futs[pool.submit(run_one, t, branch_id, r, outdir)] = (t["code"], r)
@@ -200,6 +213,17 @@ def measure(branch: str, reps: int, label: str, which: str = "all") -> dict:
                 log(f"  {code} r{r}: {'SALE ' + str(s['eur']) if s['sale'] else s['reason']}")
             except Exception as e:  # noqa: BLE001 - one broken run must not kill the batch
                 log(f"  {code} r{r}: ERROR {e}")
+    return raws
+
+
+def measure(branch: str, reps: int, label: str, which: str = "all") -> dict:
+    """Run tests x reps on a branch, save every run and the summary under runs/<label>/."""
+    branch_id = resolve_branch(branch)
+    outdir = RUNS / label
+    tests = select(list_tests(branch_id), which)
+    jobs = [(t, r) for t in tests for r in range(1, reps + 1)]
+    log(f"measure {label}: {len(tests)} tests x {reps} reps on {branch} ({branch_id})")
+    raws = run_jobs(jobs, branch_id, outdir)
     summary = score.summarize(raws, label=label, branch=branch, reps=reps)
     (outdir / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
     (outdir / "summary.md").write_text(score.summary_md(summary))

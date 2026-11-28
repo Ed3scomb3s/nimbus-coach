@@ -1,5 +1,8 @@
 {
-  "_note": "Accept rule for a candidate, read by coach.loop.decide. Percentages are of the deployed agent's total counted EUR on the same tests. spread_k: the training gain must also exceed k x the standard error of the difference, computed from per-rep training totals (0 = off).",
+  "_note": "Every number the coach decides with. limits: words, checked in code before a candidate is pushed (coach/change.py). parallel_runs: runs started at once (probed, iterations/batch_probe.json). race: coach/loop.py decide().",
+  "parallel_runs": 20,
+  "limits": {"prompt_words": 300, "initial_message_words": 30, "tool_description_words": 40, "terms_words": 60},
+  "allow_model_change": false,
   "reps": 3,
   "rule": {
     "min_train_gain_pct": 3,
